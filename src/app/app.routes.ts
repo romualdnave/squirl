@@ -1,7 +1,23 @@
 import { Routes } from '@angular/router';
-import { Home } from './features/home/home';
+import { signedOut, withHousehold, withoutHousehold } from './core/guards';
+import { Forgot } from './features/account/forgot';
+import { SignIn } from './features/account/signin';
+import { SignUp } from './features/account/signup';
+import { Verify } from './features/account/verify';
+import { Create } from './features/household/create';
+import { Home } from './features/household/home';
+import { Join } from './features/household/join';
+import { Start } from './features/household/start';
 
 export const routes: Routes = [
-  { path: '', component: Home },
-  { path: '**', redirectTo: '' },
+  { path: '', pathMatch: 'full', redirectTo: 'home' },
+  { path: 'signin', component: SignIn, canActivate: [signedOut] },
+  { path: 'signup', component: SignUp, canActivate: [signedOut] },
+  { path: 'verify', component: Verify, canActivate: [signedOut] },
+  { path: 'forgot', component: Forgot, canActivate: [signedOut] },
+  { path: 'join/:code', component: Join },
+  { path: 'start', component: Start, canActivate: [withoutHousehold] },
+  { path: 'create', component: Create, canActivate: [withoutHousehold] },
+  { path: 'home', component: Home, canActivate: [withHousehold] },
+  { path: '**', redirectTo: 'home' },
 ];

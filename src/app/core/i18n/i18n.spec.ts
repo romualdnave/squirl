@@ -35,10 +35,10 @@ describe('I18n', () => {
   it('switches language and updates the document', () => {
     const i18n = TestBed.inject(I18n);
     i18n.use('en');
-    expect(i18n.t('home.title')).toBe('Welcome to Squirl');
+    expect(i18n.t('home.hello', { name: 'Sam' })).toBe('Hello Sam');
     expect(i18n.locale()).toBe('en-GB');
     expect(document.documentElement.lang).toBe('en');
     i18n.use('fr');
-    expect(i18n.t('home.title')).toBe('Bienvenue sur Squirl');
+    expect(i18n.t('home.hello', { name: 'Sam' })).toBe('Bonjour Sam');
   });
 });

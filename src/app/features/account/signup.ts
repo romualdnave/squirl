@@ -1,0 +1,86 @@
+import { Component, inject, input, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { Auth } from '../../core/auth';
+import { errorMessage } from '../../core/errors';
+import { TranslatePipe } from '../../core/i18n/i18n';
+import { MessageKey } from '../../core/i18n/messages';
+import { pendingInvite } from '../../core/invite-code';
+import { FieldError } from '../../ui/field-error';
+import { InviteBanner } from '../household/invite-banner';
+
+@Component({
+  selector: 'sq-signup',
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FieldError, InviteBanner],
+  template: `
+    <h1>{{ 'signup.title' | t }}</h1>
+    @if (invite()) {
+      <sq-invite-banner [code]="invite()!" />
+    }
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label for="name">{{ 'field.name' | t }}</label>
+      <input id="name" formControlName="name" autocomplete="given-name" />
+      <sq-field-error [control]="form.controls.name" [submitted]="submitted()" />
+
+      <label for="email">{{ 'field.email' | t }}</label>
+      <input id="email" type="email" formControlName="email" autocomplete="email" />
+      <sq-field-error [control]="form.controls.email" [submitted]="submitted()" />
+
+      <label for="password">{{ 'field.password' | t }}</label>
+      <input id="password" type="password" formControlName="password" autocomplete="new-password" />
+      <p class="hint">{{ 'field.passwordHint' | t }}</p>
+      <sq-field-error [control]="form.controls.password" [submitted]="submitted()" />
+
+      @if (error(); as error) {
+        <p class="form-error" role="alert">{{ error | t }}</p>
+      }
+      <button class="btn primary" type="submit" [disabled]="busy()">
+        {{ 'signup.submit' | t }}
+      </button>
+    </form>
+    <p class="switch">
+      {{ 'signup.hasAccount' | t }}
+      <a routerLink="/signin" [queryParams]="invite() ? { invite: invite() } : {}">{{
+        'signup.toSignin' | t
+      }}</a>
+    </p>
+  `,
+})
+export class SignUp {
+  private readonly auth = inject(Auth);
+  private readonly router = inject(Router);
+
+  /** Query parameter: the invitation that led here. */
+  readonly invite = input<string>();
+
+  protected readonly form = inject(NonNullableFormBuilder).group({
+    name: ['', [Validators.required]],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(8)]],
+  });
+  protected readonly submitted = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<MessageKey | null>(null);
+
+  async submit(): Promise<void> {
+    this.submitted.set(true);
+    if (this.form.invalid || this.busy()) {
+      return;
+    }
+    const { name, email, password } = this.form.getRawValue();
+    const invite = this.invite() ?? pendingInvite.get();
+    if (invite) {
+      pendingInvite.set(invite);
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.auth.signUp(email.trim(), password, name.trim(), invite);
+      await this.router.navigate(['/verify'], { queryParams: { email: email.trim() } });
+    } catch (error) {
+      this.error.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}
