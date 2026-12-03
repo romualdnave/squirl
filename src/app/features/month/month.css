@@ -63,7 +63,8 @@
 .chip.on span {
   color: var(--faint);
 }
-.group h3 {
+.group h3,
+.treasury-block h3 {
   display: flex;
   justify-content: space-between;
   margin: 18px 4px 6px;
@@ -72,7 +73,8 @@
   text-transform: uppercase;
   color: var(--muted);
 }
-.group h3 .num {
+.group h3 .num,
+.treasury-block h3 .num {
   letter-spacing: 0;
   text-transform: none;
   font-size: 13px;
@@ -183,4 +185,43 @@
   margin-top: 4px;
   padding-top: 8px;
   font-weight: 700;
+}
+
+.treasury-block {
+  margin-top: 24px;
+}
+.move {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+}
+.move .t {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+}
+.move small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.move b {
+  font-variant-numeric: tabular-nums;
+}
+.good {
+  color: var(--pen-dark);
+}
+.bad {
+  color: var(--danger);
+}
+.carried {
+  margin-top: 12px;
 }

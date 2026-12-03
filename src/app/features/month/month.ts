@@ -9,7 +9,10 @@ import {
   monthTotals,
   today,
 } from '../../budget/budget';
-import { monthName, monthOnly } from '../../budget/month-key';
+import { addMonths, monthName, monthOnly } from '../../budget/month-key';
+import { Move, carryDate } from '../../budget/treasury';
+import { TreasuryStore } from '../../budget/treasury-store';
+import { dayMonth } from '../../ui/dates';
 import { MonthData, Months } from '../../budget/months';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MoneyPipe } from '../../ui/money.pipe';
@@ -49,6 +52,7 @@ type Panel =
 export class Month {
   private readonly months = inject(Months);
   private readonly i18n = inject(I18n);
+  private readonly treasury = inject(TreasuryStore);
 
   /** Route parameter: "2026-12". */
   readonly key = input.required<string>();
@@ -57,6 +61,14 @@ export class Month {
   protected readonly filter = signal<Filter>('all');
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
   protected readonly panel = signal<Panel | null>(null);
+  /** Treasury moves dated in this month: shown, outside the budget. */
+  protected readonly moves = signal<Move[]>([]);
+  protected readonly movesTotal = computed(() =>
+    this.moves().reduce((sum, m) => sum + (m.direction === 'in' ? m.amount : -m.amount), 0),
+  );
+  protected readonly carriedOn = computed(() =>
+    dayMonth(carryDate(this.key()), this.i18n.locale(), true),
+  );
 
   protected readonly title = computed(() => monthName(this.key(), this.i18n.locale()));
   protected readonly monthLabel = computed(() => monthOnly(this.key(), this.i18n.locale()));
@@ -142,7 +154,17 @@ export class Month {
   }
 
   protected async load(): Promise<void> {
-    this.data.set(await this.months.load(this.key()));
+    const key = this.key();
+    const [data, moves] = await Promise.all([
+      this.months.load(key),
+      this.treasury.moves(`${key}-01`, lastDay(key)),
+    ]);
+    this.moves.set(moves);
+    this.data.set(data);
+  }
+
+  protected day(date: string): string {
+    return dayMonth(date, this.i18n.locale());
   }
 
   protected date(date: string): string {
@@ -191,4 +213,11 @@ export class Month {
     const stillThere = back && this.data()?.lines.some((l) => l.id === back);
     this.panel.set(stillThere ? { kind: 'detail', lineId: back } : null);
   }
+}
+
+/** "2026-12-31" for "2026-12". */
+function lastDay(key: string): string {
+  const next = new Date(`${addMonths(key, 1)}-01T12:00:00`);
+  next.setDate(0);
+  return `${key}-${String(next.getDate()).padStart(2, '0')}`;
 }

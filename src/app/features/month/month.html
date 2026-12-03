@@ -98,14 +98,14 @@
     <p class="muted empty">{{ (filter() === 'all' ? 'month.empty' : 'month.emptyFilter') | t }}</p>
   }
 
-  <section class="group receipts-block" data-testid="receipts">
-    <h3>
-      <span>{{ 'receipt.list' | t }}</span>
-      @if (totals().receipts) {
-        <span class="num">−{{ totals().receipts | money: 'eur' }}</span>
-      }
-    </h3>
-    @if (data()!.receipts.length || !locked()) {
+  @if (data()!.receipts.length || !locked()) {
+    <section class="group receipts-block" data-testid="receipts">
+      <h3>
+        <span>{{ 'receipt.list' | t }}</span>
+        @if (totals().receipts) {
+          <span class="num">−{{ totals().receipts | money: 'eur' }}</span>
+        }
+      </h3>
       <ul class="card rows">
         @for (receipt of data()!.receipts; track receipt.id) {
           <li [attr.data-receipt]="receipt.label">
@@ -136,24 +136,56 @@
           </li>
         }
       </ul>
-    }
-    @if (totals().receipts) {
-      <dl class="card paid-sum" data-testid="paid-sum">
-        <div>
-          <dt>{{ 'month.paidLines' | t }}</dt>
-          <dd>{{ totals().paidLines | money: 'eur' }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'month.receipts' | t }}</dt>
-          <dd>−{{ totals().receipts | money: 'eur' }}</dd>
-        </div>
-        <div class="total">
-          <dt>{{ 'month.paidMonth' | t }}</dt>
-          <dd>{{ totals().paid | money: 'eur' }}</dd>
-        </div>
-      </dl>
-    }
-  </section>
+      @if (totals().receipts) {
+        <dl class="card paid-sum" data-testid="paid-sum">
+          <div>
+            <dt>{{ 'month.paidLines' | t }}</dt>
+            <dd>{{ totals().paidLines | money: 'eur' }}</dd>
+          </div>
+          <div>
+            <dt>{{ 'month.receipts' | t }}</dt>
+            <dd>−{{ totals().receipts | money: 'eur' }}</dd>
+          </div>
+          <div class="total">
+            <dt>{{ 'month.paidMonth' | t }}</dt>
+            <dd>{{ totals().paid | money: 'eur' }}</dd>
+          </div>
+        </dl>
+      }
+    </section>
+  }
+
+  @if (moves().length) {
+    <section class="treasury-block" data-testid="month-treasury">
+      <h3>
+        <span>{{ 'month.treasury' | t }}</span>
+        <span class="num">{{ movesTotal() | money: 'signed' }}</span>
+      </h3>
+      <ul class="card rows">
+        @for (move of moves(); track move.id) {
+          <li class="move">
+            <span class="t" aria-hidden="true">T</span>
+            <span class="what">
+              {{ move.label }}
+              <small
+                >{{ day(move.occurredOn) }} ·
+                {{
+                  (move.direction === 'out' ? 'treasury.withdrawal' : 'treasury.deposit') | t
+                }}</small
+              >
+            </span>
+            <b [class.bad]="move.direction === 'out'" [class.good]="move.direction === 'in'"
+              >{{ move.direction === 'out' ? '−' : '+' }}{{ move.amount | money }}</b
+            >
+          </li>
+        }
+      </ul>
+      <p class="hint">{{ 'month.treasuryNote' | t }}</p>
+    </section>
+  }
+  @if (data()!.closed) {
+    <p class="hint carried">{{ 'month.carried' | t: { date: carriedOn() } }}</p>
+  }
 
   <sq-month-comment
     [monthId]="data()!.id"
