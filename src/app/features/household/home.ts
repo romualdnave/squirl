@@ -11,11 +11,13 @@ import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { MessageKey } from '../../core/i18n/messages';
 import { Onboarding } from '../../core/onboarding';
+import { Sheet } from '../../ui/sheet';
+import { Prepare } from './prepare';
 
 /** The household home: the current month, the other months, the invitation. */
 @Component({
   selector: 'sq-home',
-  imports: [RouterLink, TranslatePipe, MoneyPipe],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, Prepare],
   template: `
     @if (household(); as household) {
       <h1 data-testid="household-name">{{ household.name }}</h1>
@@ -96,6 +98,19 @@ import { Onboarding } from '../../core/onboarding';
         @if (prepareError(); as error) {
           <p class="form-error" role="alert">{{ error | t }}</p>
         }
+      }
+
+      @if (preparing(); as preparing) {
+        <sq-sheet
+          [heading]="'prepare.title' | t: { month: name(preparing.key, true) }"
+          (closed)="this.preparing.set(null)"
+        >
+          <sq-prepare
+            [key]="preparing.key"
+            [from]="preparing.from"
+            (prepared)="openMonth(preparing.key)"
+          />
+        </sq-sheet>
       }
 
       @if (others().length) {
@@ -334,7 +349,24 @@ export class Home implements OnInit {
     return month.budget > 0 ? Math.max(0, Math.min(100, (month.paid / month.budget) * 100)) : 0;
   }
 
+  /** The month being prepared from an earlier one, in its sheet. */
+  protected readonly preparing = signal<{ key: string; from: string } | null>(null);
+
+  protected async openMonth(key: string): Promise<void> {
+    this.preparing.set(null);
+    await this.router.navigate(['/month', key]);
+  }
+
   async prepare(key: string): Promise<void> {
+    const from = (this.summaries() ?? [])
+      .map((m) => m.key)
+      .filter((k) => k < key)
+      .sort()
+      .at(-1);
+    if (from) {
+      this.preparing.set({ key, from });
+      return;
+    }
     this.busy.set(true);
     this.prepareError.set(null);
     try {

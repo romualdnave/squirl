@@ -18,6 +18,7 @@ import { LineDetail } from './line-detail';
 import { LineForm } from './line-form';
 import { LineRow } from './line-row';
 import { MonthComment } from './month-comment';
+import { MonthLock } from './month-lock';
 import { ReceiptForm } from './receipt-form';
 
 type Panel =
@@ -40,6 +41,7 @@ type Panel =
     LineForm,
     ReceiptForm,
     MonthComment,
+    MonthLock,
   ],
   templateUrl: './month.html',
   styleUrl: './month.css',

@@ -38,6 +38,10 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
 
   await page.reload();
   await page.getByRole('button', { name: `+ Préparer ${currentMonthFr()}` }).click();
+  await page
+    .getByRole('dialog', { name: `Préparer ${currentMonthFr()}` })
+    .getByRole('button', { name: `Préparer ${currentMonthFr()}` })
+    .click();
   await page.getByRole('button', { name: 'Ajouter une ligne' }).click();
   const sheet = page.getByRole('dialog', { name: 'Nouvelle ligne' });
   await sheet.getByLabel('Libellé').fill('Loyer');
