@@ -124,6 +124,7 @@ export async function api<T>(
       apikey: process.env['SUPABASE_ANON_KEY'] ?? '',
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
+      Prefer: 'return=representation',
       ...options.headers,
     },
   });

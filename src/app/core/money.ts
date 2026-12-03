@@ -32,7 +32,10 @@ export function formatCents(
     });
     formatters.set(key, formatter);
   }
-  return formatter.format(cents / 100).replace(/[  ]/g, ' ');
+  return formatter
+    .format(cents / 100)
+    .replace(/[  ]/g, ' ')
+    .replace(/-/g, '−'); // a real minus sign
 }
 
 /**
@@ -43,7 +46,10 @@ export function formatCents(
  * The result is rounded to the nearest cent.
  */
 export function parseAmount(input: string): number | null {
-  const source = input.replace(/[\s  €]/g, '').replace(/,/g, '.');
+  const source = input
+    .replace(/[\s  €]/g, '')
+    .replace(/,/g, '.')
+    .replace(/−/g, '-');
   if (!source) {
     return null;
   }

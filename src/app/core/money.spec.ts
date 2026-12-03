@@ -11,6 +11,7 @@ describe('parseAmount', () => {
     ['1406,5/12', 11721],
     ['2*(10+5)', 3000],
     ['-79,08', -7908],
+    ['−79,08', -7908],
     ['0,1+0,2', 30],
     [',5', 50],
   ])('reads %j as %d cents', (input, cents) => {
@@ -25,7 +26,7 @@ describe('parseAmount', () => {
 describe('formatCents', () => {
   it('formats in French with a non-breaking space', () => {
     expect(formatCents(123456, 'fr-FR')).toBe('1 234,56');
-    expect(formatCents(-5, 'fr-FR')).toBe('-0,05');
+    expect(formatCents(-5, 'fr-FR')).toBe('−0,05');
   });
 
   it('formats in English', () => {

@@ -2,7 +2,10 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MonthTotals, buildLines, monthTotals } from '../../budget/budget';
-import { monthKey, monthName, monthToPrepare } from '../../budget/month-key';
+import { monthKey, monthName, monthOnly, monthToPrepare } from '../../budget/month-key';
+import { carryDate } from '../../budget/treasury';
+import { TreasuryStore } from '../../budget/treasury-store';
+import { dayMonth } from '../../ui/dates';
 import { MonthSummary, Months } from '../../budget/months';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
@@ -86,6 +89,28 @@ import { Prepare } from './prepare';
         </a>
       } @else if (summaries()) {
         <p class="muted">{{ 'home.noMonth' | t }}</p>
+      }
+
+      @if (treasury() !== null) {
+        <a class="card treasury" routerLink="/treasury" data-testid="treasury-card">
+          <span class="eyebrow">{{ 'treasury.card' | t }}</span>
+          <p class="big" [class.bad]="treasury()! < 0">{{ treasury()! | money: 'eur' }}</p>
+          @if (lastCarry(); as carry) {
+            <p class="small">
+              <b [class.good]="carry.delta > 0" [class.bad]="carry.delta < 0">{{
+                carry.delta | money: 'signed'
+              }}</b>
+              {{
+                'treasury.lastCarry' | t: { month: monthOnly(carry.key), date: carryOn(carry.key) }
+              }}
+            </p>
+          }
+          @if (nextCarry(); as key) {
+            <p class="small muted">
+              {{ 'treasury.nextCarry' | t: { month: monthOnly(key), date: carryOn(key) } }}
+            </p>
+          }
+        </a>
       }
 
       @if (toPrepare(); as key) {
@@ -211,6 +236,26 @@ import { Prepare } from './prepare';
       color: inherit;
       text-decoration: none;
     }
+    .treasury {
+      display: block;
+      padding: 16px;
+      margin: 16px 0;
+      color: inherit;
+      text-decoration: none;
+    }
+    .treasury .big {
+      margin-top: 4px;
+    }
+    .treasury .small {
+      font-size: 14px;
+      margin: 6px 0 0;
+    }
+    .good {
+      color: var(--pen-dark);
+    }
+    .bad {
+      color: var(--danger);
+    }
     .current .top {
       display: flex;
       justify-content: space-between;
@@ -319,6 +364,17 @@ export class Home implements OnInit {
         )
       : null;
   });
+  private readonly treasuryStore = inject(TreasuryStore);
+  /** The treasury balance in cents, once loaded. */
+  protected readonly treasury = signal<number | null>(null);
+  /** The latest closed month: its delta was the last carry-over. */
+  protected readonly lastCarry = computed(
+    () => (this.summaries() ?? []).find((m) => m.closed) ?? null,
+  );
+  /** The latest open month, whose delta will be carried over next. */
+  protected readonly nextCarry = computed(
+    () => (this.summaries() ?? []).filter((m) => !m.closed).at(-1)?.key ?? null,
+  );
   protected readonly code = signal<string | null>(null);
   protected readonly copied = signal(false);
   protected readonly busy = signal(false);
@@ -331,7 +387,12 @@ export class Home implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
-    this.summaries.set(await this.months.summaries());
+    const [summaries, treasury] = await Promise.all([
+      this.months.summaries(),
+      this.treasuryStore.balance(),
+    ]);
+    this.summaries.set(summaries);
+    this.treasury.set(treasury);
     const featured = this.featured();
     if (featured) {
       const data = await this.months.load(featured.key);
@@ -339,6 +400,14 @@ export class Home implements OnInit {
         this.featuredTotals.set(monthTotals(buildLines(data.lines, data.payments), data.receipts));
       }
     }
+  }
+
+  protected monthOnly(key: string): string {
+    return monthOnly(key, this.i18n.locale());
+  }
+
+  protected carryOn(key: string): string {
+    return dayMonth(carryDate(key), this.i18n.locale(), true);
   }
 
   protected name(key: string, inSentence = false): string {
