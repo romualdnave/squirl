@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { call } from '../core/call';
 import { toCents, toEuros } from '../core/money';
 import { Supabase } from '../core/supabase';
-import { Kind, Line, Payment, Receipt, Section } from './budget';
+import { Kind, Line, Payment, PaymentDraft, Receipt, Section } from './budget';
 import { dateToKey, keyToDate } from './month-key';
 
 export type SplitMode = 'prorata' | 'equal' | 'manual';
@@ -144,10 +144,16 @@ export class Months {
         this.db
           .from('payments')
           .select('id, line_id, amount, paid_on, label, created_by, lines!inner(month_id)')
-          .eq('lines.month_id', month.id),
+          .eq('lines.month_id', month.id)
+          .order('created_at', { ascending: false }),
       ),
       call(
-        this.db.from('receipts').select('id, label, amount, received_on').eq('month_id', month.id),
+        this.db
+          .from('receipts')
+          .select('id, label, amount, received_on')
+          .eq('month_id', month.id)
+          .order('received_on')
+          .order('created_at'),
       ),
       call(this.db.from('sections').select('id, name, position').order('position')),
     ]);
@@ -223,5 +229,60 @@ export class Months {
         p_other_label: otherLabel,
       }),
     )) as string;
+  }
+
+  /** Adds payments (cents, negative for a refund), dated today unless said otherwise. */
+  async addPayments(
+    drafts: (PaymentDraft & { label?: string | null; paidOn?: string })[],
+  ): Promise<void> {
+    if (drafts.length === 0) {
+      return;
+    }
+    await call(
+      this.db.from('payments').insert(
+        drafts.map((d) => ({
+          line_id: d.lineId,
+          amount: toEuros(d.amount),
+          label: d.label?.trim() || null,
+          ...(d.paidOn ? { paid_on: d.paidOn } : {}),
+        })),
+      ),
+    );
+  }
+
+  async deletePayment(id: string): Promise<void> {
+    await call(this.db.from('payments').delete().eq('id', id));
+  }
+
+  async addReceipt(monthId: string, receipt: Omit<Receipt, 'id'>): Promise<void> {
+    await call(
+      this.db.from('receipts').insert({
+        month_id: monthId,
+        label: receipt.label,
+        amount: toEuros(receipt.amount),
+        received_on: receipt.receivedOn,
+      }),
+    );
+  }
+
+  async updateReceipt(id: string, receipt: Omit<Receipt, 'id'>): Promise<void> {
+    await call(
+      this.db
+        .from('receipts')
+        .update({
+          label: receipt.label,
+          amount: toEuros(receipt.amount),
+          received_on: receipt.receivedOn,
+        })
+        .eq('id', id),
+    );
+  }
+
+  async deleteReceipt(id: string): Promise<void> {
+    await call(this.db.from('receipts').delete().eq('id', id));
+  }
+
+  async setComment(monthId: string, comment: string | null): Promise<void> {
+    await call(this.db.from('months').update({ comment }).eq('id', monthId));
   }
 }

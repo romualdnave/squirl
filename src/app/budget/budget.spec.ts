@@ -7,6 +7,8 @@ import {
   matchesFilter,
   monthTotals,
   statusOf,
+  toMarkPaid,
+  today,
 } from './budget';
 
 function line(id: string, budget: number, extra: Partial<Line> = {}): Line {
@@ -152,5 +154,41 @@ describe('groupBySection', () => {
       ['Daily life', 40000],
       [null, 600],
     ]);
+  });
+});
+
+describe('toMarkPaid', () => {
+  it('pays what is left on a simple line', () => {
+    const [view] = buildLines([line('a', 10000)], [pay('a', 2500)]);
+    expect(toMarkPaid(view)).toEqual([{ lineId: 'a', amount: 7500 }]);
+  });
+
+  it('creates nothing when the line is settled or over', () => {
+    expect(toMarkPaid(buildLines([line('a', 100)], [pay('a', 100)])[0])).toEqual([]);
+    expect(toMarkPaid(buildLines([line('a', 100)], [pay('a', 300)])[0])).toEqual([]);
+    expect(toMarkPaid(buildLines([line('a', 0)], [])[0])).toEqual([]);
+  });
+
+  it('pays the budget of each sub-line without a payment', () => {
+    const [view] = buildLines(
+      [
+        line('loans', 0),
+        line('main', 87000, { parentId: 'loans', position: 0 }),
+        line('works', 9000, { parentId: 'loans', position: 1 }),
+        line('insurance', 2200, { parentId: 'loans', position: 2 }),
+        line('empty', 0, { parentId: 'loans', position: 3 }),
+      ],
+      [pay('insurance', 1000)],
+    );
+    expect(toMarkPaid(view)).toEqual([
+      { lineId: 'main', amount: 87000 },
+      { lineId: 'works', amount: 9000 },
+    ]);
+  });
+});
+
+describe('today', () => {
+  it('writes the local date', () => {
+    expect(today(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
   });
 });

@@ -112,3 +112,62 @@
   font: 600 14px var(--font-text);
   cursor: pointer;
 }
+
+.receipts-block {
+  margin-top: 24px;
+}
+.receipt {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: none;
+  padding: 12px 16px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.receipt:disabled {
+  cursor: default;
+}
+.receipt .plus {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: var(--pen-soft);
+  color: var(--pen-dark);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+.receipt small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.add-receipt {
+  width: 100%;
+  padding: 12px 16px;
+}
+.paid-sum {
+  margin: 12px 0 0;
+  padding: 10px 16px;
+}
+.paid-sum div {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+.paid-sum dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.paid-sum .total {
+  border-top: 1px solid var(--line-strong);
+  margin-top: 4px;
+  padding-top: 8px;
+  font-weight: 700;
+}

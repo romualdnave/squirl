@@ -71,7 +71,7 @@ test('a month is built with lines, sub-lines and comments', async ({ page }) => 
   // 1 050 + 400 + 1 406,50 / 12 + 54,99
   await expect(page.getByTestId('month-budget')).toHaveText(amount('1 622,20'));
   await expect(page.getByTestId('month-paid')).toHaveText(amount('0,00'));
-  await expect(page.locator('.group h3')).toHaveText([
+  await expect(page.locator('.group:not(.receipts-block) h3')).toHaveText([
     /Logement\s*1\s167,21/,
     /Vie courante\s*400,00/,
     /Autres\s*54,99/,

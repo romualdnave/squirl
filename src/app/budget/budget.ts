@@ -205,3 +205,29 @@ export function groupBySection(views: LineView[], sections: Section[]): SectionG
     .map((g) => ({ ...g, budget: g.lines.reduce((sum, v) => sum + v.budget, 0) }));
   return groups;
 }
+
+/** A payment to create: which line or sub-line, and how much (cents). */
+export interface PaymentDraft {
+  lineId: string;
+  amount: number;
+}
+
+/**
+ * What "Mark as paid" creates. A line without sub-lines gets one payment for
+ * what is left; a line with sub-lines gets one per sub-line that has no
+ * payment yet, equal to its budget.
+ */
+export function toMarkPaid(view: LineView): PaymentDraft[] {
+  if (view.children.length === 0) {
+    return view.delta > 0 ? [{ lineId: view.line.id, amount: view.delta }] : [];
+  }
+  return view.children
+    .filter((child) => child.payments.length === 0 && child.budget > 0)
+    .map((child) => ({ lineId: child.line.id, amount: child.budget }));
+}
+
+/** Today's date in the browser's time zone, as the database stores it: "2026-12-03". */
+export function today(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
