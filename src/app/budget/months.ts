@@ -1,0 +1,227 @@
+import { Injectable, inject } from '@angular/core';
+import { call } from '../core/call';
+import { toCents, toEuros } from '../core/money';
+import { Supabase } from '../core/supabase';
+import { Kind, Line, Payment, Receipt, Section } from './budget';
+import { dateToKey, keyToDate } from './month-key';
+
+export type SplitMode = 'prorata' | 'equal' | 'manual';
+
+export interface MonthSummary {
+  id: string;
+  key: string;
+  closed: boolean;
+  locked: boolean;
+  /** Cents. */
+  budget: number;
+  paid: number;
+  receipts: number;
+  delta: number;
+}
+
+export interface MonthData {
+  id: string;
+  key: string;
+  splitMode: SplitMode;
+  comment: string | null;
+  locked: boolean;
+  lines: Line[];
+  payments: Payment[];
+  receipts: Receipt[];
+  sections: Section[];
+}
+
+/** What a form gives to create or change a line. Budget in cents. */
+export interface LineDraft {
+  label: string;
+  kind: Kind;
+  sectionId: string | null;
+  budget: number;
+  comment: string | null;
+  recurring: boolean;
+}
+
+interface LineRow {
+  id: string;
+  parent_id: string | null;
+  section_id: string | null;
+  label: string;
+  kind: Kind;
+  budget: number;
+  comment: string | null;
+  position: number;
+  recurring: boolean;
+}
+
+interface PaymentRow {
+  id: string;
+  line_id: string;
+  amount: number;
+  paid_on: string;
+  label: string | null;
+  created_by: string | null;
+}
+
+const lineColumns = 'id, parent_id, section_id, label, kind, budget, comment, position, recurring';
+
+function toLine(row: LineRow): Line {
+  return {
+    id: row.id,
+    parentId: row.parent_id,
+    sectionId: row.section_id,
+    label: row.label,
+    kind: row.kind,
+    budget: toCents(row.budget),
+    comment: row.comment,
+    position: row.position,
+    recurring: row.recurring,
+  };
+}
+
+/** Months of the signed-in account's household, read and written under row level security. */
+@Injectable({ providedIn: 'root' })
+export class Months {
+  private readonly supabase = inject(Supabase);
+
+  private get db() {
+    return this.supabase.client;
+  }
+
+  /** Every month of the household with its totals, latest first. */
+  async summaries(): Promise<MonthSummary[]> {
+    const rows: {
+      id: string;
+      month: string;
+      closed: boolean;
+      locked: boolean;
+      budget: number;
+      paid: number;
+      receipts: number;
+      delta: number;
+    }[] = await call(
+      this.db
+        .from('month_summaries')
+        .select('id, month, closed, locked, budget, paid, receipts, delta')
+        .order('month', { ascending: false }),
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      key: dateToKey(r.month),
+      closed: r.closed,
+      locked: r.locked,
+      budget: toCents(r.budget),
+      paid: toCents(r.paid),
+      receipts: toCents(r.receipts),
+      delta: toCents(r.delta),
+    }));
+  }
+
+  /** Prepares a month from the previous one (or empty) and returns its id. */
+  async prepare(key: string): Promise<string> {
+    return (await call(this.db.rpc('prepare_month', { p_month: keyToDate(key) }))) as string;
+  }
+
+  /** Everything the month screen shows, or null when the month does not exist. */
+  async load(key: string): Promise<MonthData | null> {
+    const month: {
+      id: string;
+      split_mode: SplitMode;
+      comment: string | null;
+    } | null = await call(
+      this.db
+        .from('months')
+        .select('id, split_mode, comment')
+        .eq('month', keyToDate(key))
+        .maybeSingle(),
+    );
+    if (!month) {
+      return null;
+    }
+    const [summary, lines, payments, receipts, sections] = await Promise.all([
+      call(this.db.from('month_summaries').select('locked').eq('id', month.id).single()),
+      call(this.db.from('lines').select(lineColumns).eq('month_id', month.id)),
+      call(
+        this.db
+          .from('payments')
+          .select('id, line_id, amount, paid_on, label, created_by, lines!inner(month_id)')
+          .eq('lines.month_id', month.id),
+      ),
+      call(
+        this.db.from('receipts').select('id, label, amount, received_on').eq('month_id', month.id),
+      ),
+      call(this.db.from('sections').select('id, name, position').order('position')),
+    ]);
+    return {
+      id: month.id,
+      key,
+      splitMode: month.split_mode,
+      comment: month.comment,
+      locked: (summary as { locked: boolean }).locked,
+      lines: (lines as LineRow[]).map(toLine),
+      payments: (payments as PaymentRow[]).map((p) => ({
+        id: p.id,
+        lineId: p.line_id,
+        amount: toCents(p.amount),
+        paidOn: p.paid_on,
+        label: p.label,
+        createdBy: p.created_by,
+      })),
+      receipts: (
+        receipts as { id: string; label: string; amount: number; received_on: string }[]
+      ).map((r) => ({
+        id: r.id,
+        label: r.label,
+        amount: toCents(r.amount),
+        receivedOn: r.received_on,
+      })),
+      sections: sections as Section[],
+    };
+  }
+
+  async addLine(monthId: string, draft: LineDraft, position: number): Promise<void> {
+    await call(
+      this.db.from('lines').insert({
+        month_id: monthId,
+        section_id: draft.sectionId,
+        label: draft.label,
+        kind: draft.kind,
+        budget: toEuros(draft.budget),
+        comment: draft.comment,
+        recurring: draft.recurring,
+        position,
+      }),
+    );
+  }
+
+  async updateLine(id: string, draft: Partial<LineDraft>): Promise<void> {
+    const patch: Record<string, unknown> = {};
+    if (draft.label !== undefined) patch['label'] = draft.label;
+    if (draft.kind !== undefined) patch['kind'] = draft.kind;
+    if (draft.sectionId !== undefined) patch['section_id'] = draft.sectionId;
+    if (draft.budget !== undefined) patch['budget'] = toEuros(draft.budget);
+    if (draft.comment !== undefined) patch['comment'] = draft.comment;
+    if (draft.recurring !== undefined) patch['recurring'] = draft.recurring;
+    await call(this.db.from('lines').update(patch).eq('id', id));
+  }
+
+  async deleteLine(id: string): Promise<void> {
+    await call(this.db.from('lines').delete().eq('id', id));
+  }
+
+  /** Adds a sub-line; payments already on the line move onto an `otherLabel` sub-line. */
+  async addSubLine(
+    parentId: string,
+    label: string,
+    budget: number,
+    otherLabel: string,
+  ): Promise<string> {
+    return (await call(
+      this.db.rpc('add_sub_line', {
+        p_parent: parentId,
+        p_label: label,
+        p_budget: toEuros(budget),
+        p_other_label: otherLabel,
+      }),
+    )) as string;
+  }
+}

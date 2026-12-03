@@ -1,0 +1,170 @@
+<nav class="topbar">
+  <a routerLink="/home" class="back">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 6l-6 6 6 6" />
+    </svg>
+    {{ 'month.back' | t }}
+  </a>
+</nav>
+<h1>{{ title() }}</h1>
+
+@if (data() === null) {
+  <p class="muted">{{ 'month.notFound' | t }}</p>
+} @else if (data()) {
+  @if (locked()) {
+    <p class="banner warn" data-testid="locked">{{ 'month.locked' | t }}</p>
+  }
+
+  <section class="card stats" data-testid="month-stats">
+    <div class="figures">
+      <div>
+        <span class="eyebrow">{{ 'month.budget' | t }}</span>
+        <b data-testid="month-budget">{{ totals().budget | money }}</b>
+      </div>
+      <div>
+        <span class="eyebrow">{{ 'month.paid' | t }}</span>
+        <b class="pen" data-testid="month-paid">{{ totals().paid | money }}</b>
+      </div>
+      <div>
+        <span class="eyebrow">{{ 'month.delta' | t }}</span>
+        <b [class.bad]="totals().delta < 0" data-testid="month-delta">{{
+          totals().delta | money
+        }}</b>
+      </div>
+    </div>
+    <div class="bar"><i [style.width.%]="progress()"></i></div>
+    @if (totals().receipts) {
+      <p class="receipts">
+        {{ 'month.receiptsIncluded' | t: { amount: (totals().receipts | money: 'eur') } }}
+      </p>
+    }
+  </section>
+
+  <div class="filters" role="group">
+    @for (f of filters; track f.id) {
+      <button
+        type="button"
+        class="chip"
+        [class.on]="filter() === f.id"
+        (click)="filter.set(f.id)"
+        [attr.aria-pressed]="filter() === f.id"
+      >
+        {{ f.label | t }} <span>{{ counts()[f.id] }}</span>
+      </button>
+    }
+  </div>
+
+  @for (group of groups(); track group.section?.id ?? 'none') {
+    <section class="group">
+      <h3>
+        <span>{{ group.section?.name ?? ('month.noSection' | t) }}</span>
+        <span class="num">{{ group.budget | money: 'eur' }}</span>
+      </h3>
+      <ul class="card rows">
+        @for (view of group.lines; track view.line.id) {
+          <li [attr.data-line]="view.line.label">
+            <sq-line-row
+              [view]="view"
+              [expanded]="expanded().has(view.line.id)"
+              (toggle)="toggle(view.line.id)"
+              (open)="open({ kind: 'detail', lineId: view.line.id })"
+            />
+            @if (expanded().has(view.line.id)) {
+              <ul class="children">
+                @for (child of view.children; track child.line.id) {
+                  <li [attr.data-line]="child.line.label">
+                    <sq-line-row
+                      [view]="child"
+                      [sub]="true"
+                      (open)="open({ kind: 'detail', lineId: child.line.id })"
+                    />
+                  </li>
+                }
+              </ul>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="muted empty">{{ (filter() === 'all' ? 'month.empty' : 'month.emptyFilter') | t }}</p>
+  }
+
+  @if (!locked()) {
+    <div class="dock">
+      <button class="btn primary" type="button" (click)="open({ kind: 'new' })">
+        + {{ 'month.addLine' | t }}
+      </button>
+    </div>
+  }
+
+  @switch (panel()?.kind) {
+    @case ('new') {
+      <sq-sheet [heading]="'line.new' | t" (closed)="close()">
+        <sq-line-form
+          [monthId]="data()!.id"
+          [monthLabel]="monthLabel()"
+          [sections]="data()!.sections"
+          [nextPosition]="nextPosition()"
+          (changed)="changed()"
+        />
+      </sq-sheet>
+    }
+    @case ('detail') {
+      @if (current(); as view) {
+        <sq-sheet [heading]="view.line.label" (closed)="close()">
+          @if (parentOfCurrent(); as parent) {
+            <button
+              sheet-before
+              type="button"
+              class="crumb"
+              (click)="open({ kind: 'detail', lineId: parent.line.id })"
+            >
+              ‹ {{ parent.line.label }}
+            </button>
+          }
+          <sq-line-detail
+            [view]="view"
+            [locked]="locked()"
+            (edit)="open({ kind: 'edit', lineId: view.line.id })"
+            (addSub)="open({ kind: 'newSub', parentId: view.line.id })"
+            (openSub)="open({ kind: 'detail', lineId: $event.line.id })"
+          />
+        </sq-sheet>
+      }
+    }
+    @case ('edit') {
+      @if (current(); as view) {
+        <sq-sheet
+          [heading]="(view.line.parentId ? 'line.editSubLine' : 'line.edit') | t"
+          (closed)="close()"
+        >
+          <sq-line-form
+            [monthId]="data()!.id"
+            [sections]="data()!.sections"
+            [line]="view"
+            (changed)="changed()"
+          />
+        </sq-sheet>
+      }
+    }
+    @case ('newSub') {
+      @if (current(); as parent) {
+        <sq-sheet [heading]="'line.newSubLine' | t" (closed)="close()">
+          <p sheet-tag class="muted">{{ 'line.subLineOf' | t: { line: parent.line.label } }}</p>
+          <sq-line-form [monthId]="data()!.id" [parent]="parent" (changed)="changed()" />
+        </sq-sheet>
+      }
+    }
+  }
+}

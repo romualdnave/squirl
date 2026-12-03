@@ -1,20 +1,7 @@
-import { Page, expect, test } from '@playwright/test';
-import { inbox, uniqueEmail } from './support';
+import { expect, test } from '@playwright/test';
+import { inbox, password, signUp, uniqueEmail } from './support';
 
 test.use({ locale: 'fr-FR' });
-
-const password = 'correct horse battery';
-
-async function signUp(page: Page, name: string, email: string) {
-  await page.getByLabel('Prénom').fill(name);
-  await page.getByLabel('Adresse e-mail').fill(email);
-  await page.getByLabel('Mot de passe').fill(password);
-  const mail = await inbox(page.request, email);
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
-  await expect(page.getByRole('heading', { name: 'Vérifiez votre e-mail' })).toBeVisible();
-  await page.getByLabel('Code reçu par e-mail').fill(await mail.code());
-  await page.getByRole('button', { name: 'Valider' }).click();
-}
 
 test('a couple sets up their household through an invitation', async ({ page, browser }) => {
   const alexEmail = uniqueEmail('alex');

@@ -1,0 +1,145 @@
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import {
+  Filter,
+  LineView,
+  buildLines,
+  groupBySection,
+  matchesFilter,
+  monthTotals,
+} from '../../budget/budget';
+import { monthName, monthOnly } from '../../budget/month-key';
+import { MonthData, Months } from '../../budget/months';
+import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { MoneyPipe } from '../../ui/money.pipe';
+import { Sheet } from '../../ui/sheet';
+import { LineDetail } from './line-detail';
+import { LineForm } from './line-form';
+import { LineRow } from './line-row';
+
+type Panel =
+  | { kind: 'new' }
+  | { kind: 'detail'; lineId: string }
+  | { kind: 'edit'; lineId: string }
+  | { kind: 'newSub'; parentId: string };
+
+/** A month's budget: totals, filters, and the lines by section. */
+@Component({
+  selector: 'sq-month',
+  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, LineRow, LineDetail, LineForm],
+  templateUrl: './month.html',
+  styleUrl: './month.css',
+})
+export class Month implements OnInit {
+  private readonly months = inject(Months);
+  private readonly i18n = inject(I18n);
+
+  /** Route parameter: "2026-12". */
+  readonly key = input.required<string>();
+
+  protected readonly data = signal<MonthData | null | undefined>(undefined);
+  protected readonly filter = signal<Filter>('all');
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
+  protected readonly panel = signal<Panel | null>(null);
+
+  protected readonly title = computed(() => monthName(this.key(), this.i18n.locale()));
+  protected readonly monthLabel = computed(() => monthOnly(this.key(), this.i18n.locale()));
+  protected readonly locked = computed(() => this.data()?.locked ?? false);
+  protected readonly views = computed(() => {
+    const data = this.data();
+    return data ? buildLines(data.lines, data.payments) : [];
+  });
+  protected readonly totals = computed(() =>
+    monthTotals(this.views(), this.data()?.receipts ?? []),
+  );
+  protected readonly progress = computed(() => {
+    const { budget, paid } = this.totals();
+    return budget > 0 ? Math.max(0, Math.min(100, (paid / budget) * 100)) : 0;
+  });
+  protected readonly groups = computed(() =>
+    groupBySection(
+      this.views().filter((v) => matchesFilter(v, this.filter())),
+      this.data()?.sections ?? [],
+    ),
+  );
+  protected readonly filters: {
+    id: Filter;
+    label: 'month.filterAll' | 'month.filterTodo' | 'month.filterOver';
+  }[] = [
+    { id: 'all', label: 'month.filterAll' },
+    { id: 'todo', label: 'month.filterTodo' },
+    { id: 'over', label: 'month.filterOver' },
+  ];
+  protected readonly counts = computed(() => ({
+    all: this.totals().lines,
+    todo: this.totals().todo,
+    over: this.totals().over,
+  }));
+
+  /** The line a panel is about, found among lines and sub-lines. */
+  protected readonly current = computed<LineView | null>(() => {
+    const panel = this.panel();
+    const id =
+      panel?.kind === 'detail' || panel?.kind === 'edit'
+        ? panel.lineId
+        : panel?.kind === 'newSub'
+          ? panel.parentId
+          : null;
+    if (!id) {
+      return null;
+    }
+    for (const view of this.views()) {
+      if (view.line.id === id) return view;
+      const child = view.children.find((c) => c.line.id === id);
+      if (child) return child;
+    }
+    return null;
+  });
+  protected readonly parentOfCurrent = computed(() => {
+    const parentId = this.current()?.line.parentId;
+    return parentId ? (this.views().find((v) => v.line.id === parentId) ?? null) : null;
+  });
+  protected readonly nextPosition = computed(
+    () => Math.max(-1, ...(this.data()?.lines ?? []).map((l) => l.position)) + 1,
+  );
+
+  async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  protected async load(): Promise<void> {
+    this.data.set(await this.months.load(this.key()));
+  }
+
+  protected toggle(id: string): void {
+    const next = new Set(this.expanded());
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    this.expanded.set(next);
+  }
+
+  protected open(panel: Panel): void {
+    this.panel.set(panel);
+  }
+
+  protected close(): void {
+    this.panel.set(null);
+  }
+
+  /** After a change: reload, then go back to the line's sheet when there is one. */
+  protected async changed(): Promise<void> {
+    const panel = this.panel();
+    const back =
+      panel?.kind === 'newSub'
+        ? panel.parentId
+        : panel?.kind === 'edit'
+          ? (this.current()?.line.parentId ?? panel.lineId)
+          : null;
+    await this.load();
+    const stillThere = back && this.data()?.lines.some((l) => l.id === back);
+    this.panel.set(stillThere ? { kind: 'detail', lineId: back } : null);
+  }
+}

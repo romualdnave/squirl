@@ -1,0 +1,114 @@
+:host {
+  padding-bottom: 96px;
+}
+.stats {
+  padding: 14px 16px;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.figures > div {
+  display: flex;
+  flex-direction: column;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+.figures > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.figures b {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.figures .pen {
+  color: var(--pen-dark);
+}
+.figures .bad {
+  color: var(--danger);
+}
+.receipts {
+  margin: 8px 0 0;
+  text-align: right;
+  color: var(--pen-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+.filters {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 4px;
+  overflow-x: auto;
+}
+.chip {
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 99px;
+  padding: 6px 14px;
+  font: 600 14px var(--font-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chip span {
+  color: var(--muted);
+  margin-left: 4px;
+}
+.chip.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+.chip.on span {
+  color: var(--faint);
+}
+.group h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 18px 4px 6px;
+  font: 700 12px var(--font-text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.group h3 .num {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.children {
+  list-style: none;
+  margin: -4px 14px 8px 30px;
+  padding: 0;
+  border-left: 2px solid var(--line);
+}
+.children li + li {
+  border-top: 1px solid var(--line-soft);
+}
+.empty {
+  margin-top: 24px;
+}
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--paper) 70%, transparent);
+}
+.dock .btn {
+  max-width: 520px;
+  margin: 0 auto;
+}
+.crumb {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-bottom: 4px;
+  color: var(--pen);
+  font: 600 14px var(--font-text);
+  cursor: pointer;
+}

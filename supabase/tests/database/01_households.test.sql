@@ -101,7 +101,7 @@ reset role;
 
 -- An expired code is refused.
 insert into public.invites (code, household_id, expires_at)
-select 'old-code-123', household_id, now() - interval '1 minute' from public.household_members limit 1;
+select 'old-code-123', household_id, now() - interval '1 minute' from public.household_members where user_id = :alex;
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :eve)::text, true);
 select throws_ok(
@@ -113,13 +113,19 @@ select throws_ok(
 select set_config('request.jwt.claims', json_build_object('sub', :alex)::text, true);
 select lives_ok('select public.leave_household()', 'a member can leave');
 reset role;
-select is((select created_by from public.households), :sam::uuid, 'the remaining member becomes creator');
+select is(
+  (select h.created_by from public.households h join public.household_members m on m.household_id = h.id where m.user_id = :sam),
+  :sam::uuid, 'the remaining member becomes creator'
+);
 
 set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :sam)::text, true);
 select lives_ok('select public.leave_household()', 'the last member can leave');
 reset role;
-select is((select count(*) from public.households)::int, 0, 'the last member to leave deletes the household');
+select is(
+  (select count(*) from public.households where name = 'Alex & Sam' and created_by = :sam)::int,
+  0, 'the last member to leave deletes the household'
+);
 
 select * from finish();
 rollback;

@@ -1,0 +1,156 @@
+import {
+  Line,
+  Payment,
+  buildLines,
+  groupBySection,
+  isSettled,
+  matchesFilter,
+  monthTotals,
+  statusOf,
+} from './budget';
+
+function line(id: string, budget: number, extra: Partial<Line> = {}): Line {
+  return {
+    id,
+    parentId: null,
+    sectionId: null,
+    label: id,
+    kind: 'charge',
+    budget,
+    comment: null,
+    position: 0,
+    recurring: true,
+    ...extra,
+  };
+}
+
+let paymentId = 0;
+function pay(lineId: string, amount: number, paidOn = '2026-12-01'): Payment {
+  return { id: `p${++paymentId}`, lineId, amount, paidOn, label: null, createdBy: null };
+}
+
+describe('statusOf', () => {
+  it.each([
+    [0, 0, 'none'],
+    [1500, 0, 'todo'],
+    [1500, -200, 'todo'],
+    [40000, 26240, 'partial'],
+    [4500, 4500, 'paid'],
+    [105000, 106640, 'over'],
+    [0, 7908, 'unbudgeted'],
+    [0, -500, 'unbudgeted'],
+  ] as const)('budget %d, paid %d → %s', (budget, paid, status) => {
+    expect(statusOf(budget, paid)).toBe(status);
+  });
+
+  it('counts paid, over, unbudgeted and empty lines as settled', () => {
+    expect(['none', 'paid', 'over', 'unbudgeted'].every((s) => isSettled(s as never))).toBe(true);
+    expect(isSettled('todo')).toBe(false);
+    expect(isSettled('partial')).toBe(false);
+  });
+});
+
+describe('buildLines', () => {
+  const lines = [
+    line('loans', 999999, { position: 0 }),
+    line('main', 87000, { parentId: 'loans', position: 0 }),
+    line('insurance', 2200, { parentId: 'loans', position: 1 }),
+    line('groceries', 40000, { kind: 'envelope', position: 1 }),
+    line('water', 1500, { position: 2 }),
+  ];
+  const payments = [
+    pay('main', 87000),
+    pay('insurance', 2040, '2026-12-05'),
+    pay('insurance', 1800, '2026-12-05'),
+    pay('groceries', 13470, '2026-12-03'),
+    pay('groceries', 3150, '2026-12-02'),
+    pay('groceries', -500, '2026-12-04'),
+  ];
+  const views = buildLines(lines, payments);
+
+  it('keeps top-level lines in order, with their sub-lines', () => {
+    expect(views.map((v) => v.line.id)).toEqual(['loans', 'groceries', 'water']);
+    expect(views[0].children.map((c) => c.line.id)).toEqual(['main', 'insurance']);
+  });
+
+  it('sums the sub-lines and ignores the budget of their line', () => {
+    expect(views[0]).toMatchObject({ budget: 89200, paid: 90840, delta: -1640, status: 'over' });
+  });
+
+  it('flags a sub-line over budget', () => {
+    expect(views[0].childOver).toBe(true);
+    expect(views[0].children[1].status).toBe('over');
+  });
+
+  it('subtracts refunds from what was paid and sorts payments newest first', () => {
+    expect(views[1]).toMatchObject({ paid: 16120, delta: 23880, status: 'partial' });
+    expect(views[1].payments.map((p) => p.paidOn)).toEqual([
+      '2026-12-04',
+      '2026-12-03',
+      '2026-12-02',
+    ]);
+  });
+
+  it('computes the month like the sheet: receipts reduce what was paid', () => {
+    const totals = monthTotals(views, [
+      { id: 'r', label: 'Health refund', amount: 8000, receivedOn: '2026-12-10' },
+    ]);
+    expect(totals).toEqual({
+      budget: 89200 + 40000 + 1500,
+      paidLines: 90840 + 16120,
+      receipts: 8000,
+      paid: 90840 + 16120 - 8000,
+      delta: 89200 + 40000 + 1500 - (90840 + 16120 - 8000),
+      lines: 3,
+      settled: 1,
+      todo: 2,
+      over: 1,
+    });
+  });
+
+  it('filters lines to pay and lines over budget', () => {
+    expect(views.filter((v) => matchesFilter(v, 'todo')).map((v) => v.line.id)).toEqual([
+      'groceries',
+      'water',
+    ]);
+    expect(views.filter((v) => matchesFilter(v, 'over')).map((v) => v.line.id)).toEqual(['loans']);
+  });
+
+  it('treats a line whose sub-lines are all paid exactly as paid even if one is over', () => {
+    const [view] = buildLines(
+      [
+        line('l', 0),
+        line('a', 1000, { parentId: 'l' }),
+        line('b', 1000, { parentId: 'l', position: 1 }),
+      ],
+      [pay('a', 1200), pay('b', 800)],
+    );
+    expect(view.status).toBe('paid');
+    expect(view.childOver).toBe(true);
+    expect(matchesFilter(view, 'over')).toBe(true);
+  });
+});
+
+describe('groupBySection', () => {
+  it('follows the sections order, skips empty ones and lists lines without section last', () => {
+    const views = buildLines(
+      [
+        line('rent', 100000, { sectionId: 'home' }),
+        line('loose', 500),
+        line('food', 40000, { sectionId: 'daily' }),
+        line('orphan', 100, { sectionId: 'deleted' }),
+      ],
+      [],
+    );
+    const groups = groupBySection(views, [
+      { id: 'daily', name: 'Daily life', position: 1 },
+      { id: 'home', name: 'Housing', position: 0 },
+      { id: 'kids', name: 'Children', position: 2 },
+    ]);
+    expect(groups.map((g) => [g.section?.name ?? null, g.budget])).toEqual([
+      ['Housing', 100000],
+      ['Daily life', 40000],
+      [null, 600],
+    ]);
+  });
+});
