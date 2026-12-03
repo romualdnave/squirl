@@ -12,10 +12,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      SUPABASE_URL: http://127.0.0.1:54321
-      SUPABASE_ANON_KEY: ci-placeholder-key
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -25,6 +22,21 @@ jobs:
       - run: npm ci
       - name: Formatting
         run: npm run format:check
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.122.1
+      - name: Start a local Supabase stack with the migrations
+        run: supabase start -x studio,imgproxy,storage-api,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: Database tests
+        run: supabase test db
+      - name: Point the app at the local stack
+        run: |
+          supabase status -o env \
+            | grep -E '^(API_URL|ANON_KEY|MAILPIT_URL)=' \
+            | sed -e 's/^API_URL=/SUPABASE_URL=/' -e 's/^ANON_KEY=/SUPABASE_ANON_KEY=/' -e 's/"//g' \
+            >> "$GITHUB_ENV"
+
       - name: Build
         run: npm run build -- --base-href /squirl/
       - name: Unit tests
@@ -39,16 +51,3 @@ jobs:
           name: playwright-report
           path: test-results/
           retention-days: 7
-
-  database:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v5
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.122.1
-      - name: Start the database and apply the migrations
-        run: supabase db start
-      - name: Database tests
-        run: supabase test db

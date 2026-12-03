@@ -1,0 +1,17 @@
+{{ if eq (printf "%v" .Data.locale) "en" }}
+<div style="font-family:Arial,Helvetica,sans-serif;color:#1E1C18;max-width:480px">
+<p style="color:#2E7D4F;font-weight:bold;font-size:18px">Squirl</p>
+<h2>Email change</h2>
+<p>Type this code in Squirl to confirm the change of email address:</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#1F5E3A">{{ .Token }}</p>
+<p style="color:#6E6A61">It is valid for 1 hour. If you did not ask for this change, ignore this email and change your password.</p>
+</div>
+{{ else }}
+<div style="font-family:Arial,Helvetica,sans-serif;color:#1E1C18;max-width:480px">
+<p style="color:#2E7D4F;font-weight:bold;font-size:18px">Squirl</p>
+<h2>Changement d'adresse</h2>
+<p>Saisissez ce code dans Squirl pour confirmer le changement d'adresse e-mail :</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#1F5E3A">{{ .Token }}</p>
+<p style="color:#6E6A61">Il est valable 1 heure. Si vous n'avez pas demandé ce changement, ignorez cet e-mail et changez votre mot de passe.</p>
+</div>
+{{ end }}

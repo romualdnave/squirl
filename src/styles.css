@@ -70,3 +70,138 @@ code {
 .muted {
   color: var(--muted);
 }
+
+h1 {
+  font-size: 30px;
+  margin: 24px 0 8px;
+}
+
+/* Forms */
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+label,
+.label {
+  font-weight: 600;
+  font-size: 14px;
+  margin: 14px 0 6px;
+}
+
+input {
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  padding: 12px 14px;
+  min-height: 48px;
+  width: 100%;
+}
+
+input:focus-visible {
+  outline: 2px solid var(--pen);
+  outline-offset: 1px;
+  border-color: var(--pen);
+}
+
+input.code {
+  font-size: 24px;
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.field-error,
+.form-error {
+  color: var(--danger);
+  font-size: 14px;
+  margin: 6px 0 0;
+}
+
+.form-error {
+  background: var(--danger-soft);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 14px;
+}
+
+.notice {
+  background: var(--pen-soft);
+  color: var(--pen-dark);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 14px 0 0;
+}
+
+.banner {
+  background: var(--pen-soft);
+  color: var(--pen-dark);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-weight: 600;
+}
+
+.banner.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.switch {
+  margin-top: 20px;
+  color: var(--muted);
+}
+
+/* Buttons */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 14px;
+  font: 700 16px var(--font-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn.primary {
+  background: var(--pen);
+  color: var(--paper);
+}
+
+.btn.primary:hover {
+  background: var(--pen-dark);
+}
+
+.btn.secondary {
+  background: var(--card);
+  color: var(--pen-dark);
+  border: 1px solid var(--line-strong);
+}
+
+.btn.link {
+  background: none;
+  color: var(--pen);
+  min-height: 40px;
+  margin-top: 8px;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Routed pages are custom elements, inline by default. */
+main > * {
+  display: block;
+}
