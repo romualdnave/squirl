@@ -27,12 +27,26 @@ export interface MonthSummary {
   delta: number;
 }
 
+/** An exceptional unlock of a closed month. */
+export interface Unlock {
+  by: string | null;
+  at: string;
+  relockedAt: string | null;
+  reason: string | null;
+}
+
 export interface MonthData {
   id: string;
   key: string;
   splitMode: SplitMode;
   comment: string | null;
+  /** Ended, and a later month exists. */
+  closed: boolean;
+  /** Closed and not unlocked: read-only. */
   locked: boolean;
+  /** Until when a closed month stays unlocked, if it is. */
+  unlockedUntil: string | null;
+  unlocks: Unlock[];
   lines: Line[];
   payments: Payment[];
   receipts: Receipt[];
@@ -135,18 +149,19 @@ export class Months {
       id: string;
       split_mode: SplitMode;
       comment: string | null;
+      unlocked_until: string | null;
     } | null = await call(
       this.db
         .from('months')
-        .select('id, split_mode, comment')
+        .select('id, split_mode, comment, unlocked_until')
         .eq('month', keyToDate(key))
         .maybeSingle(),
     );
     if (!month) {
       return null;
     }
-    const [summary, lines, payments, receipts, sections] = await Promise.all([
-      call(this.db.from('month_summaries').select('locked').eq('id', month.id).single()),
+    const [summary, lines, payments, receipts, sections, unlocks] = await Promise.all([
+      call(this.db.from('month_summaries').select('locked, closed').eq('id', month.id).single()),
       call(this.db.from('lines').select(lineColumns).eq('month_id', month.id)),
       call(
         this.db
@@ -164,13 +179,36 @@ export class Months {
           .order('created_at'),
       ),
       call(this.db.from('sections').select('id, name, position').order('position')),
+      call(
+        this.db
+          .from('month_unlocks')
+          .select('unlocked_by, unlocked_at, relocked_at, reason')
+          .eq('month_id', month.id)
+          .order('unlocked_at', { ascending: false }),
+      ),
     ]);
+    const state = summary as { locked: boolean; closed: boolean };
     return {
       id: month.id,
       key,
       splitMode: month.split_mode,
       comment: month.comment,
-      locked: (summary as { locked: boolean }).locked,
+      closed: state.closed,
+      locked: state.locked,
+      unlockedUntil: state.closed && !state.locked ? month.unlocked_until : null,
+      unlocks: (
+        unlocks as {
+          unlocked_by: string | null;
+          unlocked_at: string;
+          relocked_at: string | null;
+          reason: string | null;
+        }[]
+      ).map((u) => ({
+        by: u.unlocked_by,
+        at: u.unlocked_at,
+        relockedAt: u.relocked_at,
+        reason: u.reason,
+      })),
       lines: (lines as LineRow[]).map(toLine),
       payments: (payments as PaymentRow[]).map((p) => ({
         id: p.id,
@@ -359,5 +397,14 @@ export class Months {
           { onConflict: 'month_id,user_id' },
         ),
     );
+  }
+
+  /** Unlocks a closed month until midnight (household creator only). */
+  async unlock(monthId: string, reason: string | null): Promise<void> {
+    await call(this.db.rpc('unlock_month', { p_month_id: monthId, p_reason: reason }));
+  }
+
+  async relock(monthId: string): Promise<void> {
+    await call(this.db.rpc('relock_month', { p_month_id: monthId }));
   }
 }

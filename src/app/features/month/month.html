@@ -21,9 +21,7 @@
 @if (data() === null) {
   <p class="muted">{{ 'month.notFound' | t }}</p>
 } @else if (data()) {
-  @if (locked()) {
-    <p class="banner warn" data-testid="locked">{{ 'month.locked' | t }}</p>
-  }
+  <sq-month-lock [data]="data()!" (changed)="refresh()" />
 
   <section class="card stats" data-testid="month-stats">
     <div class="figures">
