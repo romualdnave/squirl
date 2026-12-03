@@ -1,16 +1,21 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { MonthTotals, buildLines, monthTotals } from '../../budget/budget';
+import { monthKey, monthName, monthToPrepare } from '../../budget/month-key';
+import { MonthSummary, Months } from '../../budget/months';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
 import { Households } from '../../core/households';
-import { TranslatePipe } from '../../core/i18n/i18n';
+import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { MoneyPipe } from '../../ui/money.pipe';
 import { MessageKey } from '../../core/i18n/messages';
 import { Onboarding } from '../../core/onboarding';
 
-/** The household home. Months will live here. */
+/** The household home: the current month, the other months, the invitation. */
 @Component({
   selector: 'sq-home',
-  imports: [TranslatePipe],
+  imports: [RouterLink, TranslatePipe, MoneyPipe],
   template: `
     @if (household(); as household) {
       <h1 data-testid="household-name">{{ household.name }}</h1>
@@ -52,7 +57,102 @@ import { Onboarding } from '../../core/onboarding';
         </section>
       }
 
-      <p class="muted">{{ 'home.monthsSoon' | t }}</p>
+      @if (featured(); as month) {
+        <a class="card current" [routerLink]="['/month', month.key]" data-testid="current-month">
+          <div class="top">
+            <h2>{{ name(month.key) }}</h2>
+            @if (month.key === today) {
+              <span class="eyebrow">{{ 'home.current' | t }}</span>
+            }
+          </div>
+          <p class="big">{{ month.paid | money: 'eur' }}</p>
+          <p class="muted">{{ 'home.paidOf' | t: { budget: (month.budget | money: 'eur') } }}</p>
+          <div class="bar"><i [style.width.%]="progress(month)"></i></div>
+          @if (featuredTotals(); as totals) {
+            <div class="facts">
+              <span class="pill ok">{{
+                'home.settled' | t: { settled: totals.settled, lines: totals.lines }
+              }}</span>
+              @if (totals.todo) {
+                <span class="pill todo">{{ 'home.toPay' | t: { count: totals.todo } }}</span>
+              }
+              @if (totals.over) {
+                <span class="pill over">{{ 'home.overCount' | t: { count: totals.over } }}</span>
+              }
+            </div>
+          }
+        </a>
+      } @else if (summaries()) {
+        <p class="muted">{{ 'home.noMonth' | t }}</p>
+      }
+
+      @if (toPrepare(); as key) {
+        <button class="btn primary" type="button" (click)="prepare(key)" [disabled]="busy()">
+          +
+          {{
+            (summaries()?.length ? 'home.prepare' : 'home.start') | t: { month: name(key, true) }
+          }}
+        </button>
+        @if (prepareError(); as error) {
+          <p class="form-error" role="alert">{{ error | t }}</p>
+        }
+      }
+
+      @if (others().length) {
+        <p class="eyebrow section-label">{{ 'home.otherMonths' | t }}</p>
+        <ul class="card rows months">
+          @for (month of others(); track month.id) {
+            <li>
+              <a [routerLink]="['/month', month.key]">
+                <span>
+                  <b>
+                    {{ name(month.key) }}
+                    @if (month.locked) {
+                      <svg
+                        class="lock"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                        stroke-linecap="round"
+                        aria-label="🔒"
+                      >
+                        <rect x="5" y="11" width="14" height="10" rx="2" />
+                        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                      </svg>
+                    }
+                  </b>
+                  <span [class]="month.delta < 0 ? 'bad' : 'good'">
+                    @if (month.delta > 0) {
+                      {{ 'home.under' | t: { amount: (month.delta | money: 'eur') } }}
+                    } @else if (month.delta < 0) {
+                      {{ 'home.overBudget' | t: { amount: (-month.delta | money: 'eur') } }}
+                    } @else {
+                      {{ 'home.onBudget' | t }}
+                    }
+                  </span>
+                </span>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+
       <button class="btn link" type="button" (click)="onboarding.signOut()">
         {{ 'home.signOut' | t }}
       </button>
@@ -89,14 +189,93 @@ import { Onboarding } from '../../core/onboarding';
       color: var(--pen-dark);
       font-weight: 700;
     }
+    .current {
+      display: block;
+      padding: 16px;
+      margin: 16px 0;
+      color: inherit;
+      text-decoration: none;
+    }
+    .current .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .current h2 {
+      margin: 0;
+    }
+    .big {
+      font: 800 32px var(--font-title);
+      letter-spacing: -0.02em;
+      margin: 10px 0 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .current .muted {
+      margin: 0;
+    }
+    .facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .pill {
+      border-radius: 99px;
+      padding: 2px 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .pill.ok {
+      background: var(--pen-soft);
+      color: var(--pen-dark);
+    }
+    .pill.todo {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+    .pill.over {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .months a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .months a > span {
+      display: flex;
+      flex-direction: column;
+    }
+    .months b {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .lock {
+      color: var(--muted);
+    }
+    .good {
+      color: var(--pen-dark);
+      font-size: 14px;
+    }
+    .bad {
+      color: var(--danger);
+      font-size: 14px;
+    }
     .invite-link {
       overflow-wrap: anywhere;
       font-weight: 600;
     }
   `,
 })
-export class Home {
+export class Home implements OnInit {
   private readonly auth = inject(Auth);
+  private readonly months = inject(Months);
+  private readonly router = inject(Router);
+  private readonly i18n = inject(I18n);
   private readonly households = inject(Households);
   private readonly document = inject(DOCUMENT);
   protected readonly onboarding = inject(Onboarding);
@@ -105,15 +284,68 @@ export class Home {
   protected readonly me = computed(() =>
     this.household()?.members.find((m) => m.userId === this.auth.user()?.id),
   );
+  protected readonly today = monthKey(new Date());
+  protected readonly summaries = signal<MonthSummary[] | null>(null);
+  /** The current month, or the latest one when the current month does not exist. */
+  protected readonly featured = computed(() => {
+    const all = this.summaries() ?? [];
+    return all.find((m) => m.key === this.today) ?? all[0] ?? null;
+  });
+  protected readonly featuredTotals = signal<MonthTotals | null>(null);
+  protected readonly others = computed(() =>
+    (this.summaries() ?? []).filter((m) => m.id !== this.featured()?.id),
+  );
+  protected readonly toPrepare = computed(() => {
+    const all = this.summaries();
+    return all
+      ? monthToPrepare(
+          all.map((m) => m.key),
+          new Date(),
+        )
+      : null;
+  });
   protected readonly code = signal<string | null>(null);
   protected readonly copied = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
+  protected readonly prepareError = signal<MessageKey | null>(null);
 
   protected readonly link = computed(() => {
     const location = this.document.location;
     return `${location.origin}${location.pathname}#/join/${this.code()}`;
   });
+
+  async ngOnInit(): Promise<void> {
+    this.summaries.set(await this.months.summaries());
+    const featured = this.featured();
+    if (featured) {
+      const data = await this.months.load(featured.key);
+      if (data) {
+        this.featuredTotals.set(monthTotals(buildLines(data.lines, data.payments), data.receipts));
+      }
+    }
+  }
+
+  protected name(key: string, inSentence = false): string {
+    return monthName(key, this.i18n.locale(), inSentence);
+  }
+
+  protected progress(month: MonthSummary): number {
+    return month.budget > 0 ? Math.max(0, Math.min(100, (month.paid / month.budget) * 100)) : 0;
+  }
+
+  async prepare(key: string): Promise<void> {
+    this.busy.set(true);
+    this.prepareError.set(null);
+    try {
+      await this.months.prepare(key);
+      await this.router.navigate(['/month', key]);
+    } catch (error) {
+      this.prepareError.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
 
   async invite(): Promise<void> {
     this.busy.set(true);

@@ -1,4 +1,4 @@
-import { APIRequestContext, expect } from '@playwright/test';
+import { APIRequestContext, Page, expect } from '@playwright/test';
 
 const mailpit = process.env['MAILPIT_URL'] ?? 'http://127.0.0.1:54324';
 
@@ -46,4 +46,35 @@ export async function inbox(request: APIRequestContext, to: string) {
       return code;
     },
   };
+}
+
+export const password = 'correct horse battery';
+
+/** Signs up through the interface, confirming with the emailed code. */
+export async function signUp(page: Page, name: string, email: string): Promise<void> {
+  await page.getByLabel('Prénom').fill(name);
+  await page.getByLabel('Adresse e-mail').fill(email);
+  await page.getByLabel('Mot de passe').fill(password);
+  const mail = await inbox(page.request, email);
+  await page.getByRole('button', { name: 'Créer mon compte' }).click();
+  await expect(page.getByRole('heading', { name: 'Vérifiez votre e-mail' })).toBeVisible();
+  await page.getByLabel('Code reçu par e-mail').fill(await mail.code());
+  await page.getByRole('button', { name: 'Valider' }).click();
+}
+
+/** A new account with its own household, on the household home (French interface). */
+export async function newHousehold(page: Page, name: string): Promise<void> {
+  await page.goto('/#/signup');
+  await signUp(page, name, uniqueEmail(name.toLowerCase()));
+  await page.getByRole('link', { name: 'Créer un foyer' }).click();
+  await page.getByRole('button', { name: 'Créer le foyer' }).click();
+  await expect(page.getByTestId('household-name')).toHaveText(`Foyer ${name}`);
+}
+
+/** "décembre 2026" for the current month, as the French interface writes it. */
+export function currentMonthFr(capitalized = false): string {
+  const text = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(
+    new Date(),
+  );
+  return capitalized ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }

@@ -1,0 +1,207 @@
+/**
+ * The budget rules of the specification (section 4), on integer cents.
+ * Pure functions: everything the screens show is derived from the rows here.
+ */
+
+export type Kind = 'charge' | 'envelope' | 'saving' | 'pot';
+
+export interface Line {
+  id: string;
+  parentId: string | null;
+  sectionId: string | null;
+  label: string;
+  kind: Kind;
+  /** Cents. Ignored for a line with sub-lines. */
+  budget: number;
+  comment: string | null;
+  position: number;
+  recurring: boolean;
+}
+
+export interface Payment {
+  id: string;
+  lineId: string;
+  /** Cents; negative for a refund. */
+  amount: number;
+  paidOn: string;
+  label: string | null;
+  createdBy: string | null;
+}
+
+export interface Receipt {
+  id: string;
+  label: string;
+  /** Cents, positive. */
+  amount: number;
+  receivedOn: string;
+}
+
+export interface Section {
+  id: string;
+  name: string;
+  position: number;
+}
+
+export type Status = 'none' | 'todo' | 'partial' | 'paid' | 'over' | 'unbudgeted';
+
+/** Status of a line or sub-line from its budget and paid amount (spec §4). */
+export function statusOf(budget: number, paid: number): Status {
+  if (budget === 0) {
+    return paid === 0 ? 'none' : 'unbudgeted';
+  }
+  if (paid <= 0) {
+    return 'todo';
+  }
+  if (paid < budget) {
+    return 'partial';
+  }
+  return paid === budget ? 'paid' : 'over';
+}
+
+/** A line is settled when nothing is left to pay on it. */
+export function isSettled(status: Status): boolean {
+  return status === 'paid' || status === 'over' || status === 'unbudgeted' || status === 'none';
+}
+
+export interface LineView {
+  line: Line;
+  /** Sub-lines, by position. Empty for a simple line. */
+  children: LineView[];
+  /** The line's own payments (empty for a line with sub-lines). */
+  payments: Payment[];
+  budget: number;
+  paid: number;
+  /** Budget − paid: positive is left to pay, negative is an overrun. */
+  delta: number;
+  status: Status;
+  /** A sub-line is over budget, even if the line's total is not. */
+  childOver: boolean;
+}
+
+function byPosition(a: Line, b: Line): number {
+  return a.position - b.position || a.label.localeCompare(b.label);
+}
+
+function byDateDesc(a: Payment, b: Payment): number {
+  return b.paidOn.localeCompare(a.paidOn);
+}
+
+/** Builds the top-level lines of a month, each with its sub-lines and totals. */
+export function buildLines(lines: Line[], payments: Payment[]): LineView[] {
+  const paymentsOf = new Map<string, Payment[]>();
+  for (const payment of payments) {
+    const list = paymentsOf.get(payment.lineId) ?? [];
+    list.push(payment);
+    paymentsOf.set(payment.lineId, list);
+  }
+
+  const simple = (line: Line): LineView => {
+    const own = (paymentsOf.get(line.id) ?? []).sort(byDateDesc);
+    const paid = own.reduce((sum, p) => sum + p.amount, 0);
+    return {
+      line,
+      children: [],
+      payments: own,
+      budget: line.budget,
+      paid,
+      delta: line.budget - paid,
+      status: statusOf(line.budget, paid),
+      childOver: false,
+    };
+  };
+
+  return lines
+    .filter((line) => line.parentId === null)
+    .sort(byPosition)
+    .map((line) => {
+      const children = lines
+        .filter((child) => child.parentId === line.id)
+        .sort(byPosition)
+        .map(simple);
+      if (children.length === 0) {
+        return simple(line);
+      }
+      const budget = children.reduce((sum, c) => sum + c.budget, 0);
+      const paid = children.reduce((sum, c) => sum + c.paid, 0);
+      return {
+        line,
+        children,
+        payments: [],
+        budget,
+        paid,
+        delta: budget - paid,
+        status: statusOf(budget, paid),
+        childOver: children.some((c) => c.status === 'over'),
+      };
+    });
+}
+
+export interface MonthTotals {
+  budget: number;
+  /** Sum of what was paid on the lines, refunds included. */
+  paidLines: number;
+  receipts: number;
+  /** Paid on the lines minus receipts, like the TOTAL row of the sheet. */
+  paid: number;
+  /** Budget − paid. */
+  delta: number;
+  lines: number;
+  settled: number;
+  todo: number;
+  over: number;
+}
+
+export function monthTotals(views: LineView[], receipts: Receipt[]): MonthTotals {
+  const budget = views.reduce((sum, v) => sum + v.budget, 0);
+  const paidLines = views.reduce((sum, v) => sum + v.paid, 0);
+  const received = receipts.reduce((sum, r) => sum + r.amount, 0);
+  return {
+    budget,
+    paidLines,
+    receipts: received,
+    paid: paidLines - received,
+    delta: budget - (paidLines - received),
+    lines: views.length,
+    settled: views.filter((v) => isSettled(v.status)).length,
+    todo: views.filter((v) => matchesFilter(v, 'todo')).length,
+    over: views.filter((v) => matchesFilter(v, 'over')).length,
+  };
+}
+
+export type Filter = 'all' | 'todo' | 'over';
+
+export function matchesFilter(view: LineView, filter: Filter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'todo':
+      return view.status === 'todo' || view.status === 'partial';
+    case 'over':
+      return view.status === 'over' || view.childOver;
+  }
+}
+
+export interface SectionGroup {
+  /** null for the lines without a section, listed last. */
+  section: Section | null;
+  lines: LineView[];
+  budget: number;
+}
+
+/** Groups lines by section, in the sections' order; empty groups are left out. */
+export function groupBySection(views: LineView[], sections: Section[]): SectionGroup[] {
+  const known = new Set(sections.map((s) => s.id));
+  const groups: SectionGroup[] = [...sections]
+    .sort((a, b) => a.position - b.position)
+    .map((section): { section: Section | null; lines: LineView[] } => ({
+      section,
+      lines: views.filter((v) => v.line.sectionId === section.id),
+    }))
+    .concat({
+      section: null,
+      lines: views.filter((v) => v.line.sectionId === null || !known.has(v.line.sectionId)),
+    })
+    .filter((g) => g.lines.length > 0)
+    .map((g) => ({ ...g, budget: g.lines.reduce((sum, v) => sum + v.budget, 0) }));
+  return groups;
+}

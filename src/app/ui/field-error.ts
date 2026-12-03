@@ -29,6 +29,7 @@ export class FieldError {
     if (errors['email']) return 'error.email';
     if (errors['minlength']) return 'error.minLength';
     if (errors['pattern']) return 'error.code';
+    if (errors['amount']) return 'error.amount';
     return 'error.generic';
   }
 
