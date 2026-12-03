@@ -4,8 +4,16 @@ import { toCents, toEuros } from '../core/money';
 import { Supabase } from '../core/supabase';
 import { Kind, Line, Payment, PaymentDraft, Receipt, Section } from './budget';
 import { dateToKey, keyToDate } from './month-key';
+import { SplitMode } from './split';
 
-export type SplitMode = 'prorata' | 'equal' | 'manual';
+export type { SplitMode } from './split';
+
+/** A member's income and manual share for a month. Income in cents. */
+export interface MonthIncome {
+  userId: string;
+  income: number | null;
+  manualShare: number | null;
+}
 
 export interface MonthSummary {
   id: string;
@@ -284,5 +292,72 @@ export class Months {
 
   async setComment(monthId: string, comment: string | null): Promise<void> {
     await call(this.db.from('months').update({ comment }).eq('id', monthId));
+  }
+
+  async setSplitMode(monthId: string, mode: SplitMode): Promise<void> {
+    await call(this.db.from('months').update({ split_mode: mode }).eq('id', monthId));
+  }
+
+  /** Incomes and manual shares entered for a month. */
+  async incomes(monthId: string): Promise<MonthIncome[]> {
+    const rows: { user_id: string; income: number | null; manual_share: number | null }[] =
+      await call(
+        this.db
+          .from('month_members')
+          .select('user_id, income, manual_share')
+          .eq('month_id', monthId),
+      );
+    return rows.map((r) => ({
+      userId: r.user_id,
+      income: r.income === null ? null : toCents(r.income),
+      manualShare: r.manual_share === null ? null : Number(r.manual_share),
+    }));
+  }
+
+  /** The incomes of the latest month before this one, to offer them again. */
+  async previousIncomes(key: string): Promise<{ key: string; incomes: MonthIncome[] } | null> {
+    const previous: { id: string; month: string } | null = await call(
+      this.db
+        .from('months')
+        .select('id, month')
+        .lt('month', keyToDate(key))
+        .order('month', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    );
+    return previous
+      ? { key: dateToKey(previous.month), incomes: await this.incomes(previous.id) }
+      : null;
+  }
+
+  async setIncome(monthId: string, userId: string, income: number | null): Promise<void> {
+    await call(
+      this.db
+        .from('month_members')
+        .upsert(
+          { month_id: monthId, user_id: userId, income: income === null ? null : toEuros(income) },
+          { onConflict: 'month_id,user_id' },
+        ),
+    );
+  }
+
+  /** Sets one member's manual percentage; the others get the rest, so theirs is cleared. */
+  async setManualShare(
+    monthId: string,
+    userId: string,
+    share: number | null,
+    others: string[],
+  ): Promise<void> {
+    await call(
+      this.db
+        .from('month_members')
+        .upsert(
+          [
+            { month_id: monthId, user_id: userId, manual_share: share },
+            ...others.map((other) => ({ month_id: monthId, user_id: other, manual_share: null })),
+          ],
+          { onConflict: 'month_id,user_id' },
+        ),
+    );
   }
 }

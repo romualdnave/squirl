@@ -9,6 +9,7 @@ import { Home } from './features/household/home';
 import { Join } from './features/household/join';
 import { Start } from './features/household/start';
 import { Month } from './features/month/month';
+import { Split } from './features/split/split';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'home' },
@@ -21,5 +22,6 @@ export const routes: Routes = [
   { path: 'create', component: Create, canActivate: [withoutHousehold] },
   { path: 'home', component: Home, canActivate: [withHousehold] },
   { path: 'month/:key', component: Month, canActivate: [withHousehold] },
+  { path: 'month/:key/split', component: Split, canActivate: [withHousehold] },
   { path: '**', redirectTo: 'home' },
 ];

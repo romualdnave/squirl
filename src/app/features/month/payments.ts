@@ -1,8 +1,9 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { LineView, today } from '../../budget/budget';
+import { LineView, Payment, today } from '../../budget/budget';
 import { Months } from '../../budget/months';
 import { errorMessage } from '../../core/errors';
+import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { parseAmount } from '../../core/money';
@@ -30,8 +31,8 @@ import { MoneyPipe } from '../../ui/money.pipe';
               {{
                 payment.label || ((payment.amount < 0 ? 'payment.refund' : 'payment.expense') | t)
               }}
-              @if (payment.amount < 0 && payment.label) {
-                <small>{{ 'payment.refund' | t }}</small>
+              @if (note(payment); as note) {
+                <small>{{ note }}</small>
               }
             </span>
             <span class="num"
@@ -134,8 +135,11 @@ import { MoneyPipe } from '../../ui/money.pipe';
     }
     .what small {
       display: block;
-      color: var(--pen);
+      color: var(--muted);
       font-size: 12px;
+    }
+    .refund .what small {
+      color: var(--pen);
     }
     .refund .num {
       color: var(--pen);
@@ -197,6 +201,7 @@ import { MoneyPipe } from '../../ui/money.pipe';
 export class Payments {
   private readonly months = inject(Months);
   private readonly i18n = inject(I18n);
+  private readonly households = inject(Households);
 
   readonly view = input.required<LineView>();
   readonly locked = input(false);
@@ -218,6 +223,21 @@ export class Payments {
   );
 
   protected readonly abs = Math.abs;
+
+  /** "Refund · Entered by Sam": what the label line does not say already. */
+  protected note(payment: Payment): string {
+    const parts: string[] = [];
+    if (payment.amount < 0 && payment.label) {
+      parts.push(this.i18n.t('payment.refund'));
+    }
+    const name = this.households
+      .current()
+      ?.members.find((m) => m.userId === payment.createdBy)?.displayName;
+    if (name) {
+      parts.push(this.i18n.t('payment.by', { name }));
+    }
+    return parts.join(' · ');
+  }
 
   protected day(date: string): string {
     return this.dayFormat().format(new Date(`${date}T12:00:00`));

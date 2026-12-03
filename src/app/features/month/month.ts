@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   Filter,
@@ -44,7 +44,7 @@ type Panel =
   templateUrl: './month.html',
   styleUrl: './month.css',
 })
-export class Month implements OnInit {
+export class Month {
   private readonly months = inject(Months);
   private readonly i18n = inject(I18n);
 
@@ -131,8 +131,12 @@ export class Month implements OnInit {
     () => Math.max(-1, ...(this.data()?.lines ?? []).map((l) => l.position)) + 1,
   );
 
-  async ngOnInit(): Promise<void> {
-    await this.load();
+  constructor() {
+    // The same component stays when only the month in the address changes.
+    effect(() => {
+      this.key();
+      untracked(() => void this.load());
+    });
   }
 
   protected async load(): Promise<void> {
