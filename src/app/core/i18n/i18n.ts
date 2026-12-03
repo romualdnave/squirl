@@ -1,0 +1,60 @@
+import { DOCUMENT, Injectable, Pipe, PipeTransform, computed, inject, signal } from '@angular/core';
+import { MessageKey, Messages, en, fr } from './messages';
+
+export type Lang = 'fr' | 'en';
+
+const dictionaries: Record<Lang, Messages> = { fr, en };
+
+/** French for any French-speaking browser and as the default, English otherwise. */
+export function langFor(languages: readonly string[]): Lang {
+  for (const language of languages) {
+    const base = language.toLowerCase().split('-')[0];
+    if (base === 'fr' || base === 'en') {
+      return base;
+    }
+  }
+  return 'fr';
+}
+
+/** Replaces {name} placeholders with the given values. */
+export function interpolate(text: string, params?: Record<string, string | number>): string {
+  if (!params) {
+    return text;
+  }
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) =>
+    name in params ? String(params[name]) : whole,
+  );
+}
+
+@Injectable({ providedIn: 'root' })
+export class I18n {
+  private readonly document = inject(DOCUMENT);
+
+  readonly lang = signal<Lang>(langFor(this.document.defaultView?.navigator.languages ?? ['fr']));
+
+  /** BCP 47 locale used to format numbers and dates. */
+  readonly locale = computed(() => (this.lang() === 'fr' ? 'fr-FR' : 'en-GB'));
+
+  constructor() {
+    this.document.documentElement.lang = this.lang();
+  }
+
+  use(lang: Lang): void {
+    this.lang.set(lang);
+    this.document.documentElement.lang = lang;
+  }
+
+  t(key: MessageKey, params?: Record<string, string | number>): string {
+    return interpolate(dictionaries[this.lang()][key], params);
+  }
+}
+
+/** `{{ 'home.title' | t }}` — impure so it follows a change of language. */
+@Pipe({ name: 't', pure: false })
+export class TranslatePipe implements PipeTransform {
+  private readonly i18n = inject(I18n);
+
+  transform(key: MessageKey, params?: Record<string, string | number>): string {
+    return this.i18n.t(key, params);
+  }
+}
