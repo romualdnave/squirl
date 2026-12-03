@@ -1,4 +1,4 @@
-import { APIRequestContext, Page, expect } from '@playwright/test';
+import { APIRequestContext, Browser, Page, expect } from '@playwright/test';
 
 const mailpit = process.env['MAILPIT_URL'] ?? 'http://127.0.0.1:54324';
 
@@ -77,4 +77,57 @@ export function currentMonthFr(capitalized = false): string {
     new Date(),
   );
   return capitalized ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+}
+
+/**
+ * Invites a second member from the household home on `page`; they sign up
+ * from the link on another device. Returns their page, on the household home.
+ */
+export async function joinAs(page: Page, browser: Browser, name: string): Promise<Page> {
+  await page.getByRole('button', { name: 'Créer une invitation' }).click();
+  const link = (await page.getByTestId('invite-link').textContent())!.trim();
+  const context = await browser.newContext({ locale: 'fr-FR' });
+  const other = await context.newPage();
+  await other.goto(link);
+  await other.getByRole('link', { name: 'Créer mon compte' }).click();
+  await signUp(other, name, uniqueEmail(name.toLowerCase()));
+  await expect(other.getByTestId('members')).toContainText(name);
+  return other;
+}
+
+/** A month key such as "2026-12", `offset` months from the current one. */
+export function monthKeyFromNow(offset = 0): string {
+  const date = new Date();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + offset);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Calls the database API as the user signed in on `page`. */
+export async function api<T>(
+  page: Page,
+  path: string,
+  options: { method?: string; body?: unknown; headers?: Record<string, string> } = {},
+): Promise<T> {
+  const token = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k));
+    return key
+      ? (JSON.parse(localStorage.getItem(key)!) as { access_token: string }).access_token
+      : null;
+  });
+  expect(token, 'signed in').toBeTruthy();
+  const url = process.env['SUPABASE_URL'] ?? 'http://127.0.0.1:54321';
+  const response = await page.request.fetch(`${url}/rest/v1/${path}`, {
+    method: options.method ?? 'GET',
+    data: options.body,
+    headers: {
+      apikey: process.env['SUPABASE_ANON_KEY'] ?? '',
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  const text = await response.text();
+  return (text ? JSON.parse(text) : null) as T;
 }
