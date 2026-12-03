@@ -100,6 +100,70 @@
     <p class="muted empty">{{ (filter() === 'all' ? 'month.empty' : 'month.emptyFilter') | t }}</p>
   }
 
+  <section class="group receipts-block" data-testid="receipts">
+    <h3>
+      <span>{{ 'receipt.list' | t }}</span>
+      @if (totals().receipts) {
+        <span class="num">−{{ totals().receipts | money: 'eur' }}</span>
+      }
+    </h3>
+    @if (data()!.receipts.length || !locked()) {
+      <ul class="card rows">
+        @for (receipt of data()!.receipts; track receipt.id) {
+          <li [attr.data-receipt]="receipt.label">
+            <button
+              type="button"
+              class="receipt"
+              [disabled]="locked()"
+              (click)="open({ kind: 'receipt', receiptId: receipt.id })"
+            >
+              <span class="plus" aria-hidden="true">+</span>
+              <span class="what">
+                {{ receipt.label }}
+                <small>{{ date(receipt.receivedOn) }}</small>
+              </span>
+              <span class="num">{{ receipt.amount | money }}</span>
+            </button>
+          </li>
+        }
+        @if (!locked()) {
+          <li>
+            <button
+              type="button"
+              class="btn link add-receipt"
+              (click)="open({ kind: 'receipt', receiptId: null })"
+            >
+              + {{ 'receipt.add' | t }}
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (totals().receipts) {
+      <dl class="card paid-sum" data-testid="paid-sum">
+        <div>
+          <dt>{{ 'month.paidLines' | t }}</dt>
+          <dd>{{ totals().paidLines | money: 'eur' }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'month.receipts' | t }}</dt>
+          <dd>−{{ totals().receipts | money: 'eur' }}</dd>
+        </div>
+        <div class="total">
+          <dt>{{ 'month.paidMonth' | t }}</dt>
+          <dd>{{ totals().paid | money: 'eur' }}</dd>
+        </div>
+      </dl>
+    }
+  </section>
+
+  <sq-month-comment
+    [monthId]="data()!.id"
+    [comment]="data()!.comment"
+    [locked]="locked()"
+    (changed)="refresh()"
+  />
+
   @if (!locked()) {
     <div class="dock">
       <button class="btn primary" type="button" (click)="open({ kind: 'new' })">
@@ -139,6 +203,7 @@
             (edit)="open({ kind: 'edit', lineId: view.line.id })"
             (addSub)="open({ kind: 'newSub', parentId: view.line.id })"
             (openSub)="open({ kind: 'detail', lineId: $event.line.id })"
+            (changed)="refresh()"
           />
         </sq-sheet>
       }
@@ -157,6 +222,16 @@
           />
         </sq-sheet>
       }
+    }
+    @case ('receipt') {
+      <sq-sheet [heading]="(receipt() ? 'receipt.edit' : 'receipt.new') | t" (closed)="close()">
+        <sq-receipt-form
+          [monthId]="data()!.id"
+          [receipt]="receipt()"
+          [defaultDate]="receiptDate()"
+          (changed)="reloadAndClose()"
+        />
+      </sq-sheet>
     }
     @case ('newSub') {
       @if (current(); as parent) {

@@ -7,6 +7,7 @@ import {
   groupBySection,
   matchesFilter,
   monthTotals,
+  today,
 } from '../../budget/budget';
 import { monthName, monthOnly } from '../../budget/month-key';
 import { MonthData, Months } from '../../budget/months';
@@ -16,17 +17,30 @@ import { Sheet } from '../../ui/sheet';
 import { LineDetail } from './line-detail';
 import { LineForm } from './line-form';
 import { LineRow } from './line-row';
+import { MonthComment } from './month-comment';
+import { ReceiptForm } from './receipt-form';
 
 type Panel =
   | { kind: 'new' }
   | { kind: 'detail'; lineId: string }
   | { kind: 'edit'; lineId: string }
-  | { kind: 'newSub'; parentId: string };
+  | { kind: 'newSub'; parentId: string }
+  | { kind: 'receipt'; receiptId: string | null };
 
 /** A month's budget: totals, filters, and the lines by section. */
 @Component({
   selector: 'sq-month',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, LineRow, LineDetail, LineForm],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    MoneyPipe,
+    Sheet,
+    LineRow,
+    LineDetail,
+    LineForm,
+    ReceiptForm,
+    MonthComment,
+  ],
   templateUrl: './month.html',
   styleUrl: './month.css',
 })
@@ -99,6 +113,20 @@ export class Month implements OnInit {
     const parentId = this.current()?.line.parentId;
     return parentId ? (this.views().find((v) => v.line.id === parentId) ?? null) : null;
   });
+  protected readonly receipt = computed(() => {
+    const panel = this.panel();
+    return panel?.kind === 'receipt' && panel.receiptId
+      ? (this.data()?.receipts.find((r) => r.id === panel.receiptId) ?? null)
+      : null;
+  });
+  /** A new income is dated today when today is in this month, else on its first day. */
+  protected readonly receiptDate = computed(() => {
+    const date = today();
+    return date.startsWith(this.key()) ? date : `${this.key()}-01`;
+  });
+  private readonly dateFormat = computed(
+    () => new Intl.DateTimeFormat(this.i18n.locale(), { day: 'numeric', month: 'short' }),
+  );
   protected readonly nextPosition = computed(
     () => Math.max(-1, ...(this.data()?.lines ?? []).map((l) => l.position)) + 1,
   );
@@ -109,6 +137,21 @@ export class Month implements OnInit {
 
   protected async load(): Promise<void> {
     this.data.set(await this.months.load(this.key()));
+  }
+
+  protected date(date: string): string {
+    return this.dateFormat().format(new Date(`${date}T12:00:00`));
+  }
+
+  /** After a change that keeps the current sheet open, such as a payment. */
+  protected async refresh(): Promise<void> {
+    await this.load();
+  }
+
+  /** After a change to an income or the comment: reload and close the sheet. */
+  protected async reloadAndClose(): Promise<void> {
+    await this.load();
+    this.panel.set(null);
   }
 
   protected toggle(id: string): void {

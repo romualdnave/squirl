@@ -1,13 +1,17 @@
-import { Component, computed, input, output } from '@angular/core';
-import { LineView } from '../../budget/budget';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { LineView, toMarkPaid, today } from '../../budget/budget';
+import { Months } from '../../budget/months';
+import { errorMessage } from '../../core/errors';
 import { TranslatePipe } from '../../core/i18n/i18n';
+import { MessageKey } from '../../core/i18n/messages';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { LineRow } from './line-row';
+import { Payments } from './payments';
 
 /** The body of a line's sheet: budget, paid, what is left, its sub-lines and comment. */
 @Component({
   selector: 'sq-line-detail',
-  imports: [TranslatePipe, MoneyPipe, LineRow],
+  imports: [TranslatePipe, MoneyPipe, LineRow, Payments],
   template: `
     <div class="stats">
       <div class="stat">
@@ -50,7 +54,23 @@ import { LineRow } from './line-row';
       </ul>
     }
 
+    @if (view().children.length === 0) {
+      <sq-payments [view]="view()" [locked]="locked()" (changed)="changed.emit()" />
+    }
+
     @if (!locked()) {
+      @if (markable() > 0) {
+        <button class="btn primary mark" type="button" (click)="markPaid()" [disabled]="busy()">
+          ✓
+          {{
+            (view().children.length ? 'payment.markAllPaid' : 'payment.markPaid')
+              | t: { amount: (markable() | money: 'eur') }
+          }}
+        </button>
+      }
+      @if (error(); as error) {
+        <p class="form-error" role="alert">{{ error | t }}</p>
+      }
       @if (!view().line.parentId) {
         <button class="btn link" type="button" (click)="addSub.emit()">
           + {{ 'line.addSubLine' | t }}
@@ -105,6 +125,10 @@ import { LineRow } from './line-row';
     .comment p {
       margin: 2px 0 0;
     }
+    .mark {
+      width: 100%;
+      margin-top: 16px;
+    }
   `,
 })
 export class LineDetail {
@@ -113,6 +137,35 @@ export class LineDetail {
   readonly edit = output<void>();
   readonly addSub = output<void>();
   readonly openSub = output<LineView>();
+  readonly changed = output<void>();
+
+  private readonly months = inject(Months);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<MessageKey | null>(null);
+
+  /** What "Mark as paid" would pay, in cents; 0 hides it. Envelopes fill up one payment at a time. */
+  protected readonly markable = computed(() => {
+    const view = this.view();
+    if (view.children.length === 0 && view.line.kind === 'envelope') {
+      return 0;
+    }
+    return toMarkPaid(view).reduce((sum, p) => sum + p.amount, 0);
+  });
+
+  async markPaid(): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.months.addPayments(
+        toMarkPaid(this.view()).map((p) => ({ ...p, paidOn: today() })),
+      );
+      this.changed.emit();
+    } catch (error) {
+      this.error.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
 
   protected readonly progress = computed(() => {
     const { budget, paid } = this.view();
