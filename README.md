@@ -25,6 +25,22 @@ They are read at build time by `scripts/write-env.mjs`.
 | `npm test` | Unit tests (Vitest) |
 | `npm run e2e` | End-to-end tests (Playwright, mobile viewport) |
 
+## Database
+
+The schema lives in `supabase/migrations`, its tests (pgTAP) in
+`supabase/tests`. With Docker and the Supabase CLI:
+
+```sh
+supabase db start   # local Postgres with the migrations applied
+supabase test db    # database tests
+```
+
+Every table has row level security: an account belongs to one household and
+sees only its data. A month is locked once it is over and the next month has
+been prepared; only the household creator can unlock it, until midnight.
+Operations that take several steps (creating a household, inviting, joining,
+preparing a month, unlocking) are SQL functions.
+
 ## Conventions
 
 - Code, comments, commits and this README are in English. The interface
