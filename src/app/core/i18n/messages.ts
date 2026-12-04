@@ -197,7 +197,7 @@ export const fr = {
   'start.body': 'Pour commencer, créez votre foyer ou rejoignez celui de votre conjoint.',
   'start.create': 'Créer un foyer',
   'start.join': 'Rejoindre un foyer',
-  'start.joinHint': 'Collez le code ou le lien reçu (par exemple acorn-maple-417).',
+  'start.joinHint': 'Collez le code ou le lien reçu (par exemple acorn-maple-fern-4172).',
   'start.continue': 'Continuer',
 
   'create.title': 'Créer un foyer',
@@ -696,7 +696,7 @@ export const en: Messages = {
   'start.body': "To begin, create your household or join your partner's.",
   'start.create': 'Create a household',
   'start.join': 'Join a household',
-  'start.joinHint': 'Paste the code or the link you received (for example acorn-maple-417).',
+  'start.joinHint': 'Paste the code or the link you received (for example acorn-maple-fern-4172).',
   'start.continue': 'Continue',
 
   'create.title': 'Create a household',

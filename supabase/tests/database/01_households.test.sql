@@ -46,7 +46,7 @@ select throws_ok(
   '42501', null, 'members cannot be added directly'
 );
 
-select matches(public.create_invite(), '^[a-z]+-[a-z]+-[1-9][0-9]{2}$', 'invite codes are readable');
+select matches(public.create_invite(), '^[a-z]+-[a-z]+-[a-z]+-[1-9][0-9]{3}$', 'invite codes are readable: three words and four digits');
 select is((select count(*) from public.invites)::int, 1, 'the invite is visible to its household');
 
 -- A new invite replaces the unused one.
