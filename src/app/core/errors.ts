@@ -18,6 +18,10 @@ export function errorMessage(error: unknown): MessageKey {
       return 'error.householdFull';
     case 'invalid_invite':
       return 'error.invalidInvite';
+    case 'already_requested':
+      return 'error.alreadyRequested';
+    case 'cannot_request':
+      return 'error.cannotRequest';
   }
   if (code === '23505' && message.includes('categories_name_unique')) {
     return 'error.categoryExists';
