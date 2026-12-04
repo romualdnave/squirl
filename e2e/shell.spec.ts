@@ -26,3 +26,29 @@ test.describe('in English', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 });
+
+test.describe('choosing the language', () => {
+  test.use({ locale: 'fr-FR' });
+
+  test('applies at once and is remembered on the device', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connexion');
+    const languages = page.getByRole('group', { name: 'Langue' });
+    await expect(languages.getByRole('button', { name: 'Français' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await languages.getByRole('button', { name: 'English' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
+    await page
+      .getByRole('group', { name: 'Language' })
+      .getByRole('button', { name: 'Français' })
+      .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connexion');
+  });
+});

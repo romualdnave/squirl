@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { I18n, interpolate, langFor } from './i18n';
+import { I18n, interpolate, langFor, langStorageKey } from './i18n';
 import { en, fr } from './messages';
 
 describe('langFor', () => {
@@ -40,5 +40,21 @@ describe('I18n', () => {
     expect(document.documentElement.lang).toBe('en');
     i18n.use('fr');
     expect(i18n.t('home.hello', { name: 'Sam' })).toBe('Bonjour Sam');
+  });
+
+  it('remembers a language chosen by hand, over the browser one', () => {
+    localStorage.removeItem(langStorageKey);
+    const browser = TestBed.inject(I18n).lang();
+    const other = browser === 'fr' ? 'en' : 'fr';
+
+    TestBed.inject(I18n).use(other);
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(I18n).lang()).toBe(browser);
+
+    TestBed.inject(I18n).choose(other);
+    expect(localStorage.getItem(langStorageKey)).toBe(other);
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(I18n).lang()).toBe(other);
+    localStorage.removeItem(langStorageKey);
   });
 });

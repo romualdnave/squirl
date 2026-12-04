@@ -5,6 +5,9 @@ export type Lang = 'fr' | 'en';
 
 const dictionaries: Record<Lang, Messages> = { fr, en };
 
+/** Where the language chosen by hand is kept on the device. */
+export const langStorageKey = 'squirl.lang';
+
 /** French for any French-speaking browser and as the default, English otherwise. */
 export function langFor(languages: readonly string[]): Lang {
   for (const language of languages) {
@@ -30,7 +33,10 @@ export function interpolate(text: string, params?: Record<string, string | numbe
 export class I18n {
   private readonly document = inject(DOCUMENT);
 
-  readonly lang = signal<Lang>(langFor(this.document.defaultView?.navigator.languages ?? ['fr']));
+  /** The language chosen on this device, or else the browser's. */
+  readonly lang = signal<Lang>(
+    this.stored() ?? langFor(this.document.defaultView?.navigator.languages ?? ['fr']),
+  );
 
   /** BCP 47 locale used to format numbers and dates. */
   readonly locale = computed(() => (this.lang() === 'fr' ? 'fr-FR' : 'en-GB'));
@@ -42,6 +48,25 @@ export class I18n {
   use(lang: Lang): void {
     this.lang.set(lang);
     this.document.documentElement.lang = lang;
+  }
+
+  /** A language chosen by hand: applied, and remembered on this device. */
+  choose(lang: Lang): void {
+    this.use(lang);
+    try {
+      this.document.defaultView?.localStorage.setItem(langStorageKey, lang);
+    } catch {
+      // Private browsing may refuse storage: the choice lasts until reload.
+    }
+  }
+
+  private stored(): Lang | null {
+    try {
+      const value = this.document.defaultView?.localStorage.getItem(langStorageKey);
+      return value === 'fr' || value === 'en' ? value : null;
+    } catch {
+      return null;
+    }
   }
 
   t(key: MessageKey, params?: Record<string, string | number>): string {

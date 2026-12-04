@@ -102,7 +102,7 @@ export class ReceiptForm implements OnInit {
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     label: ['', [Validators.required]],
-    amount: ['', [amountValidator({ required: true, min: 1 })]],
+    amount: ['', [amountValidator({ required: true, min: 1, locale: this.i18n.locale })]],
     receivedOn: ['', [Validators.required]],
   });
   protected readonly submitted = signal(false);
@@ -131,7 +131,7 @@ export class ReceiptForm implements OnInit {
     const value = this.form.getRawValue();
     const draft = {
       label: value.label.trim(),
-      amount: parseAmount(value.amount)!,
+      amount: parseAmount(value.amount, this.i18n.locale())!,
       receivedOn: value.receivedOn,
     };
     const receipt = this.receipt();

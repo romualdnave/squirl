@@ -418,7 +418,7 @@ export class Split {
 
   async setIncome(userId: string, text: string): Promise<void> {
     const trimmed = text.trim();
-    const cents = trimmed ? parseAmount(trimmed) : null;
+    const cents = trimmed ? parseAmount(trimmed, this.i18n.locale()) : null;
     if (trimmed && (cents === null || cents < 0)) {
       this.error.set('error.amount');
       return;
