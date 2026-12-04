@@ -10,8 +10,8 @@ with the subject below. The body picks its language from the `locale` the app
 stores in the account's metadata at sign-up (`fr` or `en`), and falls back to
 French.
 
-| Template in the dashboard | File | Subject |
-|---|---|---|
-| Confirm sign up | `confirmation.html` | `Votre code Squirl · Your Squirl code` |
-| Reset password | `recovery.html` | `Nouveau mot de passe Squirl · New Squirl password` |
-| Change email address | `email_change.html` | `Changement d'adresse Squirl · Squirl email change` |
+| Template in the dashboard | File                | Subject                                             |
+| ------------------------- | ------------------- | --------------------------------------------------- |
+| Confirm sign up           | `confirmation.html` | `Votre code Squirl · Your Squirl code`              |
+| Reset password            | `recovery.html`     | `Nouveau mot de passe Squirl · New Squirl password` |
+| Change email address      | `email_change.html` | `Changement d'adresse Squirl · Squirl email change` |

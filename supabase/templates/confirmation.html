@@ -1,17 +1,25 @@
 {{ if eq (printf "%v" .Data.locale) "en" }}
-<div style="font-family:Arial,Helvetica,sans-serif;color:#1E1C18;max-width:480px">
-<p style="color:#2E7D4F;font-weight:bold;font-size:18px">Squirl</p>
-<h2>Your code</h2>
-<p>Type this code in Squirl to activate your account:</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#1F5E3A">{{ .Token }}</p>
-<p style="color:#6E6A61">It is valid for 1 hour. If you did not create a Squirl account, ignore this email.</p>
+<div style="font-family: Arial, Helvetica, sans-serif; color: #1e1c18; max-width: 480px">
+  <p style="color: #2e7d4f; font-weight: bold; font-size: 18px">Squirl</p>
+  <h2>Your code</h2>
+  <p>Type this code in Squirl to activate your account:</p>
+  <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #1f5e3a">
+    {{ .Token }}
+  </p>
+  <p style="color: #6e6a61">
+    It is valid for 1 hour. If you did not create a Squirl account, ignore this email.
+  </p>
 </div>
 {{ else }}
-<div style="font-family:Arial,Helvetica,sans-serif;color:#1E1C18;max-width:480px">
-<p style="color:#2E7D4F;font-weight:bold;font-size:18px">Squirl</p>
-<h2>Votre code</h2>
-<p>Saisissez ce code dans Squirl pour activer votre compte :</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:6px;color:#1F5E3A">{{ .Token }}</p>
-<p style="color:#6E6A61">Il est valable 1 heure. Si vous n'avez pas créé de compte Squirl, ignorez cet e-mail.</p>
+<div style="font-family: Arial, Helvetica, sans-serif; color: #1e1c18; max-width: 480px">
+  <p style="color: #2e7d4f; font-weight: bold; font-size: 18px">Squirl</p>
+  <h2>Votre code</h2>
+  <p>Saisissez ce code dans Squirl pour activer votre compte :</p>
+  <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #1f5e3a">
+    {{ .Token }}
+  </p>
+  <p style="color: #6e6a61">
+    Il est valable 1 heure. Si vous n'avez pas créé de compte Squirl, ignorez cet e-mail.
+  </p>
 </div>
 {{ end }}

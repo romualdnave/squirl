@@ -19,6 +19,9 @@ export function errorMessage(error: unknown): MessageKey {
     case 'invalid_invite':
       return 'error.invalidInvite';
   }
+  if (code === '23505' && message.includes('categories_name_unique')) {
+    return 'error.categoryExists';
+  }
   switch (code) {
     case 'invalid_credentials':
       return 'error.invalidCredentials';
