@@ -3,7 +3,9 @@ import { pendingInvite, readInviteCode } from './invite-code';
 describe('readInviteCode', () => {
   it('reads a code or a link', () => {
     expect(readInviteCode(' Acorn-Maple-Fern-4172 ')).toBe('acorn-maple-fern-4172');
-    expect(readInviteCode('https://example.org/squirl/#/join/oak-fern-ivy-1234')).toBe('oak-fern-ivy-1234');
+    expect(readInviteCode('https://example.org/squirl/#/join/oak-fern-ivy-1234')).toBe(
+      'oak-fern-ivy-1234',
+    );
   });
 
   it('still reads the shorter codes sent before', () => {
