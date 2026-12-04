@@ -21,6 +21,17 @@ describe('parseAmount', () => {
   it.each(['', '   ', 'abc', '12,,5', '1/0', '(1+2', '1+', '12 € 3x'])('rejects %j', (input) => {
     expect(parseAmount(input)).toBeNull();
   });
+
+  it.each([
+    ['12.50', 1250],
+    ['1,234', 123400],
+    ['1,234.56', 123456],
+    ['€1,234.56', 123456],
+    ['1406.5/12', 11721],
+    ['70.99-16', 5499],
+  ])('reads %j in English as %d cents', (input, cents) => {
+    expect(parseAmount(input, 'en-GB')).toBe(cents);
+  });
 });
 
 describe('formatCents', () => {

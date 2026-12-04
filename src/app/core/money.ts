@@ -40,15 +40,17 @@ export function formatCents(
 
 /**
  * Evaluates an amount typed by the user and returns it in cents, or null when
- * the input is not a valid amount. Accepts a comma or a dot as decimal
- * separator, spaces as thousands separators, an optional euro sign, and
- * simple arithmetic: + - * / and parentheses, e.g. "70,99-16" or "1406,5/12".
+ * the input is not a valid amount. Accepts spaces as thousands separators, an
+ * optional euro sign, and simple arithmetic: + - * / and parentheses, e.g.
+ * "70,99-16" or "1406,5/12". A dot is always a decimal separator; a comma is
+ * one too in French, and a thousands separator in English ("1,234.56").
  * The result is rounded to the nearest cent.
  */
-export function parseAmount(input: string): number | null {
+export function parseAmount(input: string, locale = 'fr-FR'): number | null {
+  const english = locale.toLowerCase().startsWith('en');
   const source = input
     .replace(/[\s  €]/g, '')
-    .replace(/,/g, '.')
+    .replace(/,/g, english ? '' : '.')
     .replace(/−/g, '-');
   if (!source) {
     return null;

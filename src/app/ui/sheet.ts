@@ -1,8 +1,10 @@
 import { Component, HostListener, input, output } from '@angular/core';
+import { TranslatePipe } from '../core/i18n/i18n';
 
 /** A bottom sheet over the page, closed by its button, the backdrop or Escape. */
 @Component({
   selector: 'sq-sheet',
+  imports: [TranslatePipe],
   template: `
     <div class="scrim" (click)="closed.emit()"></div>
     <section class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="heading()">
@@ -13,7 +15,12 @@ import { Component, HostListener, input, output } from '@angular/core';
           <h2>{{ heading() }}</h2>
           <ng-content select="[sheet-tag]" />
         </div>
-        <button type="button" class="close" (click)="closed.emit()" aria-label="×">
+        <button
+          type="button"
+          class="close"
+          (click)="closed.emit()"
+          [attr.aria-label]="'app.close' | t"
+        >
           <svg
             width="16"
             height="16"

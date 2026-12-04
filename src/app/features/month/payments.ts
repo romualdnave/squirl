@@ -6,7 +6,7 @@ import { errorMessage } from '../../core/errors';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
-import { parseAmount } from '../../core/money';
+import { formatCents, parseAmount } from '../../core/money';
 import { amountValidator } from '../../ui/amount';
 import { MoneyPipe } from '../../ui/money.pipe';
 
@@ -89,7 +89,7 @@ import { MoneyPipe } from '../../ui/money.pipe';
             [class.minus]="refund()"
             formControlName="amount"
             [attr.aria-label]="'payment.amount' | t"
-            placeholder="0,00 €"
+            [placeholder]="zero()"
             inputmode="decimal"
             autocomplete="off"
           />
@@ -201,6 +201,8 @@ import { MoneyPipe } from '../../ui/money.pipe';
 export class Payments {
   private readonly months = inject(Months);
   private readonly i18n = inject(I18n);
+  /** "0,00 €", as an empty amount field suggests it. */
+  protected readonly zero = computed(() => formatCents(0, this.i18n.locale(), { currency: true }));
   private readonly households = inject(Households);
 
   readonly view = input.required<LineView>();
@@ -212,7 +214,7 @@ export class Payments {
   protected readonly error = signal<MessageKey | null>(null);
   protected readonly form = inject(NonNullableFormBuilder).group({
     label: [''],
-    amount: ['', [amountValidator({ required: true, min: 1 })]],
+    amount: ['', [amountValidator({ required: true, min: 1, locale: this.i18n.locale })]],
   });
 
   private readonly dayFormat = computed(
@@ -258,7 +260,7 @@ export class Payments {
       return;
     }
     const { label, amount } = this.form.getRawValue();
-    const cents = parseAmount(amount)!;
+    const cents = parseAmount(amount, this.i18n.locale())!;
     await this.run(async () => {
       await this.months.addPayments([
         {

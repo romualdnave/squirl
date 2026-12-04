@@ -1,14 +1,19 @@
 import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 import { formatCents, parseAmount } from '../core/money';
 
-/** An amount field: a number or a small calculation, positive unless allowed otherwise. */
-export function amountValidator(options: { required?: boolean; min?: number } = {}): ValidatorFn {
+/**
+ * An amount field: a number or a small calculation, positive unless allowed
+ * otherwise, read in the interface's locale.
+ */
+export function amountValidator(
+  options: { required?: boolean; min?: number; locale?: () => string } = {},
+): ValidatorFn {
   return (control: AbstractControl<string>): ValidationErrors | null => {
     const text = (control.value ?? '').trim();
     if (!text) {
       return options.required ? { required: true } : null;
     }
-    const cents = parseAmount(text);
+    const cents = parseAmount(text, options.locale?.());
     if (cents === null || (options.min !== undefined && cents < options.min)) {
       return { amount: true };
     }

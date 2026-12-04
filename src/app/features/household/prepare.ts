@@ -171,7 +171,7 @@ export class Prepare implements OnInit {
     const changes = this.commented().filter(
       (item, i) => item.budget !== null && item.budget !== this.original[i],
     );
-    const budgets = changes.map((item) => parseAmount(item.budget!));
+    const budgets = changes.map((item) => parseAmount(item.budget!, this.i18n.locale()));
     if (budgets.some((b) => b === null || b < 0)) {
       this.error.set('error.amount');
       return;

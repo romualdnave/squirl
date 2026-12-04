@@ -105,7 +105,7 @@ test('a month is built with lines, sub-lines and comments', async ({ page }) => 
     /Prêt principal/,
     /Assurances emprunteur.*Deux contrats/,
   ]);
-  await sheet.getByRole('button', { name: '×' }).click();
+  await sheet.getByRole('button', { name: 'Fermer' }).click();
 
   await expect(page.getByTestId('month-budget')).toHaveText(amount('1 464,20'));
   await expect(row(page, 'Échéances de prêts')).toContainText('2 postes');

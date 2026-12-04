@@ -24,6 +24,11 @@ main {
   flex: 1;
 }
 footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 24px 0;
   font-size: 14px;
 }

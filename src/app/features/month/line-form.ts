@@ -165,7 +165,7 @@ export class LineForm implements OnInit {
     label: ['', [Validators.required]],
     kind: ['charge' as Kind],
     sectionId: [''],
-    budget: ['', [amountValidator({ min: 0 })]],
+    budget: ['', [amountValidator({ min: 0, locale: this.i18n.locale })]],
     yearly: [false],
     comment: [''],
     recurring: [true],
@@ -193,7 +193,7 @@ export class LineForm implements OnInit {
 
   private draft(): LineDraft {
     const value = this.form.getRawValue();
-    let budget = parseAmount(value.budget) ?? 0;
+    let budget = parseAmount(value.budget, this.i18n.locale()) ?? 0;
     if (value.yearly && value.kind === 'pot') {
       budget = Math.round(budget / 12);
     }

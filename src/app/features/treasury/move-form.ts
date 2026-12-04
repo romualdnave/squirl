@@ -98,7 +98,7 @@ export class MoveForm implements OnInit {
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     label: ['', [Validators.required]],
-    amount: ['', [amountValidator({ required: true, min: 1 })]],
+    amount: ['', [amountValidator({ required: true, min: 1, locale: this.i18n.locale })]],
     occurredOn: [today(), [Validators.required]],
   });
   protected readonly submitted = signal(false);
@@ -111,7 +111,7 @@ export class MoveForm implements OnInit {
   });
   /** "300,00 €" in the button, as soon as the amount is valid. */
   protected readonly typed = computed(() => {
-    const cents = parseAmount(this.amountValue() ?? '');
+    const cents = parseAmount(this.amountValue() ?? '', this.i18n.locale());
     return cents && cents > 0 ? formatCents(cents, this.i18n.locale(), { currency: true }) : '';
   });
 
@@ -140,7 +140,7 @@ export class MoveForm implements OnInit {
     const draft = {
       direction: move?.direction ?? this.direction(),
       label: value.label.trim(),
-      amount: parseAmount(value.amount)!,
+      amount: parseAmount(value.amount, this.i18n.locale())!,
       occurredOn: value.occurredOn,
     };
     await this.run(() =>
