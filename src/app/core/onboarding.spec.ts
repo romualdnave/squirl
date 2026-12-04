@@ -5,6 +5,7 @@ import { Auth } from './auth';
 import { Households } from './households';
 import { pendingInvite } from './invite-code';
 import { Onboarding } from './onboarding';
+import { Push } from './push';
 
 function setup(options: { household?: boolean; metadataInvite?: string; joinFails?: unknown }) {
   const current = signal<unknown>(undefined);
@@ -35,14 +36,16 @@ function setup(options: { household?: boolean; metadataInvite?: string; joinFail
     signOut: vi.fn(async () => {}),
   };
   const router = { navigateByUrl: vi.fn(async () => true) };
+  const push = { sync: vi.fn(async () => {}), forget: vi.fn(async () => {}) };
   TestBed.configureTestingModule({
     providers: [
+      { provide: Push, useValue: push },
       { provide: Auth, useValue: auth },
       { provide: Households, useValue: households },
       { provide: Router, useValue: router },
     ],
   });
-  return { onboarding: TestBed.inject(Onboarding), households, auth, router };
+  return { onboarding: TestBed.inject(Onboarding), households, auth, router, push };
 }
 
 describe('Onboarding', () => {
@@ -94,9 +97,16 @@ describe('Onboarding', () => {
     expect(pendingInvite.get()).toBeNull();
   });
 
+  it('keeps notifications of this device with the account signed in on it', async () => {
+    const { onboarding, push } = setup({ household: true });
+    await onboarding.afterSignIn();
+    expect(push.sync).toHaveBeenCalled();
+  });
+
   it('signs out and forgets the household', async () => {
-    const { onboarding, households, auth, router } = setup({});
+    const { onboarding, households, auth, router, push } = setup({});
     await onboarding.signOut();
+    expect(push.forget).toHaveBeenCalled();
     expect(auth.signOut).toHaveBeenCalled();
     expect(households.reset).toHaveBeenCalled();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/signin');

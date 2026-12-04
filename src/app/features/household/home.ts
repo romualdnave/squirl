@@ -18,11 +18,12 @@ import { MessageKey } from '../../core/i18n/messages';
 import { Sheet } from '../../ui/sheet';
 import { PlanMember } from './plan-member';
 import { Prepare } from './prepare';
+import { PushCard } from './push-card';
 
 /** The household home: the current month, the other months, the invitation. */
 @Component({
   selector: 'sq-home',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, Prepare, PlanMember],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, Prepare, PlanMember, PushCard],
   template: `
     @if (household(); as household) {
       <div class="title-row">
@@ -138,6 +139,10 @@ import { Prepare } from './prepare';
             }
           </section>
         }
+      }
+
+      @if (other(); as other) {
+        <sq-push-card [other]="other.displayName" />
       }
 
       @if (planning()) {
@@ -480,6 +485,10 @@ export class Home implements OnInit {
   protected readonly household = this.households.current;
   protected readonly me = computed(() =>
     this.household()?.members.find((m) => m.userId === this.auth.user()?.id),
+  );
+  /** The other member, once the household has its two members. */
+  protected readonly other = computed(
+    () => this.household()?.members.find((m) => m.userId !== this.auth.user()?.id) ?? null,
   );
   protected readonly today = monthKey(new Date());
   protected readonly summaries = signal<MonthSummary[] | null>(null);
