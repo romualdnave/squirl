@@ -3,7 +3,8 @@
  * Pure functions: everything the screens show is derived from the rows here.
  */
 
-export type Kind = 'charge' | 'envelope' | 'saving' | 'pot';
+/** "catchup": a line Squirl adds to bring a negative treasury back to 0. */
+export type Kind = 'charge' | 'envelope' | 'saving' | 'pot' | 'catchup';
 
 export interface Line {
   id: string;
@@ -42,7 +43,8 @@ export interface Category {
   position: number;
 }
 
-export type Status = 'none' | 'todo' | 'partial' | 'paid' | 'over' | 'unbudgeted';
+/** "catchup": a catch-up line, on which no payment is expected. */
+export type Status = 'none' | 'todo' | 'partial' | 'paid' | 'over' | 'unbudgeted' | 'catchup';
 
 /** Status of a line or sub-line from its budget and paid amount (spec §4). */
 export function statusOf(budget: number, paid: number): Status {
@@ -60,7 +62,13 @@ export function statusOf(budget: number, paid: number): Status {
 
 /** A line is settled when nothing is left to pay on it. */
 export function isSettled(status: Status): boolean {
-  return status === 'paid' || status === 'over' || status === 'unbudgeted' || status === 'none';
+  return (
+    status === 'paid' ||
+    status === 'over' ||
+    status === 'unbudgeted' ||
+    status === 'none' ||
+    status === 'catchup'
+  );
 }
 
 export interface LineView {
@@ -105,7 +113,7 @@ export function buildLines(lines: Line[], payments: Payment[]): LineView[] {
       budget: line.budget,
       paid,
       delta: line.budget - paid,
-      status: statusOf(line.budget, paid),
+      status: line.kind === 'catchup' ? 'catchup' : statusOf(line.budget, paid),
       childOver: false,
     };
   };

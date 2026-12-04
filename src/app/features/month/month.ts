@@ -14,6 +14,11 @@ import { Move, carryDate } from '../../budget/treasury';
 import { TreasuryStore } from '../../budget/treasury-store';
 import { dayMonth } from '../../ui/dates';
 import { MonthData, Months } from '../../budget/months';
+import { shareStatus } from '../../budget/shares';
+import { SplitMember, split } from '../../budget/split';
+import { Auth } from '../../core/auth';
+import { Households, splitMembers } from '../../core/households';
+import { ShareConfirm, ShareToMark } from '../split/share-confirm';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
 import { MoneyPipe } from '../../ui/money.pipe';
@@ -46,6 +51,7 @@ type Panel =
     ReceiptForm,
     MonthComment,
     MonthLock,
+    ShareConfirm,
   ],
   templateUrl: './month.html',
   styleUrl: './month.css',
@@ -54,6 +60,11 @@ export class Month {
   private readonly months = inject(Months);
   private readonly i18n = inject(I18n);
   private readonly treasury = inject(TreasuryStore);
+  private readonly auth = inject(Auth);
+  private readonly households = inject(Households);
+  /** On a closed month: the shares not (fully) paid, to mark paid. */
+  protected readonly unpaid = signal<ShareToMark[]>([]);
+  protected readonly marking = signal<ShareToMark | null>(null);
 
   /** Route parameter: "2026-12". */
   readonly key = input.required<string>();
@@ -165,11 +176,59 @@ export class Month {
       this.months.load(key),
       this.treasury.moves(`${key}-01`, lastDay(key)),
     ]);
+    const unpaid = data ? await this.unpaidShares(data) : [];
     if (load !== this.loads) {
       return;
     }
     this.moves.set(moves);
+    this.unpaid.set(unpaid);
     this.data.set(data);
+  }
+
+  /**
+   * The shares left unpaid on a closed month, whose figures the treasury
+   * counts as paid. Not for imported months, whose shares count as paid.
+   */
+  private async unpaidShares(data: MonthData): Promise<ShareToMark[]> {
+    if (!data.closed || data.source === 'import') {
+      return [];
+    }
+    const [incomes, payments] = await Promise.all([
+      this.months.incomes(data.id),
+      this.months.sharePayments(data.id),
+    ]);
+    const members = splitMembers(this.households.current());
+    const splitOf: SplitMember[] = members.map((m) => {
+      const entry = incomes.find((i) => i.userId === m.userId);
+      return {
+        userId: m.userId,
+        income: entry?.income ?? null,
+        manualShare: entry?.manualShare ?? null,
+      };
+    });
+    const budget = monthTotals(buildLines(data.lines, data.payments), []).budget;
+    const parts = split(budget, data.splitMode, splitOf) ?? [];
+    return parts.flatMap((part) => {
+      const status = shareStatus(part.share, part.userId, payments);
+      const member = members.find((m) => m.userId === part.userId)!;
+      return status.state === 'due' || status.state === 'partial'
+        ? [
+            {
+              monthId: data.id,
+              userId: part.userId,
+              name: member.displayName,
+              mine: part.userId === this.auth.user()?.id,
+              amount: status.rest,
+              rest: status.state === 'partial',
+            },
+          ]
+        : [];
+    });
+  }
+
+  protected async marked(): Promise<void> {
+    this.marking.set(null);
+    await this.load();
   }
 
   protected day(date: string): string {

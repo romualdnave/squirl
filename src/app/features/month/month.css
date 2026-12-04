@@ -225,3 +225,16 @@
 .carried {
   margin-top: 12px;
 }
+
+.unpaid {
+  margin-top: 10px;
+}
+.unpaid p {
+  margin: 0 0 6px;
+}
+.unpaid .small {
+  font-size: 13px;
+}
+.unpaid .btn {
+  margin-top: 4px;
+}

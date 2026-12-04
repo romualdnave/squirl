@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { I18n, interpolate, langFor, langStorageKey } from './i18n';
+import { I18n, elide, interpolate, langFor, langStorageKey } from './i18n';
 import { en, fr } from './messages';
 
 describe('langFor', () => {
@@ -56,5 +56,16 @@ describe('I18n', () => {
     TestBed.resetTestingModule();
     expect(TestBed.inject(I18n).lang()).toBe(other);
     localStorage.removeItem(langStorageKey);
+  });
+});
+
+describe('elide', () => {
+  it('elides "de" before a month that starts with a vowel', () => {
+    expect(elide('Rattrapage de octobre')).toBe('Rattrapage d’octobre');
+    expect(elide('Excédent de août, de avril et de mai')).toBe(
+      'Excédent d’août, d’avril et de mai',
+    );
+    expect(elide('De octobre')).toBe('D’octobre');
+    expect(elide('Budget de novembre')).toBe('Budget de novembre');
   });
 });

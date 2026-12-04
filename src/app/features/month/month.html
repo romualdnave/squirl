@@ -23,6 +23,27 @@
 } @else if (data()) {
   <sq-month-lock [data]="data()!" (changed)="refresh()" />
 
+  @for (share of unpaid(); track share.userId) {
+    <section class="banner warn unpaid" data-testid="unpaid-share">
+      <p>
+        <b>{{
+          share.mine
+            ? ('unpaid.mine' | t: { amount: (share.amount | money: 'eur') })
+            : ('unpaid.other' | t: { name: share.name, amount: (share.amount | money: 'eur') })
+        }}</b>
+      </p>
+      <p class="small">{{ 'unpaid.body' | t }}</p>
+      <button class="btn secondary" type="button" (click)="marking.set(share)">
+        {{ share.mine ? ('share.markMine' | t) : ('unpaid.markOther' | t: { name: share.name }) }}
+      </button>
+    </section>
+  }
+  @if (marking(); as share) {
+    <sq-sheet [heading]="'share.confirmTitle' | t" (closed)="marking.set(null)">
+      <sq-share-confirm [share]="share" [monthLabel]="monthLabel()" (done)="marked()" />
+    </sq-sheet>
+  }
+
   <section class="card stats" data-testid="month-stats">
     <div class="figures">
       <div>

@@ -41,6 +41,8 @@ export interface MonthData {
   key: string;
   splitMode: SplitMode;
   comment: string | null;
+  /** "import" for a month written by the one-off import: its shares count as paid. */
+  source: 'app' | 'import';
   /** Closed: from the 6th of the next month. */
   closed: boolean;
   /** Closed and not unlocked: read-only. */
@@ -150,11 +152,12 @@ export class Months {
       id: string;
       split_mode: SplitMode;
       comment: string | null;
+      source: 'app' | 'import';
       unlocked_until: string | null;
     } | null = await call(
       this.db
         .from('months')
-        .select('id, split_mode, comment, unlocked_until')
+        .select('id, split_mode, comment, source, unlocked_until')
         .eq('month', keyToDate(key))
         .maybeSingle(),
     );
@@ -194,6 +197,7 @@ export class Months {
       key,
       splitMode: month.split_mode,
       comment: month.comment,
+      source: month.source,
       closed: state.closed,
       locked: state.locked,
       unlockedUntil: state.closed && !state.locked ? month.unlocked_until : null,
@@ -417,6 +421,30 @@ export class Months {
         p_label: label,
       }),
     );
+  }
+
+  /**
+   * The catch-up decided for a closed month, if any (amount in cents), and
+   * whether its offer was put off.
+   */
+  async catchUp(monthId: string): Promise<{ amount: number | null; dismissed: boolean }> {
+    const row: { catchup_amount: number | null; catchup_dismissed: boolean } = await call(
+      this.db.from('months').select('catchup_amount, catchup_dismissed').eq('id', monthId).single(),
+    );
+    return {
+      amount: row.catchup_amount === null ? null : toCents(row.catchup_amount),
+      dismissed: row.catchup_dismissed,
+    };
+  }
+
+  /** Catches up a negative treasury in the budget of the month after a closed one. */
+  async catchUpTreasury(monthId: string, label: string): Promise<void> {
+    await call(this.db.rpc('catch_up_treasury', { p_month_id: monthId, p_label: label }));
+  }
+
+  /** Puts the catch-up offer off, for both members. */
+  async dismissCatchUp(monthId: string): Promise<void> {
+    await call(this.db.rpc('dismiss_catchup', { p_month_id: monthId }));
   }
 
   /** The incomes of the latest month before this one, to offer them again. */

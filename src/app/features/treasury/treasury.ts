@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { addMonths, monthKey, monthName } from '../../budget/month-key';
+import { addMonths, monthKey, monthName, monthOnly } from '../../budget/month-key';
 import { MonthSummary, Months } from '../../budget/months';
 import {
   Direction,
@@ -14,12 +14,16 @@ import { TreasuryStore } from '../../budget/treasury-store';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
+import { errorMessage } from '../../core/errors';
+import { MessageKey } from '../../core/i18n/messages';
 import { dayMonth } from '../../ui/dates';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { Sheet } from '../../ui/sheet';
 import { MoveForm } from './move-form';
 
-type Panel = { kind: 'new'; direction: Direction } | { kind: 'edit'; move: Move };
+type Panel =
+  | { kind: 'new'; direction: Direction; prefill?: { label: string; amount: number } }
+  | { kind: 'edit'; move: Move };
 
 /** The shared treasury: its balance, recent balances and history; withdrawals and deposits. */
 @Component({
@@ -60,6 +64,53 @@ type Panel = { kind: 'new'; direction: Direction } | { kind: 'edit'; move: Move 
           </div>
         }
       </div>
+
+      @if (offer(); as offer) {
+        <section class="card catchup" data-testid="catchup-card">
+          <h2>{{ 'catchup.title' | t }}</h2>
+          <p class="muted">
+            {{
+              'catchup.body'
+                | t: { amount: (balance() | money: 'eur'), month: monthOnly(offer.key) }
+            }}
+          </p>
+          <button
+            class="btn primary"
+            type="button"
+            [disabled]="busy()"
+            (click)="catchUp(offer.key)"
+          >
+            {{ 'catchup.addToBudget' | t: { month: monthOnly(offer.next) } }}
+          </button>
+          <p class="small muted">
+            {{
+              'catchup.addHint'
+                | t: { label: catchUpLabel(offer.key), amount: (-balance() | money: 'eur') }
+            }}
+          </p>
+          <button
+            class="btn secondary"
+            type="button"
+            [disabled]="busy()"
+            (click)="deposit(offer.key)"
+          >
+            {{ 'catchup.deposit' | t: { amount: (-balance() | money: 'eur') } }}
+          </button>
+          <button class="btn link" type="button" [disabled]="busy()" (click)="dismiss()">
+            {{ 'catchup.later' | t }}
+          </button>
+          @if (error(); as error) {
+            <p class="form-error" role="alert">{{ error | t }}</p>
+          }
+        </section>
+      } @else if (pending(); as pending) {
+        <p class="banner" data-testid="catchup-pending">
+          {{
+            'catchup.pending'
+              | t: { amount: (pending.amount | money: 'eur'), month: monthOnly(pending.next) }
+          }}
+        </p>
+      }
 
       <p class="eyebrow section-label">{{ 'treasury.history' | t }}</p>
       <ul class="card rows" data-testid="treasury-history">
@@ -148,6 +199,7 @@ type Panel = { kind: 'new'; direction: Direction } | { kind: 'edit'; move: Move 
             [move]="panel.kind === 'edit' ? panel.move : null"
             [balance]="balance()"
             [lockedKeys]="lockedKeys()"
+            [prefill]="panel.kind === 'new' ? (panel.prefill ?? null) : null"
             (changed)="changed()"
           />
         </sq-sheet>
@@ -166,6 +218,23 @@ type Panel = { kind: 'new'; direction: Direction } | { kind: 'edit'; move: Move 
     }
     .balance.bad {
       color: var(--danger);
+    }
+    .catchup {
+      padding: 14px 16px;
+      margin: 16px 0;
+      border-color: var(--danger-soft);
+    }
+    .catchup h2 {
+      font-size: 17px;
+      margin: 0 0 6px;
+    }
+    .catchup .btn {
+      width: 100%;
+      margin-top: 8px;
+    }
+    .catchup .small {
+      font-size: 13px;
+      margin: 6px 0 0;
     }
     .bars {
       display: flex;
@@ -266,6 +335,31 @@ export class Treasury implements OnInit {
   protected readonly moves = signal<Move[]>([]);
   protected readonly loaded = signal(false);
   protected readonly panel = signal<Panel | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly error = signal<MessageKey | null>(null);
+  /** The latest closed month, and the catch-up decided for it. */
+  protected readonly lastClosed = signal<{
+    id: string;
+    key: string;
+    amount: number | null;
+    dismissed: boolean;
+  } | null>(null);
+  /** Bringing a negative treasury back to 0, offered after a month closes. */
+  protected readonly offer = computed(() => {
+    const closed = this.lastClosed();
+    return closed && this.balance() < 0 && closed.amount === null && !closed.dismissed
+      ? { key: closed.key, next: addMonths(closed.key, 1) }
+      : null;
+  });
+  /** A catch-up waiting for the next month to be prepared. */
+  protected readonly pending = computed(() => {
+    const closed = this.lastClosed();
+    if (!closed || closed.amount === null) {
+      return null;
+    }
+    const next = addMonths(closed.key, 1);
+    return this.summaries().some((m) => m.key === next) ? null : { amount: closed.amount, next };
+  });
 
   protected readonly householdId = computed(() => this.households.current()?.id ?? '');
   protected readonly lockedKeys = computed(() =>
@@ -317,11 +411,58 @@ export class Treasury implements OnInit {
     if (load !== this.loads) {
       return;
     }
+    const closed = summaries.find((m) => m.closed);
+    const catchUp = closed ? await this.months.catchUp(closed.id) : null;
+    if (load !== this.loads) {
+      return;
+    }
+    this.lastClosed.set(closed && catchUp ? { id: closed.id, key: closed.key, ...catchUp } : null);
     this.balance.set(balance);
     this.opening.set(opening);
     this.summaries.set(summaries);
     this.moves.set(moves);
     this.loaded.set(true);
+  }
+
+  protected monthOnly(key: string): string {
+    return monthOnly(key, this.i18n.locale());
+  }
+
+  protected catchUpLabel(key: string): string {
+    return this.i18n.t('catchup.label', { month: this.monthOnly(key) });
+  }
+
+  protected async catchUp(key: string): Promise<void> {
+    await this.act((id) => this.months.catchUpTreasury(id, this.catchUpLabel(key)));
+  }
+
+  protected deposit(key: string): void {
+    this.panel.set({
+      kind: 'new',
+      direction: 'in',
+      prefill: { label: this.catchUpLabel(key), amount: -this.balance() },
+    });
+  }
+
+  protected async dismiss(): Promise<void> {
+    await this.act((id) => this.months.dismissCatchUp(id));
+  }
+
+  private async act(action: (monthId: string) => Promise<void>): Promise<void> {
+    const closed = this.lastClosed();
+    if (!closed) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await action(closed.id);
+      await this.load();
+    } catch (error) {
+      this.error.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   protected heading(panel: Panel) {

@@ -64,6 +64,9 @@ import { StatusPill } from '../../ui/status-pill';
               @case ('none') {
                 <span class="muted">{{ 0 | money }}</span>
               }
+              @case ('catchup') {
+                <b>{{ view().budget | money }}</b>
+              }
               @default {
                 <b>{{ view().paid | money }}</b>
               }

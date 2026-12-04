@@ -42,6 +42,9 @@ import { MoneyPipe } from './money.pipe';
       @case ('unbudgeted') {
         <span class="pill neutral">{{ 'status.unbudgeted' | t }}</span>
       }
+      @case ('catchup') {
+        <span class="pill neutral">{{ 'status.catchup' | t }}</span>
+      }
     }
   `,
   styles: `
