@@ -5,6 +5,12 @@ select plan(44);
 \set alex '\'a0000000-0000-0000-0000-00000000000a\''
 \set sam '\'b0000000-0000-0000-0000-00000000000b\''
 
+-- As on a project where nothing has been sent yet.
+delete from private.notifications;
+delete from private.share_notices;
+delete from private.share_checks;
+delete from private.sent_once;
+
 -------------------------------------------------------------------------------
 -- The split, as in the app (src/app/budget/split.spec.ts, same cases)
 -------------------------------------------------------------------------------

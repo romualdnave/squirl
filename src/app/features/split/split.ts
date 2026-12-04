@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { buildLines, monthTotals } from '../../budget/budget';
 import { monthName, monthOnly } from '../../budget/month-key';
 import { MonthData, MonthIncome, Months } from '../../budget/months';
+import { PushRequest, RequestKind, requestFor } from '../../budget/requests';
 import { SharePayment, ShareState, ShareStatus, shareStatus } from '../../budget/shares';
 import { SplitMember, SplitMode, split, splitModes } from '../../budget/split';
 import { today } from '../../budget/budget';
@@ -245,6 +246,24 @@ const modeKeys: Record<SplitMode, MessageKey> = {
               }
             </div>
           }
+          @if (requestOf(member); as request) {
+            <div class="ask" data-testid="request">
+              @if (request.at) {
+                <p class="when" data-testid="requested">
+                  {{ 'request.done' | t: { time: request.at } }}
+                </p>
+              } @else {
+                <button
+                  class="btn secondary"
+                  type="button"
+                  [disabled]="busy()"
+                  (click)="ask(member, request.kind)"
+                >
+                  {{ (request.kind === 'income' ? 'request.income' : 'request.share') | t }}
+                </button>
+              }
+            </div>
+          }
         </section>
       }
 
@@ -417,8 +436,14 @@ const modeKeys: Record<SplitMode, MessageKey> = {
       gap: 6px;
       margin-top: 10px;
     }
-    .paid .btn {
+    .paid .btn,
+    .ask .btn {
       margin: 0;
+    }
+    .ask {
+      display: flex;
+      flex-direction: column;
+      margin-top: 10px;
     }
     .pill {
       align-self: flex-start;
@@ -488,6 +513,8 @@ export class Split {
   protected readonly error = signal<MessageKey | null>(null);
   /** The month's share payments ("Part versée"). */
   protected readonly sharePayments = signal<SharePayment[]>([]);
+  /** The month's requests to the other member (N8, N9). */
+  protected readonly requests = signal<PushRequest[]>([]);
   /** The share being marked paid, in its confirmation sheet. */
   protected readonly marking = signal<ShareToMark | null>(null);
   protected readonly stateKey = (state: ShareState) => stateKeys[state];
@@ -562,16 +589,18 @@ export class Split {
     const load = ++this.loads;
     const data = await this.months.load(this.key());
     if (data) {
-      const [incomes, previous, sharePayments] = await Promise.all([
+      const [incomes, previous, sharePayments, requests] = await Promise.all([
         this.months.incomes(data.id),
         this.months.previousIncomes(this.key()),
         this.months.sharePayments(data.id),
+        this.months.requests(data.id),
       ]);
       if (load !== this.loads) {
         return;
       }
       this.incomes.set(incomes);
       this.sharePayments.set(sharePayments);
+      this.requests.set(requests);
       this.previous.set(previous);
     } else if (load !== this.loads) {
       return;
@@ -591,6 +620,44 @@ export class Split {
   protected statusOf(userId: string): ShareStatus | null {
     const part = this.partOf(userId);
     return part ? shareStatus(part.share, userId, this.sharePayments()) : null;
+  }
+
+  /**
+   * What this member's card offers to ask them for, and when it was asked
+   * today ("14:05"), if it was.
+   */
+  protected requestOf(member: Member): { kind: RequestKind; at: string | null } | null {
+    const data = this.data();
+    if (!data || data.locked) {
+      return null;
+    }
+    const day = today();
+    const kind = requestFor({
+      monthKey: this.key(),
+      today: day,
+      source: data.source,
+      splitMode: data.splitMode,
+      mine: this.isMe(member),
+      planned: !!member.planned,
+      income: this.incomes().find((i) => i.userId === member.userId)?.income ?? null,
+      share: this.statusOf(member.userId)?.state ?? null,
+    });
+    if (!kind) {
+      return null;
+    }
+    const asked = this.requests()
+      .filter((r) => r.kind === kind && r.toUser === member.userId && r.day === day)
+      .at(-1);
+    const at = asked
+      ? new Intl.DateTimeFormat(this.i18n.locale(), { hour: '2-digit', minute: '2-digit' }).format(
+          new Date(asked.requestedAt),
+        )
+      : null;
+    return { kind, at };
+  }
+
+  protected async ask(member: Member, kind: RequestKind): Promise<void> {
+    await this.run(() => this.months.requestReminder(this.data()!.id, member.userId, kind));
   }
 
   protected isMe(member: Member): boolean {

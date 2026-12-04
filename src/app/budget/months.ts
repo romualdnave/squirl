@@ -4,6 +4,7 @@ import { toCents, toEuros } from '../core/money';
 import { Supabase } from '../core/supabase';
 import { Kind, Line, Payment, PaymentDraft, Receipt, Category } from './budget';
 import { dateToKey, keyToDate } from './month-key';
+import { PushRequest, RequestKind } from './requests';
 import { SharePayment } from './shares';
 import { SplitMode } from './split';
 
@@ -381,6 +382,33 @@ export class Months {
       createdBy: r.created_by,
       moveId: r.move_id,
     }));
+  }
+
+  /** The requests made for a month (N8, N9), oldest first. */
+  async requests(monthId: string): Promise<PushRequest[]> {
+    const rows: { kind: RequestKind; to_user: string; day: string; requested_at: string }[] =
+      await call(
+        this.db
+          .from('push_requests')
+          .select('kind, to_user, day, requested_at')
+          .eq('month_id', monthId)
+          .order('requested_at'),
+      );
+    return rows.map((r) => ({
+      kind: r.kind,
+      toUser: r.to_user,
+      day: r.day,
+      requestedAt: r.requested_at,
+    }));
+  }
+
+  /** Asks the other member for their income or share: a notification on their devices. */
+  async requestReminder(monthId: string, userId: string, kind: RequestKind): Promise<void> {
+    await call(
+      this.db.rpc('request_reminder', { p_month_id: monthId, p_user: userId, p_kind: kind }),
+    );
+    // Send it now rather than at the next minute; the next minute will do otherwise.
+    await this.db.functions.invoke('push', { body: {} }).catch(() => undefined);
   }
 
   /** Declares a payment of a member's share. Amount in cents. */
