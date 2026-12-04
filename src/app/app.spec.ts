@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { provideServiceWorker } from '@angular/service-worker';
 import { App } from './app';
 import { I18n } from './core/i18n/i18n';
 import { Supabase } from './core/supabase';
@@ -9,6 +10,7 @@ function render(missing: string[]) {
     imports: [App],
     providers: [
       provideRouter([]),
+      provideServiceWorker('ngsw-worker.js', { enabled: false }),
       { provide: Supabase, useValue: { missing, configured: missing.length === 0 } },
     ],
   });
