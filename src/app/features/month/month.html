@@ -62,10 +62,10 @@
     }
   </div>
 
-  @for (group of groups(); track group.section?.id ?? 'none') {
+  @for (group of groups(); track group.category?.id ?? 'none') {
     <section class="group">
       <h3>
-        <span>{{ group.section?.name ?? ('month.noSection' | t) }}</span>
+        <span>{{ group.category?.name ?? ('month.noCategory' | t) }}</span>
         <span class="num">{{ group.budget | money: 'eur' }}</span>
       </h3>
       <ul class="card rows">
@@ -209,7 +209,7 @@
         <sq-line-form
           [monthId]="data()!.id"
           [monthLabel]="monthLabel()"
-          [sections]="data()!.sections"
+          [categories]="data()!.categories"
           [nextPosition]="nextPosition()"
           (changed)="changed()"
         />
@@ -247,7 +247,7 @@
         >
           <sq-line-form
             [monthId]="data()!.id"
-            [sections]="data()!.sections"
+            [categories]="data()!.categories"
             [line]="view"
             (changed)="changed()"
           />

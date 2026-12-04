@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Kind, LineView, Section } from '../../budget/budget';
+import { Kind, LineView, Category } from '../../budget/budget';
 import { LineDraft, Months } from '../../budget/months';
 import { errorMessage } from '../../core/errors';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
@@ -13,7 +13,7 @@ const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
 
 /**
  * Adds or edits a line, or a sub-line when `parent` is set (new sub-line) or
- * the edited line has a parent. A sub-line has no kind, section or carry-over
+ * the edited line has a parent. A sub-line has no kind, category or carry-over
  * of its own: it follows its line.
  */
 @Component({
@@ -37,11 +37,11 @@ const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
           }
         </div>
 
-        <label for="line-section">{{ 'line.section' | t }}</label>
-        <select id="line-section" formControlName="sectionId">
-          <option value="">{{ 'line.noSection' | t }}</option>
-          @for (section of sections(); track section.id) {
-            <option [value]="section.id">{{ section.name }}</option>
+        <label for="line-category">{{ 'line.category' | t }}</label>
+        <select id="line-category" formControlName="categoryId">
+          <option value="">{{ 'line.noCategory' | t }}</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
           }
         </select>
       }
@@ -150,7 +150,7 @@ export class LineForm implements OnInit {
   readonly monthId = input.required<string>();
   /** "décembre", for "Add to décembre". */
   readonly monthLabel = input('');
-  readonly sections = input<Section[]>([]);
+  readonly categories = input<Category[]>([]);
   /** The line to edit, if any. */
   readonly line = input<LineView | null>(null);
   /** The line a new sub-line goes under, if any. */
@@ -164,7 +164,7 @@ export class LineForm implements OnInit {
   protected readonly form = inject(NonNullableFormBuilder).group({
     label: ['', [Validators.required]],
     kind: ['charge' as Kind],
-    sectionId: [''],
+    categoryId: [''],
     budget: ['', [amountValidator({ min: 0, locale: this.i18n.locale })]],
     yearly: [false],
     comment: [''],
@@ -183,7 +183,7 @@ export class LineForm implements OnInit {
       this.form.patchValue({
         label: view.line.label,
         kind: view.line.kind,
-        sectionId: view.line.sectionId ?? '',
+        categoryId: view.line.categoryId ?? '',
         budget: amountText(view.line.budget, this.i18n.locale()),
         comment: view.line.comment ?? '',
         recurring: view.line.recurring,
@@ -200,7 +200,7 @@ export class LineForm implements OnInit {
     return {
       label: value.label.trim(),
       kind: value.kind,
-      sectionId: value.sectionId || null,
+      categoryId: value.categoryId || null,
       budget,
       comment: value.comment.trim() || null,
       recurring: value.recurring,
