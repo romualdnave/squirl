@@ -1,9 +1,12 @@
 -- Push notifications: devices, settings, outbox and what the sender receives.
 begin;
-select plan(22);
+select plan(23);
 
 \set alex '\'a0000000-0000-0000-0000-00000000000a\''
 \set sam '\'b0000000-0000-0000-0000-00000000000b\''
+
+-- As on a project where the sender has never run.
+delete from private.push_keys;
 
 insert into auth.users (id, email, raw_user_meta_data) values
   (:alex, 'alex@example.test', '{"locale": "en"}'),
@@ -52,13 +55,17 @@ select throws_ok(
 );
 
 -- Settings
-select lives_ok(
-  $$ insert into public.notification_settings (muted) values ('{operation}') $$,
+select is(
+  public.set_notification_muted('{operation, operation}'), '{operation}',
   'a member mutes a type'
 );
 select throws_ok(
-  $$ update public.notification_settings set muted = '{nonsense}' $$,
+  $$ select public.set_notification_muted('{nonsense}') $$,
   '23514', null, 'only known types'
+);
+select throws_ok(
+  $$ update public.notification_settings set muted = '{}' $$,
+  '42501', null, 'settings change through the function only'
 );
 
 -- The sender's functions are not for members.

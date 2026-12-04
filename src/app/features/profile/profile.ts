@@ -7,6 +7,7 @@ import { Households } from '../../core/households';
 import { TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { Onboarding } from '../../core/onboarding';
+import { Push, PushState } from '../../core/push';
 import { WhatsNew } from '../../core/whats-new';
 import { LangSwitch } from '../../ui/lang-switch';
 import { Sheet } from '../../ui/sheet';
@@ -15,6 +16,14 @@ import { NameForm } from './name-form';
 import { PasswordForm } from './password-form';
 
 type Panel = 'name' | 'email' | 'password' | 'leave';
+
+const pushStateKeys: Record<PushState, MessageKey> = {
+  on: 'notif.stateOn',
+  off: 'notif.stateOff',
+  denied: 'notif.stateDenied',
+  install: 'notif.stateInstall',
+  unsupported: 'notif.stateUnsupported',
+};
 
 /** The account: first name, address, password, language; sign out or leave the household. */
 @Component({
@@ -104,6 +113,12 @@ type Panel = 'name' | 'email' | 'password' | 'leave';
       <li>
         <a routerLink="/categories" class="row-link" data-testid="categories-link">
           {{ 'categories.open' | t }}
+        </a>
+      </li>
+      <li>
+        <a routerLink="/notifications" class="row-link" data-testid="notifications-link">
+          {{ 'notif.title' | t }}
+          <span class="muted version" data-testid="push-state">{{ pushStateKey() | t }}</span>
         </a>
       </li>
       <li>
@@ -278,6 +293,8 @@ type Panel = 'name' | 'email' | 'password' | 'leave';
 })
 export class Profile {
   private readonly auth = inject(Auth);
+  private readonly push = inject(Push);
+  protected readonly pushStateKey = computed(() => pushStateKeys[this.push.state()]);
   private readonly households = inject(Households);
   private readonly router = inject(Router);
   protected readonly onboarding = inject(Onboarding);
@@ -305,6 +322,10 @@ export class Profile {
     await this.households.rename(this.auth.user()!.id, name);
     await this.auth.updateMetadata({ name }).catch(() => undefined);
   };
+
+  constructor() {
+    void this.push.refresh();
+  }
 
   protected open(panel: Panel): void {
     this.done.set(null);

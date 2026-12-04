@@ -5,6 +5,7 @@ import { errorMessage } from './errors';
 import { Households } from './households';
 import { MessageKey } from './i18n/messages';
 import { pendingInvite } from './invite-code';
+import { Push } from './push';
 
 /**
  * What happens right after signing in or confirming an account: join the
@@ -16,6 +17,7 @@ export class Onboarding {
   private readonly auth = inject(Auth);
   private readonly households = inject(Households);
   private readonly router = inject(Router);
+  private readonly push = inject(Push);
 
   /** A message for the start screen, such as an expired invitation. */
   readonly notice = signal<MessageKey | null>(null);
@@ -35,10 +37,14 @@ export class Onboarding {
     if (code) {
       await this.forgetInvite();
     }
+    // An enabled device now notifies the account signed in on it.
+    void this.push.sync().catch(() => undefined);
     await this.router.navigateByUrl(household ? '/home' : '/start');
   }
 
   async signOut(): Promise<void> {
+    // The next account on this device starts with notifications off.
+    await this.push.forget().catch(() => undefined);
     await this.auth.signOut();
     this.households.reset();
     await this.router.navigateByUrl('/signin');
