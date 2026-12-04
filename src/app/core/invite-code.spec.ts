@@ -2,6 +2,13 @@ import { pendingInvite, readInviteCode } from './invite-code';
 
 describe('readInviteCode', () => {
   it('reads a code or a link', () => {
+    expect(readInviteCode(' Acorn-Maple-Fern-4172 ')).toBe('acorn-maple-fern-4172');
+    expect(readInviteCode('https://example.org/squirl/#/join/oak-fern-ivy-1234')).toBe(
+      'oak-fern-ivy-1234',
+    );
+  });
+
+  it('still reads the shorter codes sent before', () => {
     expect(readInviteCode(' Acorn-Maple-417 ')).toBe('acorn-maple-417');
     expect(readInviteCode('https://example.org/squirl/#/join/oak-fern-123')).toBe('oak-fern-123');
   });
@@ -9,6 +16,8 @@ describe('readInviteCode', () => {
   it('rejects anything else', () => {
     expect(readInviteCode('')).toBeNull();
     expect(readInviteCode('acorn-417')).toBeNull();
+    expect(readInviteCode('acorn-maple-fern-417')).toBeNull();
+    expect(readInviteCode('acorn-maple-41723')).toBeNull();
     expect(readInviteCode('hello world')).toBeNull();
   });
 });
