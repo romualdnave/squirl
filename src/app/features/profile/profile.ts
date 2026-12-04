@@ -2,10 +2,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
+import { latestRelease } from '../../core/changelog';
 import { Households } from '../../core/households';
 import { TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { Onboarding } from '../../core/onboarding';
+import { WhatsNew } from '../../core/whats-new';
 import { LangSwitch } from '../../ui/lang-switch';
 import { Sheet } from '../../ui/sheet';
 import { EmailForm } from './email-form';
@@ -95,6 +97,18 @@ type Panel = 'name' | 'email' | 'password' | 'leave';
           <span class="key">{{ 'app.language' | t }}</span>
         </span>
         <sq-lang-switch />
+      </li>
+    </ul>
+
+    <ul class="card rows actions">
+      <li>
+        <a routerLink="/whats-new" class="row-link">
+          {{ 'notes.title' | t }}
+          @if (notes.unread()) {
+            <span class="dot" [attr.aria-label]="'notes.unread' | t"></span>
+          }
+          <span class="muted version">{{ version }}</span>
+        </a>
       </li>
     </ul>
 
@@ -226,6 +240,26 @@ type Panel = 'name' | 'email' | 'password' | 'leave';
       text-align: left;
       cursor: pointer;
     }
+    .row-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 0 16px;
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .row-link .version {
+      margin-left: auto;
+      font-weight: 400;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
     .actions .danger {
       color: var(--danger);
     }
@@ -242,6 +276,8 @@ export class Profile {
   private readonly households = inject(Households);
   private readonly router = inject(Router);
   protected readonly onboarding = inject(Onboarding);
+  protected readonly notes = inject(WhatsNew);
+  protected readonly version = latestRelease;
 
   protected readonly household = this.households.current;
   protected readonly me = computed(() =>

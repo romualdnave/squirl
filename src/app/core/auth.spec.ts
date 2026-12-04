@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Auth } from './auth';
+import { latestRelease } from './changelog';
 import { Supabase } from './supabase';
 
 function setup(auth: Record<string, unknown>) {
@@ -27,7 +28,14 @@ describe('Auth', () => {
     expect(signUp).toHaveBeenCalledWith({
       email: 'sam@example.test',
       password: 'password',
-      options: { data: { name: 'Sam', locale: expect.any(String), invite: 'oak-fern-123' } },
+      options: {
+        data: {
+          name: 'Sam',
+          locale: expect.any(String),
+          invite: 'oak-fern-123',
+          lastSeenRelease: latestRelease,
+        },
+      },
     });
   });
 

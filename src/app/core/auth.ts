@@ -2,6 +2,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import type { Session, User } from '@supabase/supabase-js';
 import { I18n } from './i18n/i18n';
 import { call } from './call';
+import { latestRelease } from './changelog';
 import { Supabase } from './supabase';
 
 /**
@@ -40,7 +41,10 @@ export class Auth {
       this.supabase.client.auth.signUp({
         email,
         password,
-        options: { data: { name, locale: this.i18n.lang(), invite } },
+        // A new account has no patch notes to catch up on.
+        options: {
+          data: { name, locale: this.i18n.lang(), invite, lastSeenRelease: latestRelease },
+        },
       }),
     );
     // With confirmations on, an address that already has an account comes back
