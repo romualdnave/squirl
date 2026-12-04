@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { api, currentMonthFr, joinAs, monthKeyFromNow, newHousehold } from './support';
+import { api, closedMonth, currentMonthFr, joinAs, monthKeyFromNow, newHousehold } from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -17,8 +17,8 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
   await page.reload();
   await expect(page.getByTestId('members')).toContainText('Sam');
 
-  // Last month, prepared before this one, has both incomes.
-  const previous = monthKeyFromNow(-1);
+  // A closed month, prepared before this one, has both incomes.
+  const previous = closedMonth();
   const previousId = await api<string>(page, 'rpc/prepare_month', {
     method: 'POST',
     body: { p_month: `${previous}-01` },
@@ -30,6 +30,7 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
   const id = (name: string) => members.find((m) => m.display_name === name)!.user_id;
   await api(page, 'month_members', {
     method: 'POST',
+    admin: true,
     body: [
       { month_id: previousId, user_id: id('Alex'), income: 2400 },
       { month_id: previousId, user_id: id('Sam'), income: 1800 },
@@ -58,7 +59,7 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
   );
   await expect(page.getByTestId('split-incomplete')).toBeVisible();
 
-  // Incomes: typed for Alex, taken from last month for Sam, then corrected.
+  // Incomes: typed for Alex, taken from the previous month for Sam, then corrected.
   const alex = await member(page, 'Alex');
   const samCard = await member(page, 'Sam');
   await page.getByLabel('Revenu de Alex').fill('2400');
@@ -99,7 +100,7 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
   await loyer.getByRole('button', { name: 'Ajouter le paiement' }).click();
   await expect(loyer.getByTestId('payments')).toContainText('Saisi par Sam');
 
-  // Last month is closed now: its split can be read, not changed.
+  // The closed month's split can be read, not changed.
   await page.goto(`/#/month/${previous}/split`);
   await expect(page.getByLabel('Revenu de Alex')).toHaveValue('2400,00');
   await expect(page.getByLabel('Revenu de Alex')).toBeDisabled();

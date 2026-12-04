@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { api, currentMonthFr, monthKeyFromNow, newHousehold } from './support';
+import { api, closedMonth, currentMonthFr, monthKeyFromNow, newHousehold } from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -7,30 +7,43 @@ function amount(text: string): RegExp {
   return new RegExp(`^\\s*${text.replace(/ /g, '\\s')}\\s*$`);
 }
 
-const thisMonth = new Intl.DateTimeFormat('fr-FR', { month: 'long' }).format(new Date());
+const monthFr = (offset: number) => {
+  const date = new Date();
+  date.setDate(1);
+  date.setMonth(date.getMonth() + offset);
+  return new Intl.DateTimeFormat('fr-FR', { month: 'long' }).format(date);
+};
+const thisMonth = monthFr(0);
+const nextMonth = monthFr(1);
+const lastMonth = monthFr(-1);
 
 test('the treasury adds up closed months and moves', async ({ page }) => {
   await newHousehold(page, 'Alex');
 
-  // Last month: 56,20 under budget, and a weekend paid from the treasury.
-  const previous = monthKeyFromNow(-1);
+  // A closed month: 56,20 under budget, and a weekend paid from the treasury.
+  const previous = closedMonth();
   const previousId = await api<string>(page, 'rpc/prepare_month', {
     method: 'POST',
     body: { p_month: `${previous}-01` },
   });
   const [line] = await api<{ id: string }[]>(page, 'lines', {
     method: 'POST',
+    admin: true,
     body: { month_id: previousId, label: 'Loyer', kind: 'charge', budget: 1000, position: 0 },
   });
   await api(page, 'payments', {
     method: 'POST',
+    admin: true,
     body: { line_id: line.id, amount: 943.8, paid_on: `${previous}-05` },
   });
   const [household] = await api<{ id: string }[]>(page, 'households?select=id');
+  const [me] = await api<{ user_id: string }[]>(page, 'household_members?select=user_id');
   await api(page, 'treasury_moves', {
     method: 'POST',
+    admin: true,
     body: {
       household_id: household.id,
+      created_by: me.user_id,
       direction: 'out',
       label: 'Week-end à la mer',
       amount: 300,
@@ -38,7 +51,7 @@ test('the treasury adds up closed months and moves', async ({ page }) => {
     },
   });
 
-  // Preparing this month closes the previous one: its delta goes to the treasury.
+  // The closed month's delta is in the treasury; this month's will be carried over on the 6th of the next one.
   await page.reload();
   await page.getByRole('button', { name: `+ Préparer ${currentMonthFr()}` }).click();
   await page
@@ -50,15 +63,17 @@ test('the treasury adds up closed months and moves', async ({ page }) => {
 
   const card = page.getByTestId('treasury-card');
   await expect(card).toContainText(/−243,80\s€/);
-  await expect(card).toContainText(/\+56,20\s€\s*reportés de \S+ le 1er/);
-  await expect(card).toContainText(`Le delta de ${thisMonth} sera reporté le 1er`);
+  await expect(card).toContainText(
+    new RegExp(`\\+56,20\\s€\\s*reportés de \\S+ le 6 ${lastMonth}`),
+  );
+  await expect(card).toContainText(`Le delta de ${thisMonth} sera reporté le 6 ${nextMonth}`);
 
   await card.click();
   await expect(page.getByRole('heading', { name: 'Trésorerie' })).toBeVisible();
   await expect(page.getByTestId('treasury-balance')).toHaveText(amount('−243,80 €'));
   const history = page.getByTestId('treasury-history');
   await expect(history.locator('li')).toHaveText([
-    /Excédent de .*Report · 1er .*\+56,20/,
+    /Excédent de .*Report · 6 .*\+56,20/,
     /Week-end à la mer.*Retrait · 20 .*Alex.*−300,00/,
   ]);
   // A move dated in a closed month can no longer be changed.
@@ -98,7 +113,7 @@ test('the treasury adds up closed months and moves', async ({ page }) => {
   await page.goto(`/#/month/${previous}`);
   await expect(page.getByTestId('month-treasury')).toContainText(/Week-end à la mer.*−300,00/);
   await expect(page.getByTestId('month-delta')).toHaveText(amount('56,20'));
-  await expect(page.getByText(`Reporté en trésorerie le 1er ${thisMonth}.`)).toBeVisible();
+  await expect(page.getByText(`Reporté en trésorerie le 6 ${lastMonth}.`)).toBeVisible();
 
   // Deleting the deposit brings the balance back.
   await page.goto('/#/treasury');

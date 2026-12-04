@@ -16,19 +16,19 @@ describe('treasury', () => {
     move('gift', 'in', 5000, '2026-12-02'),
   ];
 
-  it('carries the delta of a closed month on the first day of the next one', () => {
-    expect(carryDate('2026-11')).toBe('2026-12-01');
-    expect(carryDate('2026-12')).toBe('2027-01-01');
+  it('carries the delta of a closed month on the 6th of the next one, once it is closed', () => {
+    expect(carryDate('2026-11')).toBe('2026-12-06');
+    expect(carryDate('2026-12')).toBe('2027-01-06');
   });
 
   it('lists carry-overs, moves and the opening balance, newest first', () => {
     const history = treasuryHistory({ amount: 100000, monthKey: null }, months, moves);
     expect(history.map((e) => [e.kind, e.date, e.amount])).toEqual([
+      ['carry', '2026-12-06', 5620],
       ['move', '2026-12-02', 5000],
-      ['carry', '2026-12-01', 5620],
       ['move', '2026-11-20', -30000],
-      ['carry', '2026-11-01', 41230],
-      ['carry', '2026-10-01', -9410],
+      ['carry', '2026-11-06', 41230],
+      ['carry', '2026-10-06', -9410],
       ['opening', null, 100000],
     ]);
     // The open month is not carried over yet.
@@ -37,7 +37,7 @@ describe('treasury', () => {
 
   it('starts from the opening month when there is one', () => {
     const history = treasuryHistory({ amount: 20000, monthKey: '2026-11' }, months, moves);
-    expect(history.map((e) => e.kind)).toEqual(['move', 'carry', 'move', 'opening']);
+    expect(history.map((e) => e.kind)).toEqual(['carry', 'move', 'move', 'opening']);
     expect(history.at(-1)).toEqual({ kind: 'opening', date: '2026-11-01', amount: 20000 });
     expect(balanceOf(history)).toBe(20000 + 5620 - 30000 + 5000);
   });

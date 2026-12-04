@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { api, monthKeyFromNow, newHousehold } from './support';
+import { api, closedMonth, monthKeyFromNow, newHousehold } from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -12,15 +12,16 @@ test('categories are added, reordered, renamed and deleted, warning about past m
 }) => {
   await newHousehold(page, 'Alex');
 
-  // Last month with two lines in "Enfant", then this month: last month is locked.
+  // A closed month with two lines in "Enfant", then this month.
   const categories = await api<{ id: string; name: string }[]>(page, 'categories?select=id,name');
   const kids = categories.find((c) => c.name === 'Enfant')!.id;
   const previousId = await api<string>(page, 'rpc/prepare_month', {
     method: 'POST',
-    body: { p_month: `${monthKeyFromNow(-1)}-01` },
+    body: { p_month: `${closedMonth()}-01` },
   });
   await api(page, 'lines', {
     method: 'POST',
+    admin: true,
     body: ['Crèche', 'Vêtements'].map((label, position) => ({
       month_id: previousId,
       category_id: kids,
@@ -103,10 +104,10 @@ test('categories are added, reordered, renamed and deleted, warning about past m
   await expect(page.locator('li[data-category="Vie courante"]')).toContainText('4 lignes');
 
   // The month groups its lines accordingly, and links back to the categories.
-  await page.goto(`/#/month/${monthKeyFromNow(-1)}`);
+  await page.goto(`/#/month/${closedMonth()}`);
   await expect(page.locator('.group h3').first()).toContainText('Vie courante');
   await page.getByRole('link', { name: 'Organiser les catégories' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Catégories');
   await page.getByRole('link', { name: 'Retour au mois' }).click();
-  await expect(page).toHaveURL(new RegExp(`/month/${monthKeyFromNow(-1)}$`));
+  await expect(page).toHaveURL(new RegExp(`/month/${closedMonth()}$`));
 });

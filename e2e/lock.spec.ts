@@ -1,19 +1,20 @@
 import { expect, test } from '@playwright/test';
-import { api, currentMonthFr, monthKeyFromNow, newHousehold } from './support';
+import { api, closedMonth, currentMonthFr, newHousehold } from './support';
 
 test.use({ locale: 'fr-FR' });
 
-test('a month is prepared from its comments, then the ended one is locked', async ({ page }) => {
+test('a month is prepared from its comments; a closed month is locked', async ({ page }) => {
   await newHousehold(page, 'Alex');
 
-  // Last month, with a comment on a line and one on the month.
-  const previous = monthKeyFromNow(-1);
+  // A closed month, with a comment on a line and one on the month.
+  const previous = closedMonth();
   const previousId = await api<string>(page, 'rpc/prepare_month', {
     method: 'POST',
     body: { p_month: `${previous}-01` },
   });
   await api(page, 'lines', {
     method: 'POST',
+    admin: true,
     body: [
       {
         month_id: previousId,
@@ -46,10 +47,11 @@ test('a month is prepared from its comments, then the ended one is locked', asyn
   });
   await api(page, `months?id=eq.${previousId}`, {
     method: 'PATCH',
+    admin: true,
     body: { comment: 'Noël chez nous' },
   });
 
-  // Preparing this month shows last month's comments; a budget is adjusted on the way.
+  // Preparing this month shows the comments of the latest month; a budget is adjusted on the way.
   await page.reload();
   await page.getByRole('button', { name: `+ Préparer ${currentMonthFr()}` }).click();
   const sheet = page.getByRole('dialog', { name: `Préparer ${currentMonthFr()}` });
@@ -67,7 +69,7 @@ test('a month is prepared from its comments, then the ended one is locked', asyn
   await expect(page.locator('li[data-line="Cadeau"]')).toHaveCount(0);
   await expect(page.getByTestId('month-comment')).toHaveCount(0);
 
-  // Last month is now closed: read-only until its creator unlocks it.
+  // The closed month is read-only until its creator unlocks it.
   await page.goto(`/#/month/${previous}`);
   await expect(page.getByTestId('locked')).toContainText('Mois clos');
   await expect(page.getByRole('button', { name: 'Ajouter une ligne' })).toHaveCount(0);

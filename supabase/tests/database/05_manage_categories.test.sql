@@ -12,6 +12,9 @@ select
   date_trunc('month', private.today())::date as cur
 \gset
 
+-- The household's clock is pinned on the 5th: last month is still open.
+select set_config('squirl.today', (:'cur'::date + 4)::text, true) is not null as pinned \gset
+
 insert into auth.users (id, email) values (:alex, 'alex@example.test'), (:eve, 'eve@example.test');
 
 set local role authenticated;
@@ -21,7 +24,7 @@ select set_config('request.jwt.claims', json_build_object('sub', :eve)::text, tr
 select public.create_household('Eve', 'Eve', p_categories => array['Eve only']) is not null as eve_home \gset
 select id as eve_category from public.categories \gset
 
--- Alex's household: last month (locked once this month exists) and this month.
+-- Alex's household: last month (locked from the 6th) and this month.
 select set_config('request.jwt.claims', json_build_object('sub', :alex)::text, true);
 select public.create_household('Alex', 'Alex', p_categories => array['Housing', 'Daily life', 'Kids']) is not null as alex_home \gset
 select id as housing from public.categories where name = 'Housing' \gset
@@ -34,6 +37,8 @@ insert into public.lines (month_id, category_id, label, recurring) values
   (:'prev_id', :'kids', 'Clothes', true),
   (:'prev_id', :'housing', 'Rent', true);
 select public.prepare_month(:'cur') as cur_id \gset
+-- From the 6th, last month is closed.
+select set_config('squirl.today', (:'cur'::date + 5)::text, true) is not null as pinned \gset
 
 select ok(private.month_locked((select household_id from public.months where id = :'prev_id'), :'prev'),
   'last month is locked');

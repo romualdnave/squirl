@@ -33,9 +33,9 @@ export type TreasuryEntry =
   | { kind: 'carry'; date: string; amount: number; monthKey: string }
   | { kind: 'move'; date: string; amount: number; move: Move };
 
-/** The date a month's delta is carried over: the first day of the next month. */
+/** The date a month's delta is carried over: it closes on the 5th of the next month at midnight. */
 export function carryDate(monthKey: string): string {
-  return `${addMonths(monthKey, 1)}-01`;
+  return `${addMonths(monthKey, 1)}-06`;
 }
 
 /**

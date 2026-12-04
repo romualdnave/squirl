@@ -33,8 +33,9 @@ jobs:
       - name: Point the app at the local stack
         run: |
           supabase status -o env \
-            | grep -E '^(API_URL|ANON_KEY|MAILPIT_URL)=' \
-            | sed -e 's/^API_URL=/SUPABASE_URL=/' -e 's/^ANON_KEY=/SUPABASE_ANON_KEY=/' -e 's/"//g' \
+            | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|MAILPIT_URL)=' \
+            | sed -e 's/^API_URL=/SUPABASE_URL=/' -e 's/^ANON_KEY=/SUPABASE_ANON_KEY=/' \
+                  -e 's/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/' -e 's/"//g' \
             >> "$GITHUB_ENV"
 
       - name: Build
