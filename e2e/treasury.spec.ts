@@ -76,7 +76,7 @@ test('the treasury adds up closed months and moves', async ({ page }) => {
   await expect(card).toContainText(`Le delta ${ofMonth(thisMonth)} sera reporté le 6 ${nextMonth}`);
 
   await card.click();
-  await expect(page.getByRole('heading', { name: 'Trésorerie' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trésorerie', exact: true })).toBeVisible();
   await expect(page.getByTestId('treasury-balance')).toHaveText(amount('−243,80 €'));
   const history = page.getByTestId('treasury-history');
   await expect(history.locator('li')).toHaveText([
