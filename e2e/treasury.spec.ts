@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { api, closedMonth, currentMonthFr, monthKeyFromNow, newHousehold } from './support';
+import {
+  api,
+  closedMonth,
+  currentMonthFr,
+  monthKeyFromNow,
+  newHousehold,
+  ofMonth,
+} from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -64,16 +71,16 @@ test('the treasury adds up closed months and moves', async ({ page }) => {
   const card = page.getByTestId('treasury-card');
   await expect(card).toContainText(/−243,80\s€/);
   await expect(card).toContainText(
-    new RegExp(`\\+56,20\\s€\\s*reportés de \\S+ le 6 ${lastMonth}`),
+    new RegExp(`\\+56,20\\s€\\s*reportés d\\S* ?\\S+ le 6 ${lastMonth}`),
   );
-  await expect(card).toContainText(`Le delta de ${thisMonth} sera reporté le 6 ${nextMonth}`);
+  await expect(card).toContainText(`Le delta ${ofMonth(thisMonth)} sera reporté le 6 ${nextMonth}`);
 
   await card.click();
   await expect(page.getByRole('heading', { name: 'Trésorerie' })).toBeVisible();
   await expect(page.getByTestId('treasury-balance')).toHaveText(amount('−243,80 €'));
   const history = page.getByTestId('treasury-history');
   await expect(history.locator('li')).toHaveText([
-    /Excédent de .*Report · 6 .*\+56,20/,
+    /Excédent d.*Report · 6 .*\+56,20/,
     /Week-end à la mer.*Retrait · 20 .*Alex.*−300,00/,
   ]);
   // A move dated in a closed month can no longer be changed.

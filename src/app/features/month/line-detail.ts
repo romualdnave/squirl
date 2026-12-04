@@ -54,31 +54,43 @@ import { Payments } from './payments';
       </ul>
     }
 
-    @if (view().children.length === 0) {
-      <sq-payments [view]="view()" [locked]="locked()" (changed)="changed.emit()" />
-    }
+    @if (view().line.kind === 'catchup') {
+      <p class="explain" data-testid="catchup-explain">{{ 'line.catchupBody' | t }}</p>
+      @if (!locked()) {
+        @if (error(); as error) {
+          <p class="form-error" role="alert">{{ error | t }}</p>
+        }
+        <button class="btn link danger" type="button" (click)="removeCatchup()" [disabled]="busy()">
+          {{ (confirming() ? 'line.confirmDelete' : 'line.catchupDelete') | t }}
+        </button>
+      }
+    } @else {
+      @if (view().children.length === 0) {
+        <sq-payments [view]="view()" [locked]="locked()" (changed)="changed.emit()" />
+      }
 
-    @if (!locked()) {
-      @if (markable() > 0) {
-        <button class="btn primary mark" type="button" (click)="markPaid()" [disabled]="busy()">
-          ✓
-          {{
-            (view().children.length ? 'payment.markAllPaid' : 'payment.markPaid')
-              | t: { amount: (markable() | money: 'eur') }
-          }}
+      @if (!locked()) {
+        @if (markable() > 0) {
+          <button class="btn primary mark" type="button" (click)="markPaid()" [disabled]="busy()">
+            ✓
+            {{
+              (view().children.length ? 'payment.markAllPaid' : 'payment.markPaid')
+                | t: { amount: (markable() | money: 'eur') }
+            }}
+          </button>
+        }
+        @if (error(); as error) {
+          <p class="form-error" role="alert">{{ error | t }}</p>
+        }
+        @if (!view().line.parentId) {
+          <button class="btn link" type="button" (click)="addSub.emit()">
+            + {{ 'line.addSubLine' | t }}
+          </button>
+        }
+        <button class="btn secondary" type="button" (click)="edit.emit()">
+          {{ (view().line.parentId ? 'line.editSubLine' : 'line.edit') | t }}
         </button>
       }
-      @if (error(); as error) {
-        <p class="form-error" role="alert">{{ error | t }}</p>
-      }
-      @if (!view().line.parentId) {
-        <button class="btn link" type="button" (click)="addSub.emit()">
-          + {{ 'line.addSubLine' | t }}
-        </button>
-      }
-      <button class="btn secondary" type="button" (click)="edit.emit()">
-        {{ (view().line.parentId ? 'line.editSubLine' : 'line.edit') | t }}
-      </button>
     }
   `,
   styles: `
@@ -129,6 +141,14 @@ import { Payments } from './payments';
       width: 100%;
       margin-top: 16px;
     }
+    .explain {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--muted);
+    }
   `,
 })
 export class LineDetail {
@@ -142,6 +162,25 @@ export class LineDetail {
   private readonly months = inject(Months);
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
+  protected readonly confirming = signal(false);
+
+  /** Deletes a catch-up line (while its month is open): the offer comes back. */
+  async removeCatchup(): Promise<void> {
+    if (!this.confirming()) {
+      this.confirming.set(true);
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.months.deleteLine(this.view().line.id);
+      this.changed.emit();
+    } catch (error) {
+      this.error.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
 
   /** What "Mark as paid" would pay, in cents; 0 hides it. Envelopes fill up one payment at a time. */
   protected readonly markable = computed(() => {

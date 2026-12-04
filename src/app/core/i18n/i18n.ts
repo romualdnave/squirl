@@ -29,6 +29,11 @@ export function interpolate(text: string, params?: Record<string, string | numbe
   );
 }
 
+/** French elision before the months that start with a vowel: "de octobre" → "d’octobre". */
+export function elide(text: string): string {
+  return text.replace(/\b([dD])e (avril|août|octobre)\b/g, '$1’$2');
+}
+
 @Injectable({ providedIn: 'root' })
 export class I18n {
   private readonly document = inject(DOCUMENT);
@@ -70,7 +75,8 @@ export class I18n {
   }
 
   t(key: MessageKey, params?: Record<string, string | number>): string {
-    return interpolate(dictionaries[this.lang()][key], params);
+    const text = interpolate(dictionaries[this.lang()][key], params);
+    return this.lang() === 'fr' ? elide(text) : text;
   }
 }
 

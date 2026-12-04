@@ -94,6 +94,8 @@ export class MoveForm implements OnInit {
   readonly balance = input(0);
   /** Months that are locked ("2026-11"): a move cannot be dated in one. */
   readonly lockedKeys = input<string[]>([]);
+  /** A new move prefilled, such as the deposit that brings the treasury back to 0. */
+  readonly prefill = input<{ label: string; amount: number } | null>(null);
   readonly changed = output<void>();
 
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -122,6 +124,13 @@ export class MoveForm implements OnInit {
         label: move.label,
         amount: amountText(move.amount, this.i18n.locale()),
         occurredOn: move.occurredOn,
+      });
+    }
+    const prefill = this.prefill();
+    if (!move && prefill) {
+      this.form.patchValue({
+        label: prefill.label,
+        amount: amountText(prefill.amount, this.i18n.locale()),
       });
     }
   }

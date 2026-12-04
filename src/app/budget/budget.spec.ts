@@ -118,6 +118,13 @@ describe('buildLines', () => {
     expect(views.filter((v) => matchesFilter(v, 'over')).map((v) => v.line.id)).toEqual(['loans']);
   });
 
+  it('expects no payment on a catch-up line: it is settled and never to pay', () => {
+    const [view] = buildLines([line('catchup', 4520, { kind: 'catchup' })], []);
+    expect(view.status).toBe('catchup');
+    expect(isSettled(view.status)).toBe(true);
+    expect(monthTotals([view], []).budget).toBe(4520);
+  });
+
   it('treats a line whose sub-lines are all paid exactly as paid even if one is over', () => {
     const [view] = buildLines(
       [

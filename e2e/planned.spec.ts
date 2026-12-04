@@ -1,5 +1,12 @@
 import { Page, expect, test } from '@playwright/test';
-import { currentMonthFr, monthKeyFromNow, newHousehold, signUp, uniqueEmail } from './support';
+import {
+  currentMonthFr,
+  monthKeyFromNow,
+  newHousehold,
+  ofMonth,
+  signUp,
+  uniqueEmail,
+} from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -80,7 +87,7 @@ test('a household is prepared for the planned member, who takes the place on joi
   const ready = sam.getByTestId('place-ready');
   await expect(ready).toContainText('Votre place est prête');
   await expect(ready).toContainText(`Un mois de budget : ${currentMonthFr()}.`);
-  await expect(ready).toContainText(`Vos revenus de ${currentMonthFr()} sont déjà saisis.`);
+  await expect(ready).toContainText(`Vos revenus ${ofMonth(currentMonthFr())} sont déjà saisis.`);
   await sam.getByRole('link', { name: 'Créer mon compte' }).click();
   await expect(sam.getByLabel('Prénom')).toHaveValue('Sami');
   await expect(sam.getByText('Prérempli avec le prénom choisi par Alex.')).toBeVisible();

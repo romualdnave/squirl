@@ -150,3 +150,8 @@ export async function api<T>(
   const text = await response.text();
   return (text ? JSON.parse(text) : null) as T;
 }
+
+/** "de mai" or "d’octobre": French elision before a month name. */
+export function ofMonth(name: string): string {
+  return /^(avril|août|octobre)/i.test(name) ? `d’${name}` : `de ${name}`;
+}
