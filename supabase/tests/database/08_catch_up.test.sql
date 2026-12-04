@@ -1,6 +1,6 @@
 -- A negative treasury caught up in the next month's budget.
 begin;
-select plan(13);
+select plan(14);
 
 set constraints all immediate;
 
@@ -75,6 +75,20 @@ select is(
   (select count(*) from public.lines where month_id = :'cur_id' and kind = 'catchup')::int, 1,
   'with the next month prepared, the line is added at once'
 );
+
+-- Deleting the closed month keeps the line, without its link.
+select public.prepare_month((:'prev'::date - interval '1 month')::date) as older_id \gset
+reset role;
+insert into public.lines (month_id, label, kind, budget, catchup_of)
+values (:'cur_id', 'Older catch-up', 'catchup', 1, :'older_id');
+delete from public.months where id = :'older_id';
+set local role authenticated;
+select results_eq(
+  $$ select catchup_of from public.lines where label = 'Older catch-up' $$,
+  $$ values (null::uuid) $$,
+  'deleting a caught-up month keeps its catch-up line'
+);
+delete from public.lines where label = 'Older catch-up';
 
 -- Put off for both members.
 select lives_ok(format($$ select public.dismiss_catchup(%L) $$, :'prev_id'), 'the offer can be put off');

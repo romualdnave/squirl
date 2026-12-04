@@ -134,7 +134,8 @@ begin
   if tg_op = 'UPDATE' and (
     (old.kind = 'catchup') <> (new.kind = 'catchup')
     or (old.kind = 'catchup' and new.budget <> old.budget)
-    or new.catchup_of is distinct from old.catchup_of
+    -- Its closed month may go (set null), never be swapped for another.
+    or (new.catchup_of is not null and new.catchup_of is distinct from old.catchup_of)
   ) then
     raise exception 'The amount of a catch-up line is fixed' using errcode = '23514';
   end if;
