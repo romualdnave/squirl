@@ -14,6 +14,9 @@ describe('errorMessage', () => {
     expect(errorMessage({ code: 'otp_expired' })).toBe('error.badCode');
     expect(errorMessage({ code: 'weak_password' })).toBe('error.weakPassword');
     expect(errorMessage({ code: 'over_email_send_rate_limit' })).toBe('error.rateLimit');
+    expect(errorMessage({ code: 'wrong_current' })).toBe('error.wrongCurrent');
+    expect(errorMessage({ code: 'same_password' })).toBe('error.samePassword');
+    expect(errorMessage({ code: 'email_address_invalid' })).toBe('error.email');
   });
 
   it('recognises network failures', () => {

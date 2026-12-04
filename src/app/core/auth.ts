@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import type { Session } from '@supabase/supabase-js';
+import type { Session, User } from '@supabase/supabase-js';
 import { I18n } from './i18n/i18n';
 import { call } from './call';
 import { Supabase } from './supabase';
@@ -77,12 +77,54 @@ export class Auth {
     await call(this.supabase.client.auth.updateUser({ password }));
   }
 
+  /**
+   * Checks the current password before a sensitive change. A wrong one comes
+   * back as `wrong_current`, not as a failed sign-in.
+   */
+  async checkPassword(password: string): Promise<void> {
+    const email = this.user()?.email ?? '';
+    try {
+      await this.signIn(email, password);
+    } catch (error) {
+      if ((error as { code?: unknown })?.code === 'invalid_credentials') {
+        throw { code: 'wrong_current' };
+      }
+      throw error;
+    }
+  }
+
+  /** Asks for a new address: a code goes to the current one and to the new one. */
+  async changeEmail(email: string): Promise<void> {
+    const data = await call(this.supabase.client.auth.updateUser({ email }));
+    this.keepUser(data.user);
+  }
+
+  /** Confirms one of the two codes of an address change. */
+  async confirmEmailChange(email: string, token: string): Promise<void> {
+    const data = await call(
+      this.supabase.client.auth.verifyOtp({ email, token, type: 'email_change' }),
+    );
+    if (data.session) {
+      this.session.set(data.session);
+    } else {
+      this.keepUser(data.user);
+    }
+  }
+
+  async changePassword(password: string): Promise<void> {
+    await call(this.supabase.client.auth.updateUser({ password }));
+  }
+
   /** Merges values into the account's metadata. */
   async updateMetadata(values: Record<string, unknown>): Promise<void> {
     const data = await call(this.supabase.client.auth.updateUser({ data: values }));
+    this.keepUser(data.user);
+  }
+
+  private keepUser(user: User | null | undefined): void {
     const session = this.session();
-    if (session && data.user) {
-      this.session.set({ ...session, user: data.user });
+    if (session && user?.id) {
+      this.session.set({ ...session, user });
     }
   }
 

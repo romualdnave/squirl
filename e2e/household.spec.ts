@@ -50,7 +50,8 @@ test('a couple sets up their household through an invitation', async ({ page, br
   await expect(page.getByTestId('members')).toContainText('Sam');
   await expect(page.getByRole('button', { name: 'Créer une invitation' })).toHaveCount(0);
 
-  // Signing out and in again leads back home.
+  // Signing out (from the profile) and in again leads back home.
+  await page.getByRole('link', { name: 'Profil' }).click();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
   await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
   await page.getByLabel('Adresse e-mail').fill(alexEmail);

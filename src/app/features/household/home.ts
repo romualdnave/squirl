@@ -14,7 +14,6 @@ import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { MessageKey } from '../../core/i18n/messages';
-import { Onboarding } from '../../core/onboarding';
 import { Sheet } from '../../ui/sheet';
 import { Prepare } from './prepare';
 
@@ -24,7 +23,16 @@ import { Prepare } from './prepare';
   imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, Prepare],
   template: `
     @if (household(); as household) {
-      <h1 data-testid="household-name">{{ household.name }}</h1>
+      <div class="title-row">
+        <h1 data-testid="household-name">{{ household.name }}</h1>
+        <a
+          class="me"
+          routerLink="/profile"
+          [attr.aria-label]="'profile.open' | t"
+          data-testid="profile-link"
+          >{{ (me()?.displayName ?? '').charAt(0).toUpperCase() }}</a
+        >
+      </div>
       <p class="muted">{{ 'home.hello' | t: { name: me()?.displayName ?? '' } }}</p>
 
       <section class="card block">
@@ -193,13 +201,27 @@ import { Prepare } from './prepare';
           }
         </ul>
       }
-
-      <button class="btn link" type="button" (click)="onboarding.signOut()">
-        {{ 'home.signOut' | t }}
-      </button>
     }
   `,
   styles: `
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .me {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--pen);
+      color: var(--paper);
+      font-weight: 700;
+      text-decoration: none;
+    }
     .block {
       padding: 16px;
       margin: 16px 0;
@@ -339,7 +361,6 @@ export class Home implements OnInit {
   private readonly i18n = inject(I18n);
   private readonly households = inject(Households);
   private readonly document = inject(DOCUMENT);
-  protected readonly onboarding = inject(Onboarding);
 
   protected readonly household = this.households.current;
   protected readonly me = computed(() =>
