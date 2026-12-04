@@ -4,7 +4,7 @@ import {
   Filter,
   LineView,
   buildLines,
-  groupBySection,
+  groupByCategory,
   matchesFilter,
   monthTotals,
   today,
@@ -32,7 +32,7 @@ type Panel =
   | { kind: 'newSub'; parentId: string }
   | { kind: 'receipt'; receiptId: string | null };
 
-/** A month's budget: totals, filters, and the lines by section. */
+/** A month's budget: totals, filters, and the lines by category. */
 @Component({
   selector: 'sq-month',
   imports: [
@@ -86,9 +86,9 @@ export class Month {
     return budget > 0 ? Math.max(0, Math.min(100, (paid / budget) * 100)) : 0;
   });
   protected readonly groups = computed(() =>
-    groupBySection(
+    groupByCategory(
       this.views().filter((v) => matchesFilter(v, this.filter())),
-      this.data()?.sections ?? [],
+      this.data()?.categories ?? [],
     ),
   );
   protected readonly filters: {

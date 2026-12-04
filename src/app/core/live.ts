@@ -6,7 +6,7 @@ import { Supabase } from './supabase';
 /** The tables of a household's data, in the realtime publication (see the schema). */
 export const liveTables = [
   'household_members',
-  'sections',
+  'categories',
   'months',
   'month_members',
   'lines',

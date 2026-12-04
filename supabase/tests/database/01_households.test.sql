@@ -27,9 +27,9 @@ select isnt(
   null, 'create_household returns the new id'
 );
 select results_eq(
-  'select name, position from public.sections order by position',
+  'select name, position from public.categories order by position',
   $$ values ('Housing'::text, 0), ('Bills', 1) $$,
-  'non-blank sections are created in order'
+  'non-blank categories are created in order'
 );
 select results_eq(
   'select display_name from public.household_members',
@@ -69,7 +69,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :eve)::text, true);
 select is_empty('select * from public.households', 'outsiders do not see the household');
 select is_empty('select * from public.invites', 'outsiders do not see invites');
-select is_empty('select * from public.sections', 'outsiders do not see sections');
+select is_empty('select * from public.categories', 'outsiders do not see categories');
 select throws_ok('select public.create_invite()', '42501', null, 'outsiders cannot invite');
 
 -- Sam joins with the code.

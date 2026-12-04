@@ -13,7 +13,7 @@ async function addLine(
   line: {
     label: string;
     kind?: string;
-    section?: string;
+    category?: string;
     budget: string;
     yearly?: boolean;
     comment?: string;
@@ -25,8 +25,8 @@ async function addLine(
   if (line.kind) {
     await sheet.getByText(line.kind, { exact: true }).click();
   }
-  if (line.section) {
-    await sheet.getByLabel('Section').selectOption({ label: line.section });
+  if (line.category) {
+    await sheet.getByLabel('Catégorie').selectOption({ label: line.category });
   }
   await sheet.getByLabel('Budget').fill(line.budget);
   if (line.yearly) {
@@ -51,18 +51,18 @@ test('a month is built with lines, sub-lines and comments', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(currentMonthFr(true));
   await expect(page.getByText('Aucune ligne pour l’instant')).toBeVisible();
 
-  await addLine(page, { label: 'Échéances de prêts', section: 'Logement', budget: '1050' });
+  await addLine(page, { label: 'Échéances de prêts', category: 'Logement', budget: '1050' });
   await addLine(page, {
     label: 'Courses',
     kind: 'Enveloppe',
-    section: 'Vie courante',
+    category: 'Vie courante',
     budget: '400',
     comment: 'Marché le samedi',
   });
   await addLine(page, {
     label: 'Taxe foncière',
     kind: 'Cagnotte',
-    section: 'Logement',
+    category: 'Logement',
     budget: '1406,5',
     yearly: true,
   });

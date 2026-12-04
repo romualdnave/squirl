@@ -63,12 +63,12 @@ export class Households {
     return current === undefined ? this.load() : current;
   }
 
-  async create(name: string, displayName: string, sections: string[]): Promise<void> {
+  async create(name: string, displayName: string, categories: string[]): Promise<void> {
     await call(
       this.supabase.client.rpc('create_household', {
         p_name: name,
         p_display_name: displayName,
-        p_sections: sections,
+        p_categories: categories,
       }),
     );
     await this.load();

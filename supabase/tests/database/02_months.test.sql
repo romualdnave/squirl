@@ -38,14 +38,14 @@ select lives_ok(
 insert into public.month_members (month_id, user_id, income, manual_share) values
   (:'prev_id', :alex, 2400, 60), (:'prev_id', :sam, 1850, 40);
 
-insert into public.lines (id, month_id, section_id, label, kind, budget, comment, position, recurring)
+insert into public.lines (id, month_id, category_id, label, kind, budget, comment, position, recurring)
 select v.id::uuid, :'prev_id', s.id, v.label, v.kind, v.budget, v.comment, v.position, v.recurring
 from (values
   ('10000000-0000-0000-0000-000000000001', 'Housing', 'Loans', 'charge', 0, 'Annual fee', 0, true),
   ('10000000-0000-0000-0000-000000000002', 'Daily life', 'Groceries', 'envelope', 400, null, 1, true),
   ('10000000-0000-0000-0000-000000000003', 'Daily life', 'Gift', 'envelope', 30, null, 2, false)
-) as v(id, section, label, kind, budget, comment, position, recurring)
-join public.sections s on s.name = v.section;
+) as v(id, category, label, kind, budget, comment, position, recurring)
+join public.categories s on s.name = v.category;
 
 insert into public.lines (id, month_id, parent_id, label, budget, position) values
   ('20000000-0000-0000-0000-000000000001', :'prev_id', '10000000-0000-0000-0000-000000000001', 'Loan 1', 600, 0),
@@ -105,8 +105,8 @@ select results_eq(
   'recurring lines and their sub-lines are copied, without comments'
 );
 select is(
-  (select count(*) from public.lines l join public.sections s on s.id = l.section_id where l.month_id = :'cur_id' and l.parent_id is null)::int,
-  2, 'copied lines keep their section'
+  (select count(*) from public.lines l join public.categories s on s.id = l.category_id where l.month_id = :'cur_id' and l.parent_id is null)::int,
+  2, 'copied lines keep their category'
 );
 select is(
   (select count(*) from public.payments p join public.lines l on l.id = p.line_id where l.month_id = :'cur_id')::int,

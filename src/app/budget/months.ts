@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { call } from '../core/call';
 import { toCents, toEuros } from '../core/money';
 import { Supabase } from '../core/supabase';
-import { Kind, Line, Payment, PaymentDraft, Receipt, Section } from './budget';
+import { Kind, Line, Payment, PaymentDraft, Receipt, Category } from './budget';
 import { dateToKey, keyToDate } from './month-key';
 import { SplitMode } from './split';
 
@@ -50,14 +50,14 @@ export interface MonthData {
   lines: Line[];
   payments: Payment[];
   receipts: Receipt[];
-  sections: Section[];
+  categories: Category[];
 }
 
 /** What a form gives to create or change a line. Budget in cents. */
 export interface LineDraft {
   label: string;
   kind: Kind;
-  sectionId: string | null;
+  categoryId: string | null;
   budget: number;
   comment: string | null;
   recurring: boolean;
@@ -66,7 +66,7 @@ export interface LineDraft {
 interface LineRow {
   id: string;
   parent_id: string | null;
-  section_id: string | null;
+  category_id: string | null;
   label: string;
   kind: Kind;
   budget: number;
@@ -84,13 +84,13 @@ interface PaymentRow {
   created_by: string | null;
 }
 
-const lineColumns = 'id, parent_id, section_id, label, kind, budget, comment, position, recurring';
+const lineColumns = 'id, parent_id, category_id, label, kind, budget, comment, position, recurring';
 
 function toLine(row: LineRow): Line {
   return {
     id: row.id,
     parentId: row.parent_id,
-    sectionId: row.section_id,
+    categoryId: row.category_id,
     label: row.label,
     kind: row.kind,
     budget: toCents(row.budget),
@@ -160,7 +160,7 @@ export class Months {
     if (!month) {
       return null;
     }
-    const [summary, lines, payments, receipts, sections, unlocks] = await Promise.all([
+    const [summary, lines, payments, receipts, categories, unlocks] = await Promise.all([
       call(this.db.from('month_summaries').select('locked, closed').eq('id', month.id).single()),
       call(this.db.from('lines').select(lineColumns).eq('month_id', month.id)),
       call(
@@ -178,7 +178,7 @@ export class Months {
           .order('received_on')
           .order('created_at'),
       ),
-      call(this.db.from('sections').select('id, name, position').order('position')),
+      call(this.db.from('categories').select('id, name, position').order('position')),
       call(
         this.db
           .from('month_unlocks')
@@ -226,7 +226,7 @@ export class Months {
         amount: toCents(r.amount),
         receivedOn: r.received_on,
       })),
-      sections: sections as Section[],
+      categories: categories as Category[],
     };
   }
 
@@ -234,7 +234,7 @@ export class Months {
     await call(
       this.db.from('lines').insert({
         month_id: monthId,
-        section_id: draft.sectionId,
+        category_id: draft.categoryId,
         label: draft.label,
         kind: draft.kind,
         budget: toEuros(draft.budget),
@@ -249,7 +249,7 @@ export class Months {
     const patch: Record<string, unknown> = {};
     if (draft.label !== undefined) patch['label'] = draft.label;
     if (draft.kind !== undefined) patch['kind'] = draft.kind;
-    if (draft.sectionId !== undefined) patch['section_id'] = draft.sectionId;
+    if (draft.categoryId !== undefined) patch['category_id'] = draft.categoryId;
     if (draft.budget !== undefined) patch['budget'] = toEuros(draft.budget);
     if (draft.comment !== undefined) patch['comment'] = draft.comment;
     if (draft.recurring !== undefined) patch['recurring'] = draft.recurring;

@@ -2,7 +2,7 @@ import {
   Line,
   Payment,
   buildLines,
-  groupBySection,
+  groupByCategory,
   isSettled,
   matchesFilter,
   monthTotals,
@@ -15,7 +15,7 @@ function line(id: string, budget: number, extra: Partial<Line> = {}): Line {
   return {
     id,
     parentId: null,
-    sectionId: null,
+    categoryId: null,
     label: id,
     kind: 'charge',
     budget,
@@ -133,23 +133,23 @@ describe('buildLines', () => {
   });
 });
 
-describe('groupBySection', () => {
-  it('follows the sections order, skips empty ones and lists lines without section last', () => {
+describe('groupByCategory', () => {
+  it('follows the categories order, skips empty ones and lists lines without category last', () => {
     const views = buildLines(
       [
-        line('rent', 100000, { sectionId: 'home' }),
+        line('rent', 100000, { categoryId: 'home' }),
         line('loose', 500),
-        line('food', 40000, { sectionId: 'daily' }),
-        line('orphan', 100, { sectionId: 'deleted' }),
+        line('food', 40000, { categoryId: 'daily' }),
+        line('orphan', 100, { categoryId: 'deleted' }),
       ],
       [],
     );
-    const groups = groupBySection(views, [
+    const groups = groupByCategory(views, [
       { id: 'daily', name: 'Daily life', position: 1 },
       { id: 'home', name: 'Housing', position: 0 },
       { id: 'kids', name: 'Children', position: 2 },
     ]);
-    expect(groups.map((g) => [g.section?.name ?? null, g.budget])).toEqual([
+    expect(groups.map((g) => [g.category?.name ?? null, g.budget])).toEqual([
       ['Housing', 100000],
       ['Daily life', 40000],
       [null, 600],

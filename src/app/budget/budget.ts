@@ -8,7 +8,7 @@ export type Kind = 'charge' | 'envelope' | 'saving' | 'pot';
 export interface Line {
   id: string;
   parentId: string | null;
-  sectionId: string | null;
+  categoryId: string | null;
   label: string;
   kind: Kind;
   /** Cents. Ignored for a line with sub-lines. */
@@ -36,7 +36,7 @@ export interface Receipt {
   receivedOn: string;
 }
 
-export interface Section {
+export interface Category {
   id: string;
   name: string;
   position: number;
@@ -181,25 +181,25 @@ export function matchesFilter(view: LineView, filter: Filter): boolean {
   }
 }
 
-export interface SectionGroup {
-  /** null for the lines without a section, listed last. */
-  section: Section | null;
+export interface CategoryGroup {
+  /** null for the lines without a category, listed last. */
+  category: Category | null;
   lines: LineView[];
   budget: number;
 }
 
-/** Groups lines by section, in the sections' order; empty groups are left out. */
-export function groupBySection(views: LineView[], sections: Section[]): SectionGroup[] {
-  const known = new Set(sections.map((s) => s.id));
-  const groups: SectionGroup[] = [...sections]
+/** Groups lines by category, in the categories' order; empty groups are left out. */
+export function groupByCategory(views: LineView[], categories: Category[]): CategoryGroup[] {
+  const known = new Set(categories.map((s) => s.id));
+  const groups: CategoryGroup[] = [...categories]
     .sort((a, b) => a.position - b.position)
-    .map((section): { section: Section | null; lines: LineView[] } => ({
-      section,
-      lines: views.filter((v) => v.line.sectionId === section.id),
+    .map((category): { category: Category | null; lines: LineView[] } => ({
+      category,
+      lines: views.filter((v) => v.line.categoryId === category.id),
     }))
     .concat({
-      section: null,
-      lines: views.filter((v) => v.line.sectionId === null || !known.has(v.line.sectionId)),
+      category: null,
+      lines: views.filter((v) => v.line.categoryId === null || !known.has(v.line.categoryId)),
     })
     .filter((g) => g.lines.length > 0)
     .map((g) => ({ ...g, budget: g.lines.reduce((sum, v) => sum + v.budget, 0) }));

@@ -18,13 +18,13 @@ import { FieldError } from '../../ui/field-error';
       <input id="name" formControlName="name" />
       <sq-field-error [control]="form.controls.name" [submitted]="submitted()" />
 
-      <p class="label">{{ 'create.sectionsTitle' | t }}</p>
+      <p class="label">{{ 'create.categoriesTitle' | t }}</p>
       <ul class="chips">
-        @for (section of sections; track section) {
-          <li>{{ section }}</li>
+        @for (category of categories; track category) {
+          <li>{{ category }}</li>
         }
       </ul>
-      <p class="hint">{{ 'create.sectionsHint' | t }}</p>
+      <p class="hint">{{ 'create.categoriesHint' | t }}</p>
 
       @if (error(); as error) {
         <p class="form-error" role="alert">{{ error | t }}</p>
@@ -60,7 +60,7 @@ export class Create {
   private readonly router = inject(Router);
   private readonly i18n = inject(I18n);
 
-  protected readonly sections = this.i18n.t('create.sections').split('|');
+  protected readonly categories = this.i18n.t('create.categories').split('|');
   protected readonly form = inject(NonNullableFormBuilder).group({
     name: [
       this.i18n.t('create.defaultName', { name: this.onboarding.displayName() }),
@@ -82,7 +82,7 @@ export class Create {
       await this.households.create(
         this.form.getRawValue().name.trim(),
         this.onboarding.displayName(),
-        this.sections,
+        this.categories,
       );
       await this.router.navigateByUrl('/home');
     } catch (error) {
