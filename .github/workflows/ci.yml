@@ -39,6 +39,8 @@ jobs:
 
       - name: Build
         run: npm run build -- --base-href /squirl/
+      - name: The build has its service worker
+        run: test -f dist/squirl/browser/ngsw-worker.js && test -f dist/squirl/browser/ngsw.json
       - name: Unit tests
         run: npm test
       - name: Install the browser

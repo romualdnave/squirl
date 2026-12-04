@@ -5,10 +5,11 @@ import { Supabase } from './core/supabase';
 import { MissingConfig } from './features/setup/missing-config';
 import { LangSwitch } from './ui/lang-switch';
 import { Logo } from './ui/logo';
+import { UpdateBanner } from './ui/update-banner';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Logo, LangSwitch, MissingConfig, TranslatePipe],
+  imports: [RouterOutlet, Logo, LangSwitch, MissingConfig, UpdateBanner, TranslatePipe],
   template: `
     <header class="brand">
       <span class="wordmark"><sq-logo [size]="23" />Squirl</span>
@@ -24,6 +25,7 @@ import { Logo } from './ui/logo';
       <span>{{ 'app.tagline' | t }}</span>
       <sq-lang-switch />
     </footer>
+    <sq-update-banner />
   `,
   styleUrl: './app.css',
 })

@@ -6,6 +6,8 @@
 export const fr = {
   'app.tagline': 'Le budget mensuel du foyer, à deux.',
   'app.loading': 'Chargement…',
+  'app.updateReady': 'Une nouvelle version de Squirl est prête.',
+  'app.update': 'Mettre à jour',
   'config.title': 'Configuration manquante',
   'config.body':
     'Cette version de Squirl a été construite sans connexion à sa base de données. Renseignez les variables suivantes au moment de la compilation :',
@@ -282,6 +284,8 @@ export type Messages = Record<MessageKey, string>;
 export const en: Messages = {
   'app.tagline': 'The household monthly budget, for two.',
   'app.loading': 'Loading…',
+  'app.updateReady': 'A new version of Squirl is ready.',
+  'app.update': 'Update',
   'config.title': 'Missing configuration',
   'config.body':
     'This build of Squirl has no connection to its database. Set the following variables at build time:',

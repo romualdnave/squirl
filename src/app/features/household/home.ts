@@ -11,6 +11,7 @@ import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { reloadOnChange } from '../../core/live';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { MessageKey } from '../../core/i18n/messages';
 import { Onboarding } from '../../core/onboarding';
@@ -386,19 +387,36 @@ export class Home implements OnInit {
     return `${location.origin}${location.pathname}#/join/${this.code()}`;
   });
 
+  constructor() {
+    reloadOnChange(() => this.load());
+  }
+
   async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  /** Counts loads: only the latest one shows its result. */
+  private loads = 0;
+
+  private async load(): Promise<void> {
+    const load = ++this.loads;
     const [summaries, treasury] = await Promise.all([
       this.months.summaries(),
       this.treasuryStore.balance(),
     ]);
+    if (load !== this.loads) {
+      return;
+    }
     this.summaries.set(summaries);
     this.treasury.set(treasury);
     const featured = this.featured();
     if (featured) {
       const data = await this.months.load(featured.key);
-      if (data) {
+      if (data && load === this.loads) {
         this.featuredTotals.set(monthTotals(buildLines(data.lines, data.payments), data.receipts));
       }
+    } else {
+      this.featuredTotals.set(null);
     }
   }
 
