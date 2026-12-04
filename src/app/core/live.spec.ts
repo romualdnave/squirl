@@ -38,7 +38,7 @@ function fakeClient() {
 }
 
 function household(id: string): Household {
-  return { id, name: 'Foyer', createdBy: null, members: [] };
+  return { id, name: 'Foyer', createdBy: null, members: [], planned: null };
 }
 
 function setup() {
@@ -104,6 +104,12 @@ describe('Live', () => {
     await vi.advanceTimersByTimeAsync(settleDelay);
     expect(load).toHaveBeenCalledTimes(1);
     expect(live.version()).toBe(2);
+
+    // So does a planned member declared, renamed or removed.
+    handlers.get('planned_members')!();
+    await vi.advanceTimersByTimeAsync(settleDelay);
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(live.version()).toBe(3);
   });
 
   it('reads again after each (re)connection and on return to the foreground', async () => {

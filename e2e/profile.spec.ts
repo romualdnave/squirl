@@ -70,7 +70,7 @@ test('the profile changes the name, password and address, and leaves the househo
   await sheet.getByRole('button', { name: 'Quitter le foyer' }).click();
   await expect(sam.getByRole('heading', { name: 'Bienvenue, Sam' })).toBeVisible();
   await expect(page.getByTestId('members')).not.toContainText('Sam');
-  await expect(page.getByRole('button', { name: 'Créer une invitation' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'L’inviter maintenant' })).toBeVisible();
 
   // The last member deletes the household when leaving.
   await page.getByRole('link', { name: 'Profil' }).click();

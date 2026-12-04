@@ -129,6 +129,13 @@ export const fr = {
   'invite.invalid':
     "Cette invitation n'est plus valable. Demandez un nouveau code à la personne qui vous a invité.",
   'invite.checking': "Vérification de l'invitation…",
+  'invite.readyTitle': 'Votre place est prête',
+  'invite.readyMonths': '{count} mois de budget, de {from} à {to}.',
+  'invite.readyMonth': 'Un mois de budget : {month}.',
+  'invite.readyIncomes': 'Vos revenus de {from} à {to} sont déjà saisis.',
+  'invite.readyIncome': 'Vos revenus de {month} sont déjà saisis.',
+  'invite.name': 'Votre prénom',
+  'invite.namePrefilled': 'Prérempli avec le prénom choisi par {name}.',
 
   'start.title': 'Bienvenue, {name}',
   'start.body': 'Pour commencer, créez votre foyer ou rejoignez celui de votre conjoint.',
@@ -141,6 +148,10 @@ export const fr = {
   'create.defaultName': 'Foyer {name}',
   'create.categoriesTitle': 'Catégories proposées',
   'create.categoriesHint': 'Elles rangent les lignes du budget ; vous pourrez les renommer.',
+  'create.partnerTitle': 'Avec qui tenez-vous ce budget ?',
+  'create.partnerName': 'Son prénom (facultatif)',
+  'create.partnerHint':
+    'Vous pourrez saisir ses revenus et tout préparer avant de l’inviter. Laissez vide si personne ne partage ce budget avec vous.',
   'create.submit': 'Créer le foyer',
   'create.categories': 'Logement|Factures & banque|Épargne & cagnottes|Vie courante|Enfant',
 
@@ -153,6 +164,32 @@ export const fr = {
   'home.inviteCopy': 'Copier le lien',
   'home.inviteCopied': 'Lien copié',
   'home.inviteCode': 'Code : {code}',
+  'home.planned': 'Place prévue · pas encore de compte',
+  'home.plannedEdit': 'Modifier',
+  'home.plannedEditOf': 'Modifier la place de {name}',
+  'home.duoTitle': 'Vous tenez ce budget à deux ?',
+  'home.duoBody':
+    'Prévoyez la place de votre conjoint : vous saisirez ses revenus dès maintenant, et l’inviterez quand tout sera prêt.',
+  'home.planPlace': 'Prévoir sa place',
+  'home.inviteNow': 'L’inviter maintenant',
+  'home.inviteNamed': 'Inviter {name}',
+  'home.inviteIntro': "Envoyez-lui un lien. Il est valable 48 heures et ne sert qu'une fois.",
+  'home.plannedWaits': 'Tout ce que vous préparez pour {name} l’attendra.',
+  'home.inviteShare': 'Partager…',
+  'home.inviteShareText': 'Rejoignez le foyer {household} sur Squirl :',
+  'home.inviteExpires': 'Valable jusqu’au {date}.',
+  'home.inviteRenew': 'Annuler et créer un nouveau code',
+  'home.inviteCodeHint':
+    'Le code se lit et se dicte facilement : il peut aussi être saisi dans l’app au lieu d’ouvrir le lien.',
+  'plan.title': 'Prévoir le second membre',
+  'plan.editTitle': 'Place prévue pour {name}',
+  'plan.hint':
+    'Vous pourrez saisir ses revenus et préparer la répartition avant son inscription. Aucun e-mail n’est demandé ni envoyé.',
+  'plan.takeover':
+    'La personne qui rejoint le foyer avec votre invitation reprend cette place, ses revenus compris. Elle pourra changer son prénom dans son profil.',
+  'plan.submit': 'Enregistrer',
+  'plan.remove': 'Retirer cette place',
+  'plan.removeHint': 'Les revenus déjà saisis pour {name} ne seront plus comptés.',
   'home.signOut': 'Se déconnecter',
 
   'home.current': 'En cours',
@@ -282,6 +319,11 @@ export const fr = {
   'split.takePrevious': 'Reprendre le revenu de {month} : {amount}',
   'split.incomplete': 'Répartition incomplète : saisissez le revenu de chacun.',
   'split.manualIncomplete': 'Saisissez la part de l’un de vous.',
+  'split.planned': 'Place prévue · vous saisissez son revenu',
+  'split.aloneTitle': 'Seul membre du foyer',
+  'split.aloneBody':
+    'Vous apportez tout le budget. Pour répartir au prorata des revenus dès maintenant, prévoyez le second membre.',
+  'split.alonePlan': 'Prévoir le second membre',
   'split.note':
     'Revenus saisis chaque mois. Le montant du mois précédent est rappelé : un toucher le reprend.',
   'month.split': 'Répartition',
@@ -479,6 +521,13 @@ export const en: Messages = {
   'invite.invalid':
     'This invitation is no longer valid. Ask the person who invited you for a new code.',
   'invite.checking': 'Checking the invitation…',
+  'invite.readyTitle': 'Your place is ready',
+  'invite.readyMonths': '{count} months of budget, from {from} to {to}.',
+  'invite.readyMonth': 'One month of budget: {month}.',
+  'invite.readyIncomes': 'Your incomes from {from} to {to} are already entered.',
+  'invite.readyIncome': 'Your incomes for {month} are already entered.',
+  'invite.name': 'Your first name',
+  'invite.namePrefilled': 'Prefilled with the first name {name} chose.',
 
   'start.title': 'Welcome, {name}',
   'start.body': "To begin, create your household or join your partner's.",
@@ -491,6 +540,10 @@ export const en: Messages = {
   'create.defaultName': "{name}'s household",
   'create.categoriesTitle': 'Suggested categories',
   'create.categoriesHint': 'They group the budget lines; you can rename them later.',
+  'create.partnerTitle': 'Who do you keep this budget with?',
+  'create.partnerName': 'Their first name (optional)',
+  'create.partnerHint':
+    'You can enter their incomes and prepare everything before inviting them. Leave empty if nobody shares this budget with you.',
   'create.submit': 'Create the household',
   'create.categories': 'Housing|Bills & bank|Savings & pots|Daily life|Children',
 
@@ -503,6 +556,32 @@ export const en: Messages = {
   'home.inviteCopy': 'Copy the link',
   'home.inviteCopied': 'Link copied',
   'home.inviteCode': 'Code: {code}',
+  'home.planned': 'Planned · no account yet',
+  'home.plannedEdit': 'Edit',
+  'home.plannedEditOf': 'Edit {name}’s place',
+  'home.duoTitle': 'Keeping this budget with someone?',
+  'home.duoBody':
+    'Plan your partner’s place: enter their incomes now, and invite them once everything is ready.',
+  'home.planPlace': 'Plan their place',
+  'home.inviteNow': 'Invite them now',
+  'home.inviteNamed': 'Invite {name}',
+  'home.inviteIntro': 'Send them a link. It is valid for 48 hours and works once.',
+  'home.plannedWaits': 'Everything you prepare for {name} will be waiting for them.',
+  'home.inviteShare': 'Share…',
+  'home.inviteShareText': 'Join the household {household} on Squirl:',
+  'home.inviteExpires': 'Valid until {date}.',
+  'home.inviteRenew': 'Cancel and create a new code',
+  'home.inviteCodeHint':
+    'The code is easy to read out: it can also be typed in the app instead of opening the link.',
+  'plan.title': 'Plan the second member',
+  'plan.editTitle': '{name}’s planned place',
+  'plan.hint':
+    'You can enter their incomes and prepare the split before they sign up. No email is asked for or sent.',
+  'plan.takeover':
+    'Whoever joins the household with your invitation takes this place, incomes included. They can change their first name in their profile.',
+  'plan.submit': 'Save',
+  'plan.remove': 'Remove this place',
+  'plan.removeHint': 'The incomes already entered for {name} will no longer count.',
   'home.signOut': 'Sign out',
 
   'home.current': 'Current',
@@ -632,6 +711,11 @@ export const en: Messages = {
   'split.takePrevious': 'Take the {month} income again: {amount}',
   'split.incomplete': 'Incomplete split: enter everyone’s income.',
   'split.manualIncomplete': 'Enter the share of one of you.',
+  'split.planned': 'Planned · you enter their income',
+  'split.aloneTitle': 'Only member of the household',
+  'split.aloneBody':
+    'You bring the whole budget. To split by income right now, plan the second member.',
+  'split.alonePlan': 'Plan the second member',
   'split.note':
     'Incomes are entered every month. The previous month’s amount is shown: one touch takes it.',
   'month.split': 'Split',

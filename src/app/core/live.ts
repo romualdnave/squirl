@@ -6,6 +6,7 @@ import { Supabase } from './supabase';
 /** The tables of a household's data, in the realtime publication (see the schema). */
 export const liveTables = [
   'household_members',
+  'planned_members',
   'categories',
   'months',
   'month_members',
@@ -64,7 +65,7 @@ export class Live {
     let channel = this.supabase.client.channel(`household:${householdId}`);
     for (const table of liveTables) {
       channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () =>
-        this.changed(table === 'household_members'),
+        this.changed(table === 'household_members' || table === 'planned_members'),
       );
     }
     // Changes are streamed only once the database side is ready: read again

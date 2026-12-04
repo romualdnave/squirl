@@ -19,8 +19,11 @@ test('a couple sets up their household through an invitation', async ({ page, br
   await expect(page.getByTestId('household-name')).toHaveText('Alex & Sam');
   await expect(page.getByTestId('members')).toContainText('Alex');
 
-  // Alex invites Sam.
-  await page.getByRole('button', { name: 'Créer une invitation' }).click();
+  // Alex invites Sam right away, without planning their place.
+  await expect(page.getByTestId('duo-card')).toContainText('Vous tenez ce budget à deux ?');
+  await page.getByRole('button', { name: 'L’inviter maintenant' }).click();
+  await expect(page.getByTestId('invite-card')).toContainText('Inviter votre conjoint');
+  await expect(page.getByTestId('invite-expiry')).toContainText('Valable jusqu’au');
   const link = (await page.getByTestId('invite-link').textContent())!.trim();
   expect(link).toMatch(/#\/join\/[a-z]+-[a-z]+-\d{3}$/);
 
@@ -48,7 +51,8 @@ test('a couple sets up their household through an invitation', async ({ page, br
   // Alex sees Sam, and no longer needs to invite anyone.
   await page.reload();
   await expect(page.getByTestId('members')).toContainText('Sam');
-  await expect(page.getByRole('button', { name: 'Créer une invitation' })).toHaveCount(0);
+  await expect(page.getByTestId('invite-card')).toHaveCount(0);
+  await expect(page.getByTestId('duo-card')).toHaveCount(0);
 
   // Signing out (from the profile) and in again leads back home.
   await page.getByRole('link', { name: 'Profil' }).click();
@@ -71,7 +75,7 @@ test('an existing account joins by typing the code', async ({ page, browser }) =
   await signUp(page, 'Alex', alexEmail);
   await page.getByRole('link', { name: 'Créer un foyer' }).click();
   await page.getByRole('button', { name: 'Créer le foyer' }).click();
-  await page.getByRole('button', { name: 'Créer une invitation' }).click();
+  await page.getByRole('button', { name: 'L’inviter maintenant' }).click();
   const code = (await page.getByTestId('invite-code').textContent())!.replace('Code :', '').trim();
 
   const samContext = await browser.newContext({ locale: 'fr-FR' });
