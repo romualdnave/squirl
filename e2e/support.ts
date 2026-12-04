@@ -103,25 +103,43 @@ export function monthKeyFromNow(offset = 0): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 }
 
-/** Calls the database API as the user signed in on `page`. */
+/** A month that is always closed: two months ago (a month closes on the 5th of the next one). */
+export const closedMonth = () => monthKeyFromNow(-2);
+
+/**
+ * Calls the database API as the user signed in on `page`, or, with `admin`,
+ * with the local stack's service role: it bypasses row level security, to set
+ * up a month that is already closed.
+ */
 export async function api<T>(
   page: Page,
   path: string,
-  options: { method?: string; body?: unknown; headers?: Record<string, string> } = {},
+  options: {
+    method?: string;
+    body?: unknown;
+    headers?: Record<string, string>;
+    admin?: boolean;
+  } = {},
 ): Promise<T> {
-  const token = await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k));
-    return key
-      ? (JSON.parse(localStorage.getItem(key)!) as { access_token: string }).access_token
-      : null;
-  });
+  const serviceKey = process.env['SUPABASE_SERVICE_ROLE_KEY'];
+  if (options.admin) {
+    expect(serviceKey, 'SUPABASE_SERVICE_ROLE_KEY is set').toBeTruthy();
+  }
+  const token = options.admin
+    ? serviceKey
+    : await page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k));
+        return key
+          ? (JSON.parse(localStorage.getItem(key)!) as { access_token: string }).access_token
+          : null;
+      });
   expect(token, 'signed in').toBeTruthy();
   const url = process.env['SUPABASE_URL'] ?? 'http://127.0.0.1:54321';
   const response = await page.request.fetch(`${url}/rest/v1/${path}`, {
     method: options.method ?? 'GET',
     data: options.body,
     headers: {
-      apikey: process.env['SUPABASE_ANON_KEY'] ?? '',
+      apikey: (options.admin ? serviceKey : process.env['SUPABASE_ANON_KEY']) ?? '',
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
       Prefer: 'return=representation',

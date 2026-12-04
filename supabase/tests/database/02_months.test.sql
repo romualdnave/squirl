@@ -1,6 +1,6 @@
 -- Months: preparation, lock, unlock, totals and treasury.
 begin;
-select plan(38);
+select plan(43);
 
 -- Deferred integrity checks fire at the end of each statement in this test.
 set constraints all immediate;
@@ -15,6 +15,10 @@ select
   date_trunc('month', private.today())::date as cur,
   (date_trunc('month', private.today()) + interval '1 month')::date as next
 \gset
+
+-- The household's clock is pinned on the 5th of this month: last month is
+-- still open until midnight.
+select set_config('squirl.today', (:'cur'::date + 4)::text, true) is not null as pinned \gset
 
 insert into auth.users (id, email) values
   (:alex, 'alex@example.test'), (:sam, 'sam@example.test'), (:eve, 'eve@example.test');
@@ -123,10 +127,21 @@ select results_eq(
   'manual shares are copied, incomes are not'
 );
 
--- Last month is now over and followed by this one: it is locked.
+-- Up to the 5th at midnight, last month stays open next to this one.
 select results_eq(
   format('select closed, locked from public.month_summaries where id = %L', :'prev_id'),
-  $$ values (true, true) $$, 'a finished month followed by a prepared one is locked'
+  $$ values (false, false) $$, 'preparing a month does not close the previous one'
+);
+select lives_ok(
+  format($$ update public.months set comment = 'Late debit' where id = %L $$, :'prev_id'),
+  'a late debit still goes into last month until the 5th'
+);
+
+-- From the 6th, last month is closed and locked.
+select set_config('squirl.today', (:'cur'::date + 5)::text, true) is not null as pinned \gset
+select results_eq(
+  format('select closed, locked from public.month_summaries where id = %L', :'prev_id'),
+  $$ values (true, true) $$, 'a month is locked from the 6th of the next month'
 );
 select results_eq(
   format('select closed, locked from public.month_summaries where id = %L', :'cur_id'),
@@ -208,6 +223,14 @@ select throws_ok(
 select is(
   (select count(*) from public.month_unlocks where relocked_at is not null)::int, 1, 'the relock is recorded'
 );
+
+-- A month closes on its own date, whether or not a later month exists.
+select ok(not private.month_closed(:'household'::uuid, :'next'), 'next month is not closed');
+select set_config('squirl.today', (:'next'::date + interval '1 month 5 days')::date::text, true) is not null as pinned \gset
+select ok(private.month_closed(:'household'::uuid, :'next'), 'a month closes without a month after it');
+select set_config('squirl.today', (:'next'::date + interval '1 month 4 days')::date::text, true) is not null as pinned \gset
+select ok(not private.month_closed(:'household'::uuid, :'next'), 'a month is still open on the 5th of the next month');
+select set_config('squirl.today', (:'cur'::date + 5)::text, true) is not null as pinned \gset
 
 -- Outsiders see nothing.
 select set_config('request.jwt.claims', json_build_object('sub', :eve)::text, true);

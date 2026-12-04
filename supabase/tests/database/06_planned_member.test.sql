@@ -13,6 +13,9 @@ select
   date_trunc('month', private.today())::date as cur
 \gset
 
+-- The household's clock is pinned on the 5th: last month is still open.
+select set_config('squirl.today', (:'cur'::date + 4)::text, true) is not null as pinned \gset
+
 insert into auth.users (id, email) values
   (:alex, 'alex@example.test'), (:sam, 'sam@example.test'), (:eve, 'eve@example.test');
 
@@ -54,13 +57,15 @@ select throws_ok(
   '42501', null, 'the table is written only through the functions'
 );
 
--- Last month (locked once this month exists) and this month, with the
+-- Last month (locked from the 6th) and this month, with the
 -- planned member's income and manual share entered by Alex.
 select public.prepare_month(:'prev') as prev_id \gset
 insert into public.month_members (month_id, user_id, income, manual_share) values
   (:'prev_id', :alex, 2750, null),
   (:'prev_id', :'planned', 2250, 45);
 select public.prepare_month(:'cur') as cur_id \gset
+-- From the 6th, last month is closed.
+select set_config('squirl.today', (:'cur'::date + 5)::text, true) is not null as pinned \gset
 select ok(private.month_locked((select household_id from public.months where id = :'prev_id'), :'prev'),
   'last month is locked');
 select results_eq(

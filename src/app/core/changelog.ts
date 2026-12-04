@@ -28,7 +28,7 @@ export const releases: readonly Release[] = [
       items: [
         'Le budget du mois, partagé à deux : lignes, postes, paiements, remboursements et rentrées.',
         'La répartition du budget au prorata des revenus, à 50/50 ou à la main.',
-        'La préparation du mois suivant à partir des commentaires, et les mois clos verrouillés.',
+        'La préparation du mois suivant à partir des commentaires ; un mois se clôt le 5 du mois suivant à minuit, ce qui laisse le temps de saisir les débits de fin de mois.',
         'La trésorerie commune : reports des mois clos, retraits et apports.',
         'Des catégories à votre main : ajouter, renommer, réordonner, supprimer.',
         'Un foyer prêt avant l’arrivée de votre conjoint : prévoyez sa place, saisissez ses revenus, puis envoyez l’invitation.',
@@ -40,7 +40,7 @@ export const releases: readonly Release[] = [
       items: [
         'The month’s budget, shared by two: lines, items, payments, refunds and income.',
         'The budget split by income, in halves or by hand.',
-        'The next month prepared from the comments, and closed months locked.',
+        'The next month prepared from the comments; a month closes on the 5th of the next one at midnight, leaving time for end-of-month debits.',
         'The shared treasury: carry-overs from closed months, withdrawals and deposits.',
         'Categories your way: add, rename, reorder, delete.',
         'A household ready before your partner arrives: plan their place, enter their incomes, then invite them.',
