@@ -10,6 +10,7 @@ import { Join } from './features/household/join';
 import { Start } from './features/household/start';
 import { Month } from './features/month/month';
 import { Profile } from './features/profile/profile';
+import { WhatsNew } from './features/profile/whats-new';
 import { Split } from './features/split/split';
 import { Treasury } from './features/treasury/treasury';
 
@@ -27,5 +28,6 @@ export const routes: Routes = [
   { path: 'month/:key/split', component: Split, canActivate: [withHousehold] },
   { path: 'treasury', component: Treasury, canActivate: [withHousehold] },
   { path: 'profile', component: Profile, canActivate: [withHousehold] },
+  { path: 'whats-new', component: WhatsNew, canActivate: [withHousehold] },
   { path: '**', redirectTo: 'home' },
 ];

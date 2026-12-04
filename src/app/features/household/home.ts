@@ -12,6 +12,7 @@ import { errorMessage } from '../../core/errors';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
+import { WhatsNew } from '../../core/whats-new';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { MessageKey } from '../../core/i18n/messages';
 import { Sheet } from '../../ui/sheet';
@@ -30,8 +31,11 @@ import { Prepare } from './prepare';
           routerLink="/profile"
           [attr.aria-label]="'profile.open' | t"
           data-testid="profile-link"
-          >{{ (me()?.displayName ?? '').charAt(0).toUpperCase() }}</a
-        >
+          >{{ (me()?.displayName ?? '').charAt(0).toUpperCase() }}
+          @if (notes.unread()) {
+            <span class="dot" [attr.aria-label]="'notes.unread' | t"></span>
+          }
+        </a>
       </div>
       <p class="muted">{{ 'home.hello' | t: { name: me()?.displayName ?? '' } }}</p>
 
@@ -211,6 +215,7 @@ import { Prepare } from './prepare';
       gap: 12px;
     }
     .me {
+      position: relative;
       flex: none;
       display: grid;
       place-items: center;
@@ -221,6 +226,16 @@ import { Prepare } from './prepare';
       color: var(--paper);
       font-weight: 700;
       text-decoration: none;
+    }
+    .me .dot {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid var(--paper);
+      background: var(--danger);
     }
     .block {
       padding: 16px;
@@ -362,6 +377,7 @@ export class Home implements OnInit {
   private readonly households = inject(Households);
   private readonly document = inject(DOCUMENT);
 
+  protected readonly notes = inject(WhatsNew);
   protected readonly household = this.households.current;
   protected readonly me = computed(() =>
     this.household()?.members.find((m) => m.userId === this.auth.user()?.id),

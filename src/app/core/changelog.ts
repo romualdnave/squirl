@@ -1,0 +1,70 @@
+/** What a release changed, in one language. */
+export interface ReleaseNotes {
+  title: string;
+  items: string[];
+}
+
+export interface Release {
+  version: string;
+  /** "2026-12-04". */
+  date: string;
+  fr: ReleaseNotes;
+  en: ReleaseNotes;
+}
+
+/**
+ * The patch notes shown under "What's new", newest first. Each release adds an
+ * entry here and sets `version` in package.json to the same number.
+ *
+ * Unlike the rest of the interface, the notes carry both languages in one
+ * place: they are written once per release and read as a whole.
+ */
+export const releases: readonly Release[] = [
+  {
+    version: '1.0.0',
+    date: '2026-12-04',
+    fr: {
+      title: 'Première version',
+      items: [
+        'Le budget du mois, partagé à deux : lignes, postes, paiements, remboursements et rentrées.',
+        'La répartition du budget au prorata des revenus, à 50/50 ou à la main.',
+        'La préparation du mois suivant à partir des commentaires, et les mois clos verrouillés.',
+        'La trésorerie commune : reports des mois clos, retraits et apports.',
+        'Les deux appareils restent synchronisés ; Squirl s’installe sur l’écran d’accueil, en français ou en anglais.',
+      ],
+    },
+    en: {
+      title: 'First release',
+      items: [
+        'The month’s budget, shared by two: lines, items, payments, refunds and income.',
+        'The budget split by income, in halves or by hand.',
+        'The next month prepared from the comments, and closed months locked.',
+        'The shared treasury: carry-overs from closed months, withdrawals and deposits.',
+        'Both devices stay in step; Squirl installs on the home screen, in French or English.',
+      ],
+    },
+  },
+];
+
+export const latestRelease = releases[0].version;
+
+/** Compares "1.2.10" and "1.10.0" number by number. */
+export function compareVersions(a: string, b: string): number {
+  const left = a.split('.').map(Number);
+  const right = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const diff = (left[i] ?? 0) - (right[i] ?? 0);
+    if (diff !== 0) {
+      return diff;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Whether a release is newer than the last one read. An account that has
+ * never read any (created before the notes existed) has everything to read.
+ */
+export function isUnread(version: string, lastSeen: string | null): boolean {
+  return lastSeen === null || compareVersions(version, lastSeen) > 0;
+}

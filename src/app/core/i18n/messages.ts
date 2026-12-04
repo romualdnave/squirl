@@ -50,6 +50,10 @@ export const fr = {
   'profile.leaveConfirm': 'Quitter le foyer',
   'profile.deleteConfirm': 'Supprimer le foyer',
   'profile.cancel': 'Annuler',
+  'notes.title': 'Nouveautés',
+  'notes.blurb': 'Ce qui a changé dans Squirl, version par version.',
+  'notes.new': 'Nouveau',
+  'notes.unread': 'non lu',
   'error.wrongCurrent': 'Mot de passe actuel incorrect.',
   'error.samePassword': 'Le nouveau mot de passe doit être différent de l’actuel.',
 
@@ -357,6 +361,10 @@ export const en: Messages = {
   'profile.leaveConfirm': 'Leave the household',
   'profile.deleteConfirm': 'Delete the household',
   'profile.cancel': 'Cancel',
+  'notes.title': 'What’s new',
+  'notes.blurb': 'What changed in Squirl, release by release.',
+  'notes.new': 'New',
+  'notes.unread': 'unread',
   'error.wrongCurrent': 'Wrong current password.',
   'error.samePassword': 'The new password must differ from the current one.',
 
