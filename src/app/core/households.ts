@@ -93,6 +93,23 @@ export class Households {
     await this.load();
   }
 
+  /** Changes the signed-in member's first name in the household. */
+  async rename(userId: string, displayName: string): Promise<void> {
+    await call(
+      this.supabase.client
+        .from('household_members')
+        .update({ display_name: displayName })
+        .eq('user_id', userId),
+    );
+    await this.load();
+  }
+
+  /** Leaves the household; the last member to leave deletes it with its data. */
+  async leave(): Promise<void> {
+    await call(this.supabase.client.rpc('leave_household'));
+    this.current.set(null);
+  }
+
   /** Forgets the cached household, e.g. on sign-out. */
   reset(): void {
     this.current.set(undefined);

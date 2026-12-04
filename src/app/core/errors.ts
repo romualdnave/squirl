@@ -31,6 +31,12 @@ export function errorMessage(error: unknown): MessageKey {
       return 'error.badCode';
     case 'weak_password':
       return 'error.weakPassword';
+    case 'wrong_current':
+      return 'error.wrongCurrent';
+    case 'same_password':
+      return 'error.samePassword';
+    case 'email_address_invalid':
+      return 'error.email';
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
       return 'error.rateLimit';
