@@ -155,6 +155,10 @@
     </section>
   }
 
+  <a class="btn link" routerLink="/categories" [queryParams]="{ from: key() }">{{
+    'categories.organize' | t
+  }}</a>
+
   @if (moves().length) {
     <section class="treasury-block" data-testid="month-treasury">
       <h3>

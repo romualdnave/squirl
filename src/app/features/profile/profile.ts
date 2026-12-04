@@ -102,6 +102,11 @@ type Panel = 'name' | 'email' | 'password' | 'leave';
 
     <ul class="card rows actions">
       <li>
+        <a routerLink="/categories" class="row-link" data-testid="categories-link">
+          {{ 'categories.open' | t }}
+        </a>
+      </li>
+      <li>
         <a routerLink="/whats-new" class="row-link">
           {{ 'notes.title' | t }}
           @if (notes.unread()) {

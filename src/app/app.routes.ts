@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { signedOut, withHousehold, withoutHousehold } from './core/guards';
 import { Forgot } from './features/account/forgot';
+import { CategoriesPage } from './features/categories/categories';
 import { SignIn } from './features/account/signin';
 import { SignUp } from './features/account/signup';
 import { Verify } from './features/account/verify';
@@ -28,6 +29,7 @@ export const routes: Routes = [
   { path: 'month/:key/split', component: Split, canActivate: [withHousehold] },
   { path: 'treasury', component: Treasury, canActivate: [withHousehold] },
   { path: 'profile', component: Profile, canActivate: [withHousehold] },
+  { path: 'categories', component: CategoriesPage, canActivate: [withHousehold] },
   { path: 'whats-new', component: WhatsNew, canActivate: [withHousehold] },
   { path: '**', redirectTo: 'home' },
 ];
