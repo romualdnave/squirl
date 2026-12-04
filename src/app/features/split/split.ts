@@ -7,6 +7,7 @@ import { SplitMember, SplitMode, split, splitModes } from '../../budget/split';
 import { errorMessage } from '../../core/errors';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { reloadOnChange } from '../../core/live';
 import { MessageKey } from '../../core/i18n/messages';
 import { formatCents, parseAmount } from '../../core/money';
 import { amountText } from '../../ui/amount';
@@ -352,17 +353,27 @@ export class Split {
       this.key();
       untracked(() => void this.load());
     });
+    reloadOnChange(() => this.load());
   }
 
+  /** Counts loads: only the latest one shows its result. */
+  private loads = 0;
+
   private async load(): Promise<void> {
+    const load = ++this.loads;
     const data = await this.months.load(this.key());
     if (data) {
       const [incomes, previous] = await Promise.all([
         this.months.incomes(data.id),
         this.months.previousIncomes(this.key()),
       ]);
+      if (load !== this.loads) {
+        return;
+      }
       this.incomes.set(incomes);
       this.previous.set(previous);
+    } else if (load !== this.loads) {
+      return;
     }
     this.data.set(data);
   }
