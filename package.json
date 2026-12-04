@@ -10,9 +10,10 @@
     "build": "ng build",
     "pretest": "npm run config",
     "test": "ng test --watch=false",
+    "test:functions": "node --test \"supabase/functions/**/*.test.ts\"",
     "e2e": "playwright test",
     "format": "prettier --write \"src/**/*.{ts,css,html}\" e2e scripts supabase playwright.config.ts",
-    "format:check": "prettier --check \"src/**/*.{ts,css,html}\" e2e scripts playwright.config.ts"
+    "format:check": "prettier --check \"src/**/*.{ts,css,html}\" e2e scripts supabase/functions playwright.config.ts"
   },
   "private": true,
   "packageManager": "npm@10.9.9",
