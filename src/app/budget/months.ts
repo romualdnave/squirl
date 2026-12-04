@@ -4,6 +4,7 @@ import { toCents, toEuros } from '../core/money';
 import { Supabase } from '../core/supabase';
 import { Kind, Line, Payment, PaymentDraft, Receipt, Category } from './budget';
 import { dateToKey, keyToDate } from './month-key';
+import { SharePayment } from './shares';
 import { SplitMode } from './split';
 
 export type { SplitMode } from './split';
@@ -40,7 +41,7 @@ export interface MonthData {
   key: string;
   splitMode: SplitMode;
   comment: string | null;
-  /** Ended, and a later month exists. */
+  /** Closed: from the 6th of the next month. */
   closed: boolean;
   /** Closed and not unlocked: read-only. */
   locked: boolean;
@@ -350,6 +351,72 @@ export class Months {
       income: r.income === null ? null : toCents(r.income),
       manualShare: r.manual_share === null ? null : Number(r.manual_share),
     }));
+  }
+
+  /** The month's share payments ("Part versée"). */
+  async sharePayments(monthId: string): Promise<SharePayment[]> {
+    const rows: {
+      id: string;
+      user_id: string;
+      amount: number;
+      paid_on: string;
+      created_by: string | null;
+      move_id: string | null;
+    }[] = await call(
+      this.db
+        .from('share_payments')
+        .select('id, user_id, amount, paid_on, created_by, move_id')
+        .eq('month_id', monthId)
+        .order('created_at'),
+    );
+    return rows.map((r) => ({
+      id: r.id,
+      userId: r.user_id,
+      amount: toCents(r.amount),
+      paidOn: r.paid_on,
+      createdBy: r.created_by,
+      moveId: r.move_id,
+    }));
+  }
+
+  /** Declares a payment of a member's share. Amount in cents. */
+  async addSharePayment(
+    monthId: string,
+    userId: string,
+    amount: number,
+    paidOn: string,
+  ): Promise<void> {
+    await call(
+      this.db
+        .from('share_payments')
+        .insert({ month_id: monthId, user_id: userId, amount: toEuros(amount), paid_on: paidOn }),
+    );
+  }
+
+  /** Cancels a share payment; one left in the treasury goes with its deposit. */
+  async removeSharePayment(payment: SharePayment): Promise<void> {
+    await call(
+      payment.moveId
+        ? this.db.from('treasury_moves').delete().eq('id', payment.moveId)
+        : this.db.from('share_payments').delete().eq('id', payment.id),
+    );
+  }
+
+  /** Leaves an overpaid amount (cents) in the treasury: a deposit that settles the share. */
+  async keepOverpayment(
+    monthId: string,
+    userId: string,
+    amount: number,
+    label: string,
+  ): Promise<void> {
+    await call(
+      this.db.rpc('keep_overpayment', {
+        p_month_id: monthId,
+        p_user_id: userId,
+        p_amount: toEuros(amount),
+        p_label: label,
+      }),
+    );
   }
 
   /** The incomes of the latest month before this one, to offer them again. */
