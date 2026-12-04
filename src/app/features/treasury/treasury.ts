@@ -13,6 +13,7 @@ import {
 import { TreasuryStore } from '../../budget/treasury-store';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { reloadOnChange } from '../../core/live';
 import { dayMonth } from '../../ui/dates';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { Sheet } from '../../ui/sheet';
@@ -294,17 +295,28 @@ export class Treasury implements OnInit {
     });
   });
 
+  constructor() {
+    reloadOnChange(() => this.load());
+  }
+
   async ngOnInit(): Promise<void> {
     await this.load();
   }
 
+  /** Counts loads: only the latest one shows its result. */
+  private loads = 0;
+
   private async load(): Promise<void> {
+    const load = ++this.loads;
     const [balance, opening, summaries, moves] = await Promise.all([
       this.store.balance(),
       this.store.opening(),
       this.months.summaries(),
       this.store.moves(),
     ]);
+    if (load !== this.loads) {
+      return;
+    }
     this.balance.set(balance);
     this.opening.set(opening);
     this.summaries.set(summaries);

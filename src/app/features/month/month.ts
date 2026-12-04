@@ -15,6 +15,7 @@ import { TreasuryStore } from '../../budget/treasury-store';
 import { dayMonth } from '../../ui/dates';
 import { MonthData, Months } from '../../budget/months';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { reloadOnChange } from '../../core/live';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { Sheet } from '../../ui/sheet';
 import { LineDetail } from './line-detail';
@@ -151,14 +152,22 @@ export class Month {
       this.key();
       untracked(() => void this.load());
     });
+    reloadOnChange(() => this.load());
   }
+
+  /** Counts loads: only the latest one shows its result. */
+  private loads = 0;
 
   protected async load(): Promise<void> {
     const key = this.key();
+    const load = ++this.loads;
     const [data, moves] = await Promise.all([
       this.months.load(key),
       this.treasury.moves(`${key}-01`, lastDay(key)),
     ]);
+    if (load !== this.loads) {
+      return;
+    }
     this.moves.set(moves);
     this.data.set(data);
   }
