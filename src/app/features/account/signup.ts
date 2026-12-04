@@ -8,6 +8,7 @@ import { MessageKey } from '../../core/i18n/messages';
 import { pendingInvite } from '../../core/invite-code';
 import { FieldError } from '../../ui/field-error';
 import { InviteBanner } from '../household/invite-banner';
+import { InvitePreview } from '../../core/households';
 
 @Component({
   selector: 'sq-signup',
@@ -15,12 +16,15 @@ import { InviteBanner } from '../household/invite-banner';
   template: `
     <h1>{{ 'signup.title' | t }}</h1>
     @if (invite()) {
-      <sq-invite-banner [code]="invite()!" />
+      <sq-invite-banner [code]="invite()!" (loaded)="prefill($event)" />
     }
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <label for="name">{{ 'field.name' | t }}</label>
       <input id="name" formControlName="name" autocomplete="given-name" />
       <sq-field-error [control]="form.controls.name" [submitted]="submitted()" />
+      @if (prefilledBy(); as inviter) {
+        <p class="hint">{{ 'invite.namePrefilled' | t: { name: inviter } }}</p>
+      }
 
       <label for="email">{{ 'field.email' | t }}</label>
       <input id="email" type="email" formControlName="email" autocomplete="email" />
@@ -58,9 +62,19 @@ export class SignUp {
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]],
   });
+  /** Who chose the prefilled first name, if it was prefilled. */
+  protected readonly prefilledBy = signal<string | null>(null);
   protected readonly submitted = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
+
+  /** The planned member's first name, unless one is typed already. */
+  protected prefill(preview: InvitePreview | null): void {
+    if (preview?.plannedName && !this.form.controls.name.value.trim()) {
+      this.form.controls.name.setValue(preview.plannedName);
+      this.prefilledBy.set(preview.inviterName || null);
+    }
+  }
 
   async submit(): Promise<void> {
     this.submitted.set(true);

@@ -57,8 +57,8 @@ reset role;
 -- Anyone holding the code sees who invites them, and nothing else.
 set local role anon;
 select results_eq(
-  format('select * from public.invite_preview(%L)', upper(:'code')),
-  $$ values ('Alex & Sam'::text, 'Alex'::text) $$,
+  format('select household_name, inviter_name, planned_name, months from public.invite_preview(%L)', upper(:'code')),
+  $$ values ('Alex & Sam'::text, 'Alex'::text, null::text, 0) $$,
   'invite_preview shows the household and the inviter'
 );
 select is_empty($$ select * from public.invite_preview('acorn-oak-000') $$, 'unknown codes show nothing');

@@ -5,7 +5,9 @@ import { monthName, monthOnly } from '../../budget/month-key';
 import { MonthData, MonthIncome, Months } from '../../budget/months';
 import { SplitMember, SplitMode, split, splitModes } from '../../budget/split';
 import { errorMessage } from '../../core/errors';
-import { Households } from '../../core/households';
+import { Households, splitMembers } from '../../core/households';
+import { Sheet } from '../../ui/sheet';
+import { PlanMember } from '../household/plan-member';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
 import { MessageKey } from '../../core/i18n/messages';
@@ -22,7 +24,7 @@ const modeKeys: Record<SplitMode, MessageKey> = {
 /** How the month's budget is split between the members. */
 @Component({
   selector: 'sq-split',
-  imports: [RouterLink, TranslatePipe, MoneyPipe],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, PlanMember],
   template: `
     <nav class="topbar">
       <a [routerLink]="['/month', key()]" class="back">
@@ -83,11 +85,18 @@ const modeKeys: Record<SplitMode, MessageKey> = {
       @for (member of members(); track member.userId; let i = $index) {
         <section class="card member" [attr.data-member]="member.displayName">
           <div class="who">
-            <span class="avatar" [class.second]="i > 0" aria-hidden="true">{{
-              member.displayName.charAt(0)
-            }}</span>
+            <span
+              class="avatar"
+              [class.second]="i > 0"
+              [class.planned]="member.planned"
+              aria-hidden="true"
+              >{{ member.displayName.charAt(0) }}</span
+            >
             <div class="name">
               <b>{{ member.displayName }}</b>
+              @if (member.planned) {
+                <small class="muted" data-testid="planned-note">{{ 'split.planned' | t }}</small>
+              }
               @if (data.splitMode === 'prorata') {
                 <span class="income">
                   <label [for]="'income-' + i">{{ 'split.income' | t }}</label>
@@ -149,10 +158,26 @@ const modeKeys: Record<SplitMode, MessageKey> = {
         </section>
       }
 
+      @if (alone()) {
+        <section class="card alone" data-testid="alone-card">
+          <h2>{{ 'split.aloneTitle' | t }}</h2>
+          <p class="muted">{{ 'split.aloneBody' | t }}</p>
+          <button class="btn secondary" type="button" (click)="planning.set(true)">
+            {{ 'split.alonePlan' | t }}
+          </button>
+        </section>
+      }
+
       @if (error(); as error) {
         <p class="form-error" role="alert">{{ error | t }}</p>
       }
       <p class="hint">{{ 'split.note' | t }}</p>
+
+      @if (planning()) {
+        <sq-sheet [heading]="'plan.title' | t" (closed)="planning.set(false)">
+          <sq-plan-member (done)="planning.set(false)" />
+        </sq-sheet>
+      }
     } @else if (data() === null) {
       <p class="muted">{{ 'month.notFound' | t }}</p>
     }
@@ -226,6 +251,18 @@ const modeKeys: Record<SplitMode, MessageKey> = {
     .avatar.second {
       background: #c8b27a;
       color: var(--ink);
+    }
+    .avatar.planned {
+      background: none;
+      border: 2px dashed #c8b27a;
+    }
+    .alone {
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .alone h2 {
+      font-size: 17px;
+      margin: 0 0 6px;
     }
     .name {
       display: flex;
@@ -307,11 +344,14 @@ export class Split {
     );
     return text.charAt(0).toUpperCase() + text.slice(1);
   });
-  protected readonly members = computed(() =>
-    [...(this.households.current()?.members ?? [])].sort((a, b) =>
-      a.joinedAt.localeCompare(b.joinedAt),
-    ),
-  );
+  /** The members, then the planned member whose incomes are entered for them. */
+  protected readonly members = computed(() => splitMembers(this.households.current()));
+  /** A household of one with nobody planned: it may plan the second member here. */
+  protected readonly alone = computed(() => {
+    const household = this.households.current();
+    return !!household && household.members.length === 1 && !household.planned;
+  });
+  protected readonly planning = signal(false);
   protected readonly budget = computed(() => {
     const data = this.data();
     return data ? monthTotals(buildLines(data.lines, data.payments), []).budget : 0;

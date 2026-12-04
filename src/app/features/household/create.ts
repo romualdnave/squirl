@@ -26,6 +26,11 @@ import { FieldError } from '../../ui/field-error';
       </ul>
       <p class="hint">{{ 'create.categoriesHint' | t }}</p>
 
+      <p class="label">{{ 'create.partnerTitle' | t }}</p>
+      <label for="partner">{{ 'create.partnerName' | t }}</label>
+      <input id="partner" formControlName="partner" maxlength="40" autocomplete="off" />
+      <p class="hint">{{ 'create.partnerHint' | t }}</p>
+
       @if (error(); as error) {
         <p class="form-error" role="alert">{{ error | t }}</p>
       }
@@ -66,6 +71,7 @@ export class Create {
       this.i18n.t('create.defaultName', { name: this.onboarding.displayName() }),
       [Validators.required],
     ],
+    partner: [''],
   });
   protected readonly submitted = signal(false);
   protected readonly busy = signal(false);
@@ -83,6 +89,7 @@ export class Create {
         this.form.getRawValue().name.trim(),
         this.onboarding.displayName(),
         this.categories,
+        this.form.getRawValue().partner,
       );
       await this.router.navigateByUrl('/home');
     } catch (error) {

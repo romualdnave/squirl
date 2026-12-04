@@ -84,7 +84,7 @@ export function currentMonthFr(capitalized = false): string {
  * from the link on another device. Returns their page, on the household home.
  */
 export async function joinAs(page: Page, browser: Browser, name: string): Promise<Page> {
-  await page.getByRole('button', { name: 'Créer une invitation' }).click();
+  await page.getByRole('button', { name: 'L’inviter maintenant' }).click();
   const link = (await page.getByTestId('invite-link').textContent())!.trim();
   const context = await browser.newContext({ locale: 'fr-FR' });
   const other = await context.newPage();

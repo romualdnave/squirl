@@ -1,27 +1,28 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MonthTotals, buildLines, monthTotals } from '../../budget/budget';
 import { monthKey, monthName, monthOnly, monthToPrepare } from '../../budget/month-key';
 import { carryDate } from '../../budget/treasury';
 import { TreasuryStore } from '../../budget/treasury-store';
-import { dayMonth } from '../../ui/dates';
+import { dayMonth, dayTime } from '../../ui/dates';
 import { MonthSummary, Months } from '../../budget/months';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
-import { Households } from '../../core/households';
+import { Households, Invite } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
 import { WhatsNew } from '../../core/whats-new';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { MessageKey } from '../../core/i18n/messages';
 import { Sheet } from '../../ui/sheet';
+import { PlanMember } from './plan-member';
 import { Prepare } from './prepare';
 
 /** The household home: the current month, the other months, the invitation. */
 @Component({
   selector: 'sq-home',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, Prepare],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, Prepare, PlanMember],
   template: `
     @if (household(); as household) {
       <div class="title-row">
@@ -51,28 +52,105 @@ import { Prepare } from './prepare';
               }
             </li>
           }
+          @if (planned(); as planned) {
+            <li data-testid="planned-member">
+              <span class="avatar planned">{{ planned.displayName.charAt(0) }}</span>
+              <span class="who">
+                {{ planned.displayName }}
+                <small class="muted">{{ 'home.planned' | t }}</small>
+              </span>
+              <button
+                class="btn link edit"
+                type="button"
+                (click)="planning.set(true)"
+                [attr.aria-label]="'home.plannedEditOf' | t: { name: planned.displayName }"
+              >
+                {{ 'home.plannedEdit' | t }}
+              </button>
+            </li>
+          }
         </ul>
       </section>
 
       @if (household.members.length < 2) {
-        <section class="card block">
-          <h2>{{ 'home.inviteTitle' | t }}</h2>
-          @if (code(); as code) {
-            <p class="muted">{{ 'home.inviteBody' | t }}</p>
-            <p class="invite-link" data-testid="invite-link">{{ link() }}</p>
-            <p class="muted" data-testid="invite-code">{{ 'home.inviteCode' | t: { code } }}</p>
-            <button class="btn secondary" type="button" (click)="copy()">
-              {{ (copied() ? 'home.inviteCopied' : 'home.inviteCopy') | t }}
+        @if (!planned() && !invitation()) {
+          <section class="card block" data-testid="duo-card">
+            <h2>{{ 'home.duoTitle' | t }}</h2>
+            <p class="muted">{{ 'home.duoBody' | t }}</p>
+            <button class="btn primary" type="button" (click)="planning.set(true)">
+              {{ 'home.planPlace' | t }}
             </button>
-          } @else {
-            <button class="btn primary" type="button" (click)="invite()" [disabled]="busy()">
-              {{ 'home.inviteCreate' | t }}
+            <button class="btn secondary" type="button" (click)="invite()" [disabled]="busy()">
+              {{ 'home.inviteNow' | t }}
             </button>
-          }
-          @if (error(); as error) {
-            <p class="form-error" role="alert">{{ error | t }}</p>
-          }
-        </section>
+            @if (error(); as error) {
+              <p class="form-error" role="alert">{{ error | t }}</p>
+            }
+          </section>
+        } @else {
+          <section class="card block" data-testid="invite-card">
+            <h2>
+              @if (planned(); as planned) {
+                {{ 'home.inviteNamed' | t: { name: planned.displayName } }}
+              } @else {
+                {{ 'home.inviteTitle' | t }}
+              }
+            </h2>
+            @if (invitation(); as invitation) {
+              <p class="muted">{{ 'home.inviteBody' | t }}</p>
+              <p class="invite-link" data-testid="invite-link">{{ link() }}</p>
+              <p class="muted" data-testid="invite-code">
+                {{ 'home.inviteCode' | t: { code: invitation.code } }}
+              </p>
+              <div class="actions">
+                <button class="btn secondary" type="button" (click)="copy()">
+                  {{ (copied() ? 'home.inviteCopied' : 'home.inviteCopy') | t }}
+                </button>
+                @if (canShare) {
+                  <button class="btn secondary" type="button" (click)="share()">
+                    {{ 'home.inviteShare' | t }}
+                  </button>
+                }
+              </div>
+              <p class="hint" data-testid="invite-expiry">
+                {{ 'home.inviteExpires' | t: { date: expiry() } }}
+              </p>
+              <p class="hint">{{ 'home.inviteCodeHint' | t }}</p>
+              <button class="btn link" type="button" (click)="invite()" [disabled]="busy()">
+                {{ 'home.inviteRenew' | t }}
+              </button>
+            } @else {
+              <p class="muted">{{ 'home.inviteIntro' | t }}</p>
+              @if (planned(); as planned) {
+                <p class="muted">{{ 'home.plannedWaits' | t: { name: planned.displayName } }}</p>
+              }
+              <button class="btn primary" type="button" (click)="invite()" [disabled]="busy()">
+                {{ 'home.inviteCreate' | t }}
+              </button>
+            }
+            @if (!planned()) {
+              <button class="btn link" type="button" (click)="planning.set(true)">
+                {{ 'home.planPlace' | t }}
+              </button>
+            }
+            @if (error(); as error) {
+              <p class="form-error" role="alert">{{ error | t }}</p>
+            }
+          </section>
+        }
+      }
+
+      @if (planning()) {
+        <sq-sheet
+          [heading]="
+            planned()
+              ? ('plan.editTitle' | t: { name: planned()!.displayName })
+              : ('plan.title' | t)
+          "
+          (closed)="planning.set(false)"
+        >
+          <sq-plan-member (done)="planning.set(false)" />
+        </sq-sheet>
       }
 
       @if (featured(); as month) {
@@ -367,6 +445,27 @@ import { Prepare } from './prepare';
       overflow-wrap: anywhere;
       font-weight: 600;
     }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .actions .btn {
+      flex: 1;
+    }
+    .avatar.planned {
+      background: none;
+      border: 2px dashed var(--pen);
+    }
+    .members .who {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .members .edit {
+      width: auto;
+      margin: 0;
+    }
   `,
 })
 export class Home implements OnInit {
@@ -413,7 +512,17 @@ export class Home implements OnInit {
   protected readonly nextCarry = computed(
     () => (this.summaries() ?? []).filter((m) => !m.closed).at(-1)?.key ?? null,
   );
-  protected readonly code = signal<string | null>(null);
+  protected readonly planned = computed(() => this.household()?.planned ?? null);
+  /** The sheet to declare or edit the planned member. */
+  protected readonly planning = signal(false);
+  /** The valid invitation; it goes away by itself when it expires. */
+  protected readonly invitation = signal<Invite | null>(null);
+  protected readonly expiry = computed(() => {
+    const invitation = this.invitation();
+    return invitation ? dayTime(new Date(invitation.expiresAt), this.i18n.locale()) : '';
+  });
+  protected readonly canShare = typeof this.document.defaultView?.navigator.share === 'function';
+  private expiryTimer: ReturnType<typeof setTimeout> | null = null;
   protected readonly copied = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
@@ -421,11 +530,26 @@ export class Home implements OnInit {
 
   protected readonly link = computed(() => {
     const location = this.document.location;
-    return `${location.origin}${location.pathname}#/join/${this.code()}`;
+    return `${location.origin}${location.pathname}#/join/${this.invitation()?.code}`;
   });
 
   constructor() {
     reloadOnChange(() => this.load());
+    inject(DestroyRef).onDestroy(() => this.showInvitation(null));
+  }
+
+  /** Shows the invitation until it expires. */
+  private showInvitation(invitation: Invite | null): void {
+    if (this.expiryTimer) {
+      clearTimeout(this.expiryTimer);
+      this.expiryTimer = null;
+    }
+    this.invitation.set(invitation);
+    this.copied.set(false);
+    if (invitation) {
+      const left = new Date(invitation.expiresAt).getTime() - Date.now();
+      this.expiryTimer = setTimeout(() => this.showInvitation(null), Math.max(0, left));
+    }
   }
 
   async ngOnInit(): Promise<void> {
@@ -437,12 +561,18 @@ export class Home implements OnInit {
 
   private async load(): Promise<void> {
     const load = ++this.loads;
-    const [summaries, treasury] = await Promise.all([
+    const [summaries, treasury, invitation] = await Promise.all([
       this.months.summaries(),
       this.treasuryStore.balance(),
+      (this.household()?.members.length ?? 0) < 2
+        ? this.households.invite().catch(() => null)
+        : Promise.resolve(null),
     ]);
     if (load !== this.loads) {
       return;
+    }
+    if (invitation?.code !== this.invitation()?.code) {
+      this.showInvitation(invitation);
     }
     this.summaries.set(summaries);
     this.treasury.set(treasury);
@@ -507,7 +637,7 @@ export class Home implements OnInit {
     this.busy.set(true);
     this.error.set(null);
     try {
-      this.code.set(await this.households.createInvite());
+      this.showInvitation(await this.households.createInvite());
     } catch (error) {
       this.error.set(errorMessage(error));
     } finally {
@@ -518,5 +648,12 @@ export class Home implements OnInit {
   async copy(): Promise<void> {
     await this.document.defaultView?.navigator.clipboard?.writeText(this.link()).catch(() => {});
     this.copied.set(true);
+  }
+
+  async share(): Promise<void> {
+    const text = this.i18n.t('home.inviteShareText', { household: this.household()?.name ?? '' });
+    await this.document.defaultView?.navigator
+      .share({ title: 'Squirl', text, url: this.link() })
+      .catch(() => {});
   }
 }
