@@ -1,35 +1,79 @@
 import { Routes } from '@angular/router';
 import { signedOut, withHousehold, withoutHousehold } from './core/guards';
-import { Forgot } from './features/account/forgot';
-import { CategoriesPage } from './features/categories/categories';
-import { SignIn } from './features/account/signin';
-import { SignUp } from './features/account/signup';
-import { Verify } from './features/account/verify';
-import { Create } from './features/household/create';
-import { Home } from './features/household/home';
-import { Join } from './features/household/join';
-import { Start } from './features/household/start';
-import { Month } from './features/month/month';
-import { Profile } from './features/profile/profile';
-import { WhatsNew } from './features/profile/whats-new';
-import { Split } from './features/split/split';
-import { Treasury } from './features/treasury/treasury';
 
+// Each screen is loaded when its route is first opened, and the others are
+// preloaded once the app has started (see app.config.ts): the first load only
+// carries the shell and the screen it opens on.
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'home' },
-  { path: 'signin', component: SignIn, canActivate: [signedOut] },
-  { path: 'signup', component: SignUp, canActivate: [signedOut] },
-  { path: 'verify', component: Verify, canActivate: [signedOut] },
-  { path: 'forgot', component: Forgot, canActivate: [signedOut] },
-  { path: 'join/:code', component: Join },
-  { path: 'start', component: Start, canActivate: [withoutHousehold] },
-  { path: 'create', component: Create, canActivate: [withoutHousehold] },
-  { path: 'home', component: Home, canActivate: [withHousehold] },
-  { path: 'month/:key', component: Month, canActivate: [withHousehold] },
-  { path: 'month/:key/split', component: Split, canActivate: [withHousehold] },
-  { path: 'treasury', component: Treasury, canActivate: [withHousehold] },
-  { path: 'profile', component: Profile, canActivate: [withHousehold] },
-  { path: 'categories', component: CategoriesPage, canActivate: [withHousehold] },
-  { path: 'whats-new', component: WhatsNew, canActivate: [withHousehold] },
+  {
+    path: 'signin',
+    loadComponent: () => import('./features/account/signin').then((m) => m.SignIn),
+    canActivate: [signedOut],
+  },
+  {
+    path: 'signup',
+    loadComponent: () => import('./features/account/signup').then((m) => m.SignUp),
+    canActivate: [signedOut],
+  },
+  {
+    path: 'verify',
+    loadComponent: () => import('./features/account/verify').then((m) => m.Verify),
+    canActivate: [signedOut],
+  },
+  {
+    path: 'forgot',
+    loadComponent: () => import('./features/account/forgot').then((m) => m.Forgot),
+    canActivate: [signedOut],
+  },
+  {
+    path: 'join/:code',
+    loadComponent: () => import('./features/household/join').then((m) => m.Join),
+  },
+  {
+    path: 'start',
+    loadComponent: () => import('./features/household/start').then((m) => m.Start),
+    canActivate: [withoutHousehold],
+  },
+  {
+    path: 'create',
+    loadComponent: () => import('./features/household/create').then((m) => m.Create),
+    canActivate: [withoutHousehold],
+  },
+  {
+    path: 'home',
+    loadComponent: () => import('./features/household/home').then((m) => m.Home),
+    canActivate: [withHousehold],
+  },
+  {
+    path: 'month/:key',
+    loadComponent: () => import('./features/month/month').then((m) => m.Month),
+    canActivate: [withHousehold],
+  },
+  {
+    path: 'month/:key/split',
+    loadComponent: () => import('./features/split/split').then((m) => m.Split),
+    canActivate: [withHousehold],
+  },
+  {
+    path: 'treasury',
+    loadComponent: () => import('./features/treasury/treasury').then((m) => m.Treasury),
+    canActivate: [withHousehold],
+  },
+  {
+    path: 'profile',
+    loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+    canActivate: [withHousehold],
+  },
+  {
+    path: 'categories',
+    loadComponent: () => import('./features/categories/categories').then((m) => m.CategoriesPage),
+    canActivate: [withHousehold],
+  },
+  {
+    path: 'whats-new',
+    loadComponent: () => import('./features/profile/whats-new').then((m) => m.WhatsNew),
+    canActivate: [withHousehold],
+  },
   { path: '**', redirectTo: 'home' },
 ];

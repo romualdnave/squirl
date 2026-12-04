@@ -4,7 +4,13 @@ import {
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router';
+import {
+  PreloadAllModules,
+  provideRouter,
+  withComponentInputBinding,
+  withHashLocation,
+  withPreloading,
+} from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 
@@ -13,7 +19,13 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZonelessChangeDetection(),
     // GitHub Pages serves a single index.html: hash URLs avoid 404s on reload.
-    provideRouter(routes, withHashLocation(), withComponentInputBinding()),
+    // Screens load on demand; the others are fetched once the app has started.
+    provideRouter(
+      routes,
+      withHashLocation(),
+      withComponentInputBinding(),
+      withPreloading(PreloadAllModules),
+    ),
     // Installable app: caches the app shell, never the household's data.
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
