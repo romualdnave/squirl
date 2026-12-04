@@ -14,6 +14,7 @@ export const liveTables = [
   'payments',
   'receipts',
   'treasury_moves',
+  'share_payments',
 ] as const;
 
 /** Changes that arrive within this delay (ms) lead to a single reload. */

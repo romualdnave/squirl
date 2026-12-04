@@ -3,9 +3,12 @@ import { RouterLink } from '@angular/router';
 import { buildLines, monthTotals } from '../../budget/budget';
 import { monthName, monthOnly } from '../../budget/month-key';
 import { MonthData, MonthIncome, Months } from '../../budget/months';
+import { SharePayment, ShareState, ShareStatus, shareStatus } from '../../budget/shares';
 import { SplitMember, SplitMode, split, splitModes } from '../../budget/split';
+import { today } from '../../budget/budget';
+import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
-import { Households, splitMembers } from '../../core/households';
+import { Households, Member, splitMembers } from '../../core/households';
 import { Sheet } from '../../ui/sheet';
 import { PlanMember } from '../household/plan-member';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
@@ -14,6 +17,15 @@ import { MessageKey } from '../../core/i18n/messages';
 import { formatCents, parseAmount } from '../../core/money';
 import { amountText } from '../../ui/amount';
 import { MoneyPipe } from '../../ui/money.pipe';
+import { dayMonth } from '../../ui/dates';
+import { ShareConfirm, ShareToMark } from './share-confirm';
+
+const stateKeys: Record<ShareState, MessageKey> = {
+  due: 'share.due',
+  partial: 'share.partial',
+  paid: 'share.paid',
+  over: 'share.over',
+};
 
 const modeKeys: Record<SplitMode, MessageKey> = {
   prorata: 'split.prorata',
@@ -24,7 +36,7 @@ const modeKeys: Record<SplitMode, MessageKey> = {
 /** How the month's budget is split between the members. */
 @Component({
   selector: 'sq-split',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, PlanMember],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, PlanMember, ShareConfirm],
   template: `
     <nav class="topbar">
       <a [routerLink]="['/month', key()]" class="back">
@@ -155,6 +167,84 @@ const modeKeys: Record<SplitMode, MessageKey> = {
               partOf(member.userId) ? (partOf(member.userId)!.share | money: 'eur') : '—'
             }}</b>
           </div>
+          @if (statusOf(member.userId); as status) {
+            <div class="paid" data-testid="share-status" [attr.data-state]="status.state">
+              <span class="pill" [class]="status.state">{{ stateKey(status.state) | t }}</span>
+              @switch (status.state) {
+                @case ('due') {
+                  <button class="btn primary" type="button" (click)="mark(member, status)">
+                    {{ (isMe(member) ? 'share.markMine' : 'share.markOther') | t }}
+                  </button>
+                }
+                @case ('paid') {
+                  <p class="when" data-testid="paid-on">{{ paidLine(member, status) }}</p>
+                  <button
+                    class="btn link"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="cancel(status)"
+                  >
+                    {{ 'share.cancel' | t }}
+                  </button>
+                }
+                @default {
+                  @for (payment of status.payments; track payment.id) {
+                    <div class="row">
+                      <span>{{ paymentLabel(member, payment) }}</span>
+                      <b>{{ payment.amount | money: 'eur' }}</b>
+                    </div>
+                  }
+                  @if (status.state === 'partial') {
+                    <div class="row total" data-testid="share-rest">
+                      <span>{{ 'share.partial' | t }}</span>
+                      <b>{{ status.rest | money: 'eur' }}</b>
+                    </div>
+                    <button class="btn primary" type="button" (click)="mark(member, status)">
+                      {{ (isMe(member) ? 'share.markMineRest' : 'share.markOtherRest') | t }}
+                    </button>
+                  } @else {
+                    <div class="row total bad" data-testid="share-over">
+                      <span>{{ 'share.over' | t }}</span>
+                      <b>{{ status.over | money: 'eur' }}</b>
+                    </div>
+                    <p class="when">
+                      {{ 'share.overBody' | t: { amount: (status.over | money: 'eur') } }}
+                    </p>
+                    <div class="actions">
+                      <button
+                        class="btn secondary"
+                        type="button"
+                        [disabled]="busy()"
+                        (click)="recovered(member, status)"
+                      >
+                        {{
+                          isMe(member)
+                            ? ('share.recoveredMine' | t)
+                            : ('share.recoveredOther' | t: { name: member.displayName })
+                        }}
+                      </button>
+                      <button
+                        class="btn secondary"
+                        type="button"
+                        [disabled]="busy()"
+                        (click)="keep(member, status)"
+                      >
+                        {{ 'share.keep' | t }}
+                      </button>
+                    </div>
+                  }
+                  <button
+                    class="btn link"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="cancel(status)"
+                  >
+                    {{ 'share.cancelLast' | t }}
+                  </button>
+                }
+              }
+            </div>
+          }
         </section>
       }
 
@@ -172,6 +262,12 @@ const modeKeys: Record<SplitMode, MessageKey> = {
         <p class="form-error" role="alert">{{ error | t }}</p>
       }
       <p class="hint">{{ 'split.note' | t }}</p>
+
+      @if (marking(); as share) {
+        <sq-sheet [heading]="'share.confirmTitle' | t" (closed)="marking.set(null)">
+          <sq-share-confirm [share]="share" [monthLabel]="monthLabel()" (done)="marked()" />
+        </sq-sheet>
+      }
 
       @if (planning()) {
         <sq-sheet [heading]="'plan.title' | t" (closed)="planning.set(false)">
@@ -315,12 +411,70 @@ const modeKeys: Record<SplitMode, MessageKey> = {
       color: var(--pen-dark);
       font-variant-numeric: tabular-nums;
     }
+    .paid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .paid .btn {
+      margin: 0;
+    }
+    .pill {
+      align-self: flex-start;
+      border-radius: 99px;
+      padding: 2px 9px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .pill.due,
+    .pill.partial {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+    .pill.paid {
+      background: var(--pen-soft);
+      color: var(--pen-dark);
+    }
+    .pill.over {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .when {
+      margin: 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .row b {
+      font-variant-numeric: tabular-nums;
+    }
+    .row.total {
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .row.bad {
+      color: var(--danger);
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+    .actions .btn {
+      flex: 1;
+    }
   `,
 })
 export class Split {
   private readonly months = inject(Months);
   private readonly households = inject(Households);
   private readonly i18n = inject(I18n);
+  private readonly auth = inject(Auth);
 
   /** Route parameter: "2026-12". */
   readonly key = input.required<string>();
@@ -332,6 +486,11 @@ export class Split {
   protected readonly previous = signal<{ key: string; incomes: MonthIncome[] } | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
+  /** The month's share payments ("Part versée"). */
+  protected readonly sharePayments = signal<SharePayment[]>([]);
+  /** The share being marked paid, in its confirmation sheet. */
+  protected readonly marking = signal<ShareToMark | null>(null);
+  protected readonly stateKey = (state: ShareState) => stateKeys[state];
 
   protected readonly monthTitle = computed(() => monthName(this.key(), this.i18n.locale()));
   protected readonly monthLabel = computed(() => monthOnly(this.key(), this.i18n.locale()));
@@ -403,14 +562,16 @@ export class Split {
     const load = ++this.loads;
     const data = await this.months.load(this.key());
     if (data) {
-      const [incomes, previous] = await Promise.all([
+      const [incomes, previous, sharePayments] = await Promise.all([
         this.months.incomes(data.id),
         this.months.previousIncomes(this.key()),
+        this.months.sharePayments(data.id),
       ]);
       if (load !== this.loads) {
         return;
       }
       this.incomes.set(incomes);
+      this.sharePayments.set(sharePayments);
       this.previous.set(previous);
     } else if (load !== this.loads) {
       return;
@@ -424,6 +585,92 @@ export class Split {
 
   protected partOf(userId: string) {
     return this.parts()?.find((p) => p.userId === userId) ?? null;
+  }
+
+  /** Where a member's share stands, once the split is complete. */
+  protected statusOf(userId: string): ShareStatus | null {
+    const part = this.partOf(userId);
+    return part ? shareStatus(part.share, userId, this.sharePayments()) : null;
+  }
+
+  protected isMe(member: Member): boolean {
+    return member.userId === this.auth.user()?.id;
+  }
+
+  private date(date: string): string {
+    return dayMonth(date, this.i18n.locale());
+  }
+
+  /** "Versée le 2 janv. · marquée par Romuald". */
+  protected paidLine(member: Member, status: ShareStatus): string {
+    const last = status.payments.filter((p) => p.amount > 0).at(-1) ?? status.payments.at(-1);
+    if (!last) {
+      return '';
+    }
+    const line = this.i18n.t('share.paidOn', { date: this.date(last.paidOn) });
+    return this.markedBy(member, last) ? `${line} · ${this.markedBy(member, last)}` : line;
+  }
+
+  /** "marquée par Romuald", when the other member marked it. */
+  private markedBy(member: Member, payment: SharePayment): string {
+    if (member.planned || !payment.createdBy || payment.createdBy === member.userId) {
+      return '';
+    }
+    return this.i18n.t('share.markedBy', { name: this.nameOf(payment.createdBy) });
+  }
+
+  protected paymentLabel(member: Member, payment: SharePayment): string {
+    const date = this.date(payment.paidOn);
+    const line =
+      payment.amount > 0
+        ? this.i18n.t('share.paymentOn', { date })
+        : payment.moveId
+          ? this.i18n.t('share.keptOn', { date })
+          : this.i18n.t('share.recoveredOn', { date });
+    const by = this.markedBy(member, payment);
+    return by ? `${line} · ${by}` : line;
+  }
+
+  protected mark(member: Member, status: ShareStatus): void {
+    this.marking.set({
+      monthId: this.data()!.id,
+      userId: member.userId,
+      name: member.displayName,
+      mine: this.isMe(member),
+      amount: status.rest,
+      rest: status.state === 'partial',
+    });
+  }
+
+  protected async marked(): Promise<void> {
+    this.marking.set(null);
+    await this.load();
+  }
+
+  /** Cancels the latest payment: the share goes back to what it was before. */
+  protected async cancel(status: ShareStatus): Promise<void> {
+    const last = status.payments.at(-1);
+    if (last) {
+      await this.run(() => this.months.removeSharePayment(last));
+    }
+  }
+
+  /** The overpaid amount came back: a negative payment settles the share. */
+  protected async recovered(member: Member, status: ShareStatus): Promise<void> {
+    await this.run(() =>
+      this.months.addSharePayment(this.data()!.id, member.userId, -status.over, today()),
+    );
+  }
+
+  /** The overpaid amount stays in the shared account: a deposit settles the share. */
+  protected async keep(member: Member, status: ShareStatus): Promise<void> {
+    const label = this.i18n.t('share.keepLabel', {
+      name: member.displayName,
+      month: this.monthLabel(),
+    });
+    await this.run(() =>
+      this.months.keepOverpayment(this.data()!.id, member.userId, status.over, label),
+    );
   }
 
   protected percent(coefficient: number): string {
