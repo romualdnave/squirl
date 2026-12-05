@@ -1,12 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { monthName } from '../../budget/month-key';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
 import { latestRelease } from '../../core/changelog';
 import { Households } from '../../core/households';
-import { TranslatePipe } from '../../core/i18n/i18n';
+import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { Onboarding } from '../../core/onboarding';
+import { ProfileReturn } from '../../core/profile-return';
 import { Push, PushState } from '../../core/push';
 import { WhatsNew } from '../../core/whats-new';
 import { LangSwitch } from '../../ui/lang-switch';
@@ -34,7 +36,7 @@ const pushStateKeys: Record<PushState, MessageKey> = {
   imports: [RouterLink, TranslatePipe, Sheet, LangSwitch, NameForm, EmailForm, PasswordForm],
   template: `
     <nav class="topbar">
-      <a [routerLink]="household() ? '/home' : '/start'" class="back">
+      <a [routerLink]="back().link" class="back" data-testid="profile-back">
         <svg
           width="20"
           height="20"
@@ -48,7 +50,7 @@ const pushStateKeys: Record<PushState, MessageKey> = {
         >
           <path d="M15 6l-6 6 6 6" />
         </svg>
-        {{ (household() ? 'month.back' : 'profile.backHome') | t }}
+        {{ back().label }}
       </a>
     </nav>
 
@@ -306,6 +308,8 @@ export class Profile {
   protected readonly pushStateKey = computed(() => pushStateKeys[this.push.state()]);
   private readonly households = inject(Households);
   private readonly router = inject(Router);
+  private readonly i18n = inject(I18n);
+  private readonly returnTo = inject(ProfileReturn);
   protected readonly onboarding = inject(Onboarding);
   protected readonly notes = inject(WhatsNew);
   protected readonly version = latestRelease;
@@ -320,6 +324,18 @@ export class Profile {
   protected readonly name = computed(() => this.me()?.displayName ?? this.auth.name());
   protected readonly initial = computed(() => this.name().charAt(0).toUpperCase());
   protected readonly email = computed(() => this.auth.user()?.email ?? '');
+
+  /** Back to the screen the profile was opened from, named after it; else home. */
+  protected readonly back = computed(() => {
+    const url = this.returnTo.url();
+    const label = url ? this.screenName(url.split(/[?#]/)[0]) : null;
+    if (url && label) {
+      return { link: this.router.parseUrl(url), label };
+    }
+    return this.household()
+      ? { link: this.router.parseUrl('/home'), label: this.i18n.t('month.back') }
+      : { link: this.router.parseUrl('/start'), label: this.i18n.t('profile.backHome') };
+  });
 
   protected readonly panel = signal<Panel | null>(null);
   protected readonly done = signal<MessageKey | null>(null);
@@ -338,6 +354,27 @@ export class Profile {
 
   constructor() {
     void this.push.refresh();
+  }
+
+  /** The name a back link gives a screen, as its own back links and titles do. */
+  private screenName(path: string): string | null {
+    const names: Record<string, MessageKey> = {
+      '/start': 'profile.backHome',
+      '/home': 'month.back',
+      '/create': 'create.title',
+      '/treasury': 'treasury.title',
+    };
+    if (names[path]) {
+      return this.i18n.t(names[path]);
+    }
+    if (path.startsWith('/join/')) {
+      return this.i18n.t('start.join');
+    }
+    const month = /^\/month\/([^/]+)(\/split)?$/.exec(path);
+    if (month) {
+      return month[2] ? this.i18n.t('split.title') : monthName(month[1], this.i18n.locale());
+    }
+    return null;
   }
 
   protected open(panel: Panel): void {

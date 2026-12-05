@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { inbox, password, signUp, uniqueEmail } from './support';
+import { currentMonthFr, inbox, monthKeyFromNow, password, signUp, uniqueEmail } from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -184,4 +184,36 @@ test('an account without a household reaches its profile from the header', async
   await page.getByRole('button', { name: 'Français' }).click();
   await page.getByRole('link', { name: 'Accueil' }).click();
   await expect(page.getByRole('heading', { name: 'Bienvenue, Kimberley' })).toBeVisible();
+});
+
+test('the profile leads back to the screen it was opened from', async ({ page }) => {
+  await page.goto('/#/signup');
+  await signUp(page, 'Kim', uniqueEmail('kim'));
+  const avatar = page.getByTestId('profile-link');
+  const back = page.getByTestId('profile-back');
+
+  // From "Créer un foyer", even after a detour through a screen the profile opens.
+  await page.getByRole('link', { name: 'Créer un foyer' }).click();
+  await avatar.click();
+  await page.getByRole('link', { name: /Nouveautés/ }).click();
+  await page.getByRole('link', { name: 'Profil' }).click();
+  await expect(back).toHaveText('Créer un foyer');
+  await back.click();
+  await expect(page.getByRole('heading', { name: 'Créer un foyer' })).toBeVisible();
+
+  // From a month, named after it.
+  await page.getByRole('button', { name: 'Créer le foyer' }).click();
+  await expect(page.getByTestId('household-name')).toHaveText('Foyer Kim');
+  await page.goto(page.url().replace(/#.*$/, `#/month/${monthKeyFromNow()}`));
+  await avatar.click();
+  await expect(back).toHaveText(currentMonthFr(true));
+  await back.click();
+  await expect(page).toHaveURL(new RegExp(`#/month/${monthKeyFromNow()}$`));
+
+  // Opened first, it leads to the household.
+  await avatar.click();
+  await page.reload();
+  await expect(back).toHaveText('Foyer');
+  await back.click();
+  await expect(page.getByTestId('household-name')).toHaveText('Foyer Kim');
 });
