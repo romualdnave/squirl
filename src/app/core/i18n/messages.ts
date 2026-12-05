@@ -29,6 +29,7 @@ export const fr = {
 
   'profile.title': 'Profil',
   'profile.open': 'Profil',
+  'profile.backHome': 'Accueil',
   'profile.edit': 'Modifier',
   'profile.nameTitle': 'Changer de prénom',
   'profile.nameHint': 'Il s’affiche pour l’autre membre du foyer.',
@@ -210,6 +211,7 @@ export const fr = {
   'create.partnerHint':
     'Vous pourrez saisir ses revenus et tout préparer avant de l’inviter. Laissez vide si personne ne partage ce budget avec vous.',
   'create.submit': 'Créer le foyer',
+  'create.cancel': 'Annuler',
   'create.categories': 'Logement|Factures & banque|Épargne & cagnottes|Vie courante|Enfant',
 
   'home.hello': 'Bonjour {name}',
@@ -532,6 +534,7 @@ export const en: Messages = {
 
   'profile.title': 'Profile',
   'profile.open': 'Profile',
+  'profile.backHome': 'Home',
   'profile.edit': 'Change',
   'profile.nameTitle': 'Change your first name',
   'profile.nameHint': 'It shows to the other member of the household.',
@@ -710,6 +713,7 @@ export const en: Messages = {
   'create.partnerHint':
     'You can enter their incomes and prepare everything before inviting them. Leave empty if nobody shares this budget with you.',
   'create.submit': 'Create the household',
+  'create.cancel': 'Cancel',
   'create.categories': 'Housing|Bills & bank|Savings & pots|Daily life|Children',
 
   'home.hello': 'Hello {name}',

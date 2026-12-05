@@ -3,12 +3,17 @@ import { CanActivateFn, Router } from '@angular/router';
 import { Auth } from './auth';
 import { Households } from './households';
 
-/** Pages for signed-in accounts only. */
+/** Pages for any signed-in account: its household, if any, is loaded first. */
 export const signedIn: CanActivateFn = async () => {
   const auth = inject(Auth);
+  const households = inject(Households);
   const router = inject(Router);
   await auth.whenReady();
-  return auth.session() ? true : router.createUrlTree(['/signin']);
+  if (!auth.session()) {
+    return router.createUrlTree(['/signin']);
+  }
+  await households.get();
+  return true;
 };
 
 /** Sign-in and sign-up pages: a signed-in account goes home. */

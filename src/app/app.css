@@ -19,6 +19,12 @@
 :host(.signed-out) .brand {
   padding-bottom: 20px;
 }
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
 /* At 30.5px, "Squirl" measures 22px from the top of the "l" to the foot of
    the "S": the height of the acorn's ink. With line-height 1 the text's ink
    sits 1px above the acorn's, hence the nudge. */

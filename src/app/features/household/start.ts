@@ -27,10 +27,6 @@ import { Onboarding } from '../../core/onboarding';
       }
       <button class="btn secondary" type="submit">{{ 'start.continue' | t }}</button>
     </form>
-
-    <button class="btn link" type="button" (click)="onboarding.signOut()">
-      {{ 'home.signOut' | t }}
-    </button>
   `,
   styles: `
     .join {
