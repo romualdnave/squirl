@@ -1,23 +1,21 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { Auth } from '../core/auth';
 import { Households } from '../core/households';
 import { TranslatePipe } from '../core/i18n/i18n';
 import { WhatsNew } from '../core/whats-new';
 
 /**
- * The account's initial, in the header of every signed-in screen: opens the
- * profile, and marks it as the current page there. A dot marks unread patch notes.
+ * The account's initial, in the header of the signed-in screens: opens the
+ * profile. A dot marks unread patch notes.
  */
 @Component({
   selector: 'sq-profile-avatar',
-  imports: [RouterLink, RouterLinkActive, TranslatePipe],
+  imports: [RouterLink, TranslatePipe],
   template: `
     <a
       class="me"
       routerLink="/profile"
-      routerLinkActive
-      ariaCurrentWhenActive="page"
       [attr.aria-label]="'profile.open' | t"
       data-testid="profile-link"
       >{{ initial() }}

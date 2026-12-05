@@ -58,7 +58,7 @@ describe('App', () => {
     expect(page.querySelector('footer')).toBeNull();
   });
 
-  it('shows the profile avatar once signed in, except on the screens opened from the profile', async () => {
+  it('shows the profile avatar once signed in, except on the profile and the screens it opens', async () => {
     render([], { id: 'u' });
     const router = TestBed.inject(Router);
     const fixture = TestBed.createComponent(App);
@@ -69,15 +69,13 @@ describe('App', () => {
       const avatar = (fixture.nativeElement as HTMLElement).querySelector(
         '.masthead [data-testid=profile-link]',
       );
-      if (url === '/notifications' || url === '/whats-new') {
+      if (['/profile', '/notifications', '/whats-new'].includes(url)) {
         expect(avatar).toBeNull();
         continue;
       }
       expect(avatar!.getAttribute('href')).toBe('/profile');
       expect(avatar!.getAttribute('aria-label')).toBe('Profil');
       expect(avatar!.textContent?.trim()).toBe('A');
-      // On the profile itself, the avatar is marked as the current page.
-      expect(avatar!.getAttribute('aria-current')).toBe(url === '/profile' ? 'page' : null);
     }
   });
 

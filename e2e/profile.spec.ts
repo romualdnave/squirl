@@ -92,7 +92,9 @@ test('the profile changes the name, password and address, and leaves the househo
   await expect(page.getByRole('heading', { name: 'Bienvenue, Alexandre' })).toBeVisible();
 });
 
-test('the profile is one tap away from every screen but those it opens', async ({ page }) => {
+test('the profile is one tap away from every screen but itself and those it opens', async ({
+  page,
+}) => {
   await newHousehold(page, 'Alex');
   const avatar = page.getByTestId('profile-link');
   const base = page.url().replace(/#.*$/, '#');
@@ -100,14 +102,12 @@ test('the profile is one tap away from every screen but those it opens', async (
     await page.goto(`${base}${path}`);
     await expect(avatar).toBeVisible();
     await expect(avatar).toHaveText('A');
-    await expect(avatar).not.toHaveAttribute('aria-current');
   }
 
   await avatar.click();
   await expect(page.getByTestId('profile-name')).toHaveText('Alex');
-  await expect(avatar).toHaveAttribute('aria-current', 'page');
-
-  // Screens opened from the profile lead back to it, without the avatar.
+  // No avatar on the profile itself, nor on the screens it opens, which lead back to it.
+  await expect(avatar).toHaveCount(0);
   for (const link of [
     page.getByTestId('notifications-link'),
     page.getByRole('link', { name: /Nouveautés/ }),

@@ -11,8 +11,8 @@ import { Logo } from './ui/logo';
 import { ProfileAvatar } from './ui/profile-avatar';
 import { UpdateBanner } from './ui/update-banner';
 
-/** Screens opened from the profile, which leads back to it. */
-const profilePages = ['/notifications', '/whats-new'];
+/** The profile, and the screens opened from it, which lead back to it. */
+const profilePages = ['/profile', '/notifications', '/whats-new'];
 
 @Component({
   selector: 'app-root',
@@ -67,8 +67,8 @@ export class App {
   /** Screens shown outside a session carry the tagline and the language menu. */
   protected readonly signedOut = computed(() => !this.auth.user());
   /**
-   * Every signed-in screen opens the profile from the header, except those
-   * reached from the profile itself.
+   * Every signed-in screen opens the profile from the header, except the
+   * profile and the screens reached from it.
    */
   protected readonly showAvatar = computed(
     () => !this.signedOut() && !profilePages.includes(this.path()),
