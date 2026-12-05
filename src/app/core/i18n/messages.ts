@@ -182,6 +182,7 @@ export const fr = {
   'invite.banner': '{inviter} vous invite à rejoindre le foyer {household}.',
   'invite.bannerNoName': 'Vous êtes invité à rejoindre le foyer {household}.',
   'invite.join': 'Rejoindre le foyer',
+  'invite.cancel': 'Annuler',
   'invite.createAccount': 'Créer mon compte',
   'invite.haveAccount': "J'ai déjà un compte",
   'invite.invalid':
@@ -684,6 +685,7 @@ export const en: Messages = {
   'invite.banner': '{inviter} invites you to join the household {household}.',
   'invite.bannerNoName': 'You are invited to join the household {household}.',
   'invite.join': 'Join the household',
+  'invite.cancel': 'Cancel',
   'invite.createAccount': 'Create my account',
   'invite.haveAccount': 'I already have an account',
   'invite.invalid':
