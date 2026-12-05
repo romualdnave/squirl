@@ -1,13 +1,18 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
-/** The acorn mark, drawn with the current text colour. */
+/**
+ * The acorn mark, drawn with the current text colour. The viewBox is cropped
+ * to the stroke's ink (24-unit icon grid, stroke 2), so `size` is the height
+ * of the ink and the box's left edge is the stroke's: it lines up with the
+ * page margin and with the top and foot of the wordmark (see .wordmark).
+ */
 @Component({
   selector: 'sq-logo',
   template: `
     <svg
-      [attr.width]="size() * 0.82"
+      [attr.width]="width()"
       [attr.height]="size()"
-      viewBox="3 1 18 22"
+      viewBox="3.5 1.5 17 21"
       fill="none"
       stroke="currentColor"
       stroke-width="2"
@@ -23,9 +28,11 @@ import { Component, input } from '@angular/core';
   styles: `
     :host {
       display: inline-flex;
+      flex: none;
     }
   `,
 })
 export class Logo {
-  readonly size = input(23);
+  readonly size = input(22);
+  protected readonly width = computed(() => Math.round(((this.size() * 17) / 21) * 100) / 100);
 }

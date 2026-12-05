@@ -158,6 +158,10 @@ input.code {
   color: var(--muted);
 }
 
+.switch.centered {
+  text-align: center;
+}
+
 /* Buttons */
 .btn {
   display: flex;

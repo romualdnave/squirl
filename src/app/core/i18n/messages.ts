@@ -13,6 +13,7 @@ export const fr = {
     'Cette version de Squirl a été construite sans connexion à sa base de données. Renseignez les variables suivantes au moment de la compilation :',
   'config.hint': 'Sur GitHub : Settings › Secrets and variables › Actions › Variables.',
   'app.language': 'Langue',
+  'app.languageButton': 'Langue : {name}',
   'app.close': 'Fermer',
 
   'field.name': 'Prénom',
@@ -515,6 +516,7 @@ export const en: Messages = {
     'This build of Squirl has no connection to its database. Set the following variables at build time:',
   'config.hint': 'On GitHub: Settings › Secrets and variables › Actions › Variables.',
   'app.language': 'Language',
+  'app.languageButton': 'Language: {name}',
   'app.close': 'Close',
 
   'field.name': 'First name',
