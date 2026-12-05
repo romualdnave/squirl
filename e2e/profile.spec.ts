@@ -13,6 +13,9 @@ test('the profile changes the name, password and address, and leaves the househo
   await page.getByRole('link', { name: 'Créer un foyer' }).click();
   await page.getByRole('button', { name: 'Créer le foyer' }).click();
   await expect(page.getByTestId('household-name')).toHaveText('Foyer Alex');
+  // Signed in: no tagline and no language button; the language is in Profile.
+  await expect(page.locator('.tagline')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Langue :/ })).toHaveCount(0);
   const sam = await joinAs(page, browser, 'Sam');
 
   await page.getByRole('link', { name: 'Profil' }).click();
