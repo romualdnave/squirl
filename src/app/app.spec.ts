@@ -16,7 +16,10 @@ function render(missing: string[], user: { id: string } | null = null) {
     imports: [App],
     providers: [
       provideRouter(
-        ['start', 'home', 'month', 'profile'].map((path) => ({ path, component: Blank })),
+        ['start', 'home', 'month', 'profile', 'notifications', 'whats-new'].map((path) => ({
+          path,
+          component: Blank,
+        })),
       ),
       { provide: Auth, useValue: { user: () => user, name: () => 'alex' } },
       { provide: Households, useValue: { current: signal(null) } },
@@ -55,22 +58,26 @@ describe('App', () => {
     expect(page.querySelector('footer')).toBeNull();
   });
 
-  it('shows the profile avatar on every screen once signed in', async () => {
+  it('shows the profile avatar once signed in, except on the screens opened from the profile', async () => {
     render([], { id: 'u' });
     const router = TestBed.inject(Router);
     const fixture = TestBed.createComponent(App);
-    for (const url of ['/start', '/home', '/month', '/profile']) {
+    for (const url of ['/start', '/home', '/month', '/profile', '/notifications', '/whats-new']) {
       await router.navigateByUrl(url);
       fixture.detectChanges();
       await fixture.whenStable();
       const avatar = (fixture.nativeElement as HTMLElement).querySelector(
         '.masthead [data-testid=profile-link]',
-      )!;
-      expect(avatar.getAttribute('href')).toBe('/profile');
-      expect(avatar.getAttribute('aria-label')).toBe('Profil');
-      expect(avatar.textContent?.trim()).toBe('A');
+      );
+      if (url === '/notifications' || url === '/whats-new') {
+        expect(avatar).toBeNull();
+        continue;
+      }
+      expect(avatar!.getAttribute('href')).toBe('/profile');
+      expect(avatar!.getAttribute('aria-label')).toBe('Profil');
+      expect(avatar!.textContent?.trim()).toBe('A');
       // On the profile itself, the avatar is marked as the current page.
-      expect(avatar.getAttribute('aria-current')).toBe(url === '/profile' ? 'page' : null);
+      expect(avatar!.getAttribute('aria-current')).toBe(url === '/profile' ? 'page' : null);
     }
   });
 

@@ -1,5 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { Auth } from './core/auth';
 import { TranslatePipe } from './core/i18n/i18n';
 import { Supabase } from './core/supabase';
@@ -8,6 +10,9 @@ import { LangMenu } from './ui/lang-menu';
 import { Logo } from './ui/logo';
 import { ProfileAvatar } from './ui/profile-avatar';
 import { UpdateBanner } from './ui/update-banner';
+
+/** Screens opened from the profile, which leads back to it. */
+const profilePages = ['/notifications', '/whats-new'];
 
 @Component({
   selector: 'app-root',
@@ -25,7 +30,7 @@ import { UpdateBanner } from './ui/update-banner';
     <header class="brand">
       <div class="masthead">
         <span class="wordmark"><sq-logo [size]="22" /><span>Squirl</span></span>
-        @if (!signedOut()) {
+        @if (showAvatar()) {
           <sq-profile-avatar />
         }
       </div>
@@ -51,9 +56,21 @@ export class App {
   protected readonly supabase = inject(Supabase);
   private readonly auth = inject(Auth);
 
-  /**
-   * Screens shown outside a session carry the tagline and the language menu;
-   * every other screen opens the profile from the header.
-   */
+  private readonly path = toSignal(
+    inject(Router).events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects.split(/[?#]/)[0]),
+    ),
+    { initialValue: '' },
+  );
+
+  /** Screens shown outside a session carry the tagline and the language menu. */
   protected readonly signedOut = computed(() => !this.auth.user());
+  /**
+   * Every signed-in screen opens the profile from the header, except those
+   * reached from the profile itself.
+   */
+  protected readonly showAvatar = computed(
+    () => !this.signedOut() && !profilePages.includes(this.path()),
+  );
 }

@@ -92,21 +92,29 @@ test('the profile changes the name, password and address, and leaves the househo
   await expect(page.getByRole('heading', { name: 'Bienvenue, Alexandre' })).toBeVisible();
 });
 
-test('the profile is one tap away from every signed-in screen', async ({ page }) => {
+test('the profile is one tap away from every screen but those it opens', async ({ page }) => {
   await newHousehold(page, 'Alex');
   const avatar = page.getByTestId('profile-link');
   const base = page.url().replace(/#.*$/, '#');
-  for (const path of ['/home', '/treasury', '/categories', '/notifications', '/whats-new']) {
+  for (const path of ['/home', '/treasury', '/categories', `/month/${monthKeyFromNow()}`]) {
     await page.goto(`${base}${path}`);
     await expect(avatar).toBeVisible();
     await expect(avatar).toHaveText('A');
     await expect(avatar).not.toHaveAttribute('aria-current');
   }
-  // A month too.
-  await page.goto(`${base}/month/${monthKeyFromNow()}`);
-  await expect(avatar).toBeVisible();
 
   await avatar.click();
   await expect(page.getByTestId('profile-name')).toHaveText('Alex');
   await expect(avatar).toHaveAttribute('aria-current', 'page');
+
+  // Screens opened from the profile lead back to it, without the avatar.
+  for (const link of [
+    page.getByTestId('notifications-link'),
+    page.getByRole('link', { name: /Nouveautés/ }),
+  ]) {
+    await link.click();
+    await expect(avatar).toHaveCount(0);
+    await page.getByRole('link', { name: 'Profil' }).click();
+    await expect(page.getByTestId('profile-name')).toHaveText('Alex');
+  }
 });
