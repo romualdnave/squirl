@@ -88,6 +88,12 @@ test('an existing account joins by typing the code', async ({ page, browser }) =
   await expect(sam.getByTestId('invite-banner')).toHaveText(
     'Alex vous invite à rejoindre le foyer Foyer Alex.',
   );
+  // Signed in, the screen offers the profile and a way back.
+  await expect(sam.getByTestId('profile-link')).toBeVisible();
+  await sam.getByRole('link', { name: 'Annuler' }).click();
+  await expect(sam.getByRole('heading', { name: 'Bienvenue, Sam' })).toBeVisible();
+  await sam.getByLabel("Code d'invitation").fill(code);
+  await sam.getByRole('button', { name: 'Continuer' }).click();
   await sam.getByRole('button', { name: 'Rejoindre le foyer' }).click();
   await expect(sam.getByTestId('household-name')).toHaveText('Foyer Alex');
   await samContext.close();

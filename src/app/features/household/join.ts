@@ -42,6 +42,7 @@ import { InviteBanner } from './invite-banner';
         <button class="btn primary" type="button" (click)="join()" [disabled]="busy()">
           {{ 'invite.join' | t }}
         </button>
+        <a class="btn link" routerLink="/start">{{ 'invite.cancel' | t }}</a>
       } @else {
         <a class="btn primary" routerLink="/signup" [queryParams]="{ invite: code() }">{{
           'invite.createAccount' | t
