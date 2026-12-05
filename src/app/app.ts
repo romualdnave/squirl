@@ -11,6 +11,9 @@ import { Logo } from './ui/logo';
 import { ProfileAvatar } from './ui/profile-avatar';
 import { UpdateBanner } from './ui/update-banner';
 
+/** Screens opened from the profile, which leads back to it. */
+const profilePages = ['/notifications', '/whats-new'];
+
 @Component({
   selector: 'app-root',
   imports: [
@@ -52,6 +55,7 @@ import { UpdateBanner } from './ui/update-banner';
 export class App {
   protected readonly supabase = inject(Supabase);
   private readonly auth = inject(Auth);
+
   private readonly path = toSignal(
     inject(Router).events.pipe(
       filter((event) => event instanceof NavigationEnd),
@@ -62,8 +66,11 @@ export class App {
 
   /** Screens shown outside a session carry the tagline and the language menu. */
   protected readonly signedOut = computed(() => !this.auth.user());
-  /** The two home screens, with or without a household, open the profile from the header. */
+  /**
+   * Every signed-in screen opens the profile from the header, except those
+   * reached from the profile itself.
+   */
   protected readonly showAvatar = computed(
-    () => !this.signedOut() && ['/start', '/home'].includes(this.path()),
+    () => !this.signedOut() && !profilePages.includes(this.path()),
   );
 }
