@@ -1,7 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { RouterOutlet } from '@angular/router';
 import { Auth } from './core/auth';
 import { TranslatePipe } from './core/i18n/i18n';
 import { Supabase } from './core/supabase';
@@ -27,7 +25,7 @@ import { UpdateBanner } from './ui/update-banner';
     <header class="brand">
       <div class="masthead">
         <span class="wordmark"><sq-logo [size]="22" /><span>Squirl</span></span>
-        @if (showAvatar()) {
+        @if (!signedOut()) {
           <sq-profile-avatar />
         }
       </div>
@@ -52,18 +50,10 @@ import { UpdateBanner } from './ui/update-banner';
 export class App {
   protected readonly supabase = inject(Supabase);
   private readonly auth = inject(Auth);
-  private readonly path = toSignal(
-    inject(Router).events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      map((event) => event.urlAfterRedirects.split(/[?#]/)[0]),
-    ),
-    { initialValue: '' },
-  );
 
-  /** Screens shown outside a session carry the tagline and the language menu. */
+  /**
+   * Screens shown outside a session carry the tagline and the language menu;
+   * every other screen opens the profile from the header.
+   */
   protected readonly signedOut = computed(() => !this.auth.user());
-  /** The two home screens, with or without a household, open the profile from the header. */
-  protected readonly showAvatar = computed(
-    () => !this.signedOut() && ['/start', '/home'].includes(this.path()),
-  );
 }

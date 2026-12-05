@@ -15,7 +15,9 @@ function render(missing: string[], user: { id: string } | null = null) {
   TestBed.configureTestingModule({
     imports: [App],
     providers: [
-      provideRouter(['start', 'home', 'profile'].map((path) => ({ path, component: Blank }))),
+      provideRouter(
+        ['start', 'home', 'month', 'profile'].map((path) => ({ path, component: Blank })),
+      ),
       { provide: Auth, useValue: { user: () => user, name: () => 'alex' } },
       { provide: Households, useValue: { current: signal(null) } },
       provideServiceWorker('ngsw-worker.js', { enabled: false }),
@@ -53,26 +55,22 @@ describe('App', () => {
     expect(page.querySelector('footer')).toBeNull();
   });
 
-  it('shows the profile avatar on both home screens once signed in', async () => {
+  it('shows the profile avatar on every screen once signed in', async () => {
     render([], { id: 'u' });
     const router = TestBed.inject(Router);
     const fixture = TestBed.createComponent(App);
-    for (const [url, shown] of [
-      ['/start', true],
-      ['/home', true],
-      ['/profile', false],
-    ] as const) {
+    for (const url of ['/start', '/home', '/month', '/profile']) {
       await router.navigateByUrl(url);
       fixture.detectChanges();
+      await fixture.whenStable();
       const avatar = (fixture.nativeElement as HTMLElement).querySelector(
         '.masthead [data-testid=profile-link]',
-      );
-      expect(avatar !== null).toBe(shown);
-      if (avatar) {
-        expect(avatar.getAttribute('href')).toBe('/profile');
-        expect(avatar.getAttribute('aria-label')).toBe('Profil');
-        expect(avatar.textContent?.trim()).toBe('A');
-      }
+      )!;
+      expect(avatar.getAttribute('href')).toBe('/profile');
+      expect(avatar.getAttribute('aria-label')).toBe('Profil');
+      expect(avatar.textContent?.trim()).toBe('A');
+      // On the profile itself, the avatar is marked as the current page.
+      expect(avatar.getAttribute('aria-current')).toBe(url === '/profile' ? 'page' : null);
     }
   });
 

@@ -54,7 +54,7 @@ test('what’s new shows the releases and remembers they were read', async ({ pa
   await expect(release).toContainText('Nouveau');
 
   // Read: the marks are gone, and stay gone.
-  await page.getByRole('link', { name: 'Profil' }).click();
+  await page.getByTestId('profile-link').click();
   await expect(page.getByRole('link', { name: /Nouveautés/ }).getByLabel('non lu')).toHaveCount(0);
   await page.reload();
   await page.getByRole('link', { name: 'Foyer' }).click();

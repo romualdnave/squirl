@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { inbox, joinAs, password, signUp, uniqueEmail } from './support';
+import {
+  inbox,
+  joinAs,
+  monthKeyFromNow,
+  newHousehold,
+  password,
+  signUp,
+  uniqueEmail,
+} from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -82,4 +90,23 @@ test('the profile changes the name, password and address, and leaves the househo
   await expect(sheet).toContainText('Vous êtes le seul membre');
   await sheet.getByRole('button', { name: 'Supprimer le foyer' }).click();
   await expect(page.getByRole('heading', { name: 'Bienvenue, Alexandre' })).toBeVisible();
+});
+
+test('the profile is one tap away from every signed-in screen', async ({ page }) => {
+  await newHousehold(page, 'Alex');
+  const avatar = page.getByTestId('profile-link');
+  const base = page.url().replace(/#.*$/, '#');
+  for (const path of ['/home', '/treasury', '/categories', '/notifications', '/whats-new']) {
+    await page.goto(`${base}${path}`);
+    await expect(avatar).toBeVisible();
+    await expect(avatar).toHaveText('A');
+    await expect(avatar).not.toHaveAttribute('aria-current');
+  }
+  // A month too.
+  await page.goto(`${base}/month/${monthKeyFromNow()}`);
+  await expect(avatar).toBeVisible();
+
+  await avatar.click();
+  await expect(page.getByTestId('profile-name')).toHaveText('Alex');
+  await expect(avatar).toHaveAttribute('aria-current', 'page');
 });

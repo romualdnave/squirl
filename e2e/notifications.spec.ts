@@ -119,7 +119,7 @@ test('notifications are turned on from the home card, then chosen type by type',
   await expect(page.getByRole('switch', { name: /Une opération est saisie/ })).not.toBeChecked();
   await expect(page.getByRole('switch', { name: /Un mois est préparé/ })).toBeChecked();
 
-  await page.getByRole('link', { name: 'Profil' }).click();
+  await page.getByTestId('profile-link').click();
   await expect(page.getByTestId('push-state')).toHaveText('Activées sur cet appareil');
 
   // Turned off on this device.
@@ -127,7 +127,7 @@ test('notifications are turned on from the home card, then chosen type by type',
   await page.getByRole('switch', { name: /Notifications activées/ }).click();
   await expect(page.getByRole('switch', { name: /Notifications activées/ })).not.toBeChecked();
   expect(await api(page, 'push_subscriptions?select=id')).toEqual([]);
-  await page.getByRole('link', { name: 'Profil' }).click();
+  await page.getByTestId('profile-link').click();
   await expect(page.getByTestId('push-state')).toHaveText('Désactivées');
 
   // The home card stays hidden once answered.
@@ -174,7 +174,7 @@ test('blocked notifications explain how to allow them again', async ({ page, bro
   await expect(page.getByTestId('push-denied')).toContainText(
     'réglages du navigateur › Notifications › localhost:4300 › Autoriser',
   );
-  await page.getByRole('link', { name: 'Profil' }).click();
+  await page.getByTestId('profile-link').click();
   await expect(page.getByTestId('push-state')).toHaveText('Bloquées');
 });
 
