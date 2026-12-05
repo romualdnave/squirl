@@ -1,17 +1,23 @@
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { App } from './app';
 import { Auth } from './core/auth';
+import { Households } from './core/households';
 import { I18n } from './core/i18n/i18n';
 import { Supabase } from './core/supabase';
+
+@Component({ template: '' })
+class Blank {}
 
 function render(missing: string[], user: { id: string } | null = null) {
   TestBed.configureTestingModule({
     imports: [App],
     providers: [
-      provideRouter([]),
-      { provide: Auth, useValue: { user: () => user } },
+      provideRouter(['start', 'home', 'profile'].map((path) => ({ path, component: Blank }))),
+      { provide: Auth, useValue: { user: () => user, name: () => 'alex' } },
+      { provide: Households, useValue: { current: signal(null) } },
       provideServiceWorker('ngsw-worker.js', { enabled: false }),
       { provide: Supabase, useValue: { missing, configured: missing.length === 0 } },
     ],
@@ -45,6 +51,37 @@ describe('App', () => {
     expect(page.querySelector('.tagline')).toBeNull();
     expect(page.querySelector('sq-lang-menu')).toBeNull();
     expect(page.querySelector('footer')).toBeNull();
+  });
+
+  it('shows the profile avatar on both home screens once signed in', async () => {
+    render([], { id: 'u' });
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(App);
+    for (const [url, shown] of [
+      ['/start', true],
+      ['/home', true],
+      ['/profile', false],
+    ] as const) {
+      await router.navigateByUrl(url);
+      fixture.detectChanges();
+      const avatar = (fixture.nativeElement as HTMLElement).querySelector(
+        '.masthead [data-testid=profile-link]',
+      );
+      expect(avatar !== null).toBe(shown);
+      if (avatar) {
+        expect(avatar.getAttribute('href')).toBe('/profile');
+        expect(avatar.getAttribute('aria-label')).toBe('Profil');
+        expect(avatar.textContent?.trim()).toBe('A');
+      }
+    }
+  });
+
+  it('leaves the profile avatar out of the screens outside a session', async () => {
+    render([]);
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/start');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('sq-profile-avatar')).toBeNull();
   });
 
   it('shows the configuration screen when variables are missing', () => {

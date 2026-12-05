@@ -98,7 +98,9 @@ test('a forgotten password is replaced with an emailed code', async ({ page }) =
   await page.goto('/#/signup');
   await signUp(page, 'Kim', email);
   await expect(page.getByRole('heading', { name: 'Bienvenue, Kim' })).toBeVisible();
+  await page.getByRole('link', { name: 'Profil' }).click();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
 
   await page.getByRole('link', { name: 'Mot de passe oublié ?' }).click();
   await page.getByLabel('Adresse e-mail').fill(email);
@@ -109,7 +111,9 @@ test('a forgotten password is replaced with an emailed code', async ({ page }) =
   await page.getByRole('button', { name: 'Changer le mot de passe' }).click();
   await expect(page.getByRole('heading', { name: 'Bienvenue, Kim' })).toBeVisible();
 
+  await page.getByRole('link', { name: 'Profil' }).click();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
   await page.getByLabel('Adresse e-mail').fill(email);
   await page.getByLabel('Mot de passe').fill('another long password');
   await page.getByRole('button', { name: 'Se connecter' }).click();
@@ -125,4 +129,53 @@ test('a wrong code is refused', async ({ page }) => {
   await page.getByLabel('Code reçu par e-mail').fill('000000');
   await page.getByRole('button', { name: 'Valider' }).click();
   await expect(page.getByRole('alert')).toHaveText('Code incorrect ou expiré.');
+});
+
+test('an account without a household reaches its profile from the header', async ({ page }) => {
+  const email = uniqueEmail('kim');
+  await page.goto('/#/signup');
+  await signUp(page, 'Kim', email);
+  await expect(page.getByRole('heading', { name: 'Bienvenue, Kim' })).toBeVisible();
+  // The start screen no longer signs out: the profile does.
+  await expect(page.getByRole('button', { name: 'Se déconnecter' })).toHaveCount(0);
+
+  // Creating a household can be cancelled.
+  await page.getByRole('link', { name: 'Créer un foyer' }).click();
+  await page.getByRole('link', { name: 'Annuler' }).click();
+  await expect(page.getByRole('heading', { name: 'Bienvenue, Kim' })).toBeVisible();
+
+  // The avatar sits in the header, on the logo's line.
+  const avatar = page.getByRole('link', { name: 'Profil' });
+  const [logo, link] = await Promise.all([
+    page.locator('.wordmark').boundingBox(),
+    avatar.boundingBox(),
+  ]);
+  expect(Math.abs(logo!.y + logo!.height / 2 - (link!.y + link!.height / 2))).toBeLessThan(2);
+  await avatar.click();
+
+  // Only what belongs to the account.
+  await expect(page.getByTestId('profile-name')).toHaveText('Kim');
+  await expect(page.getByTestId('profile-email')).toHaveText(email);
+  await expect(page.getByTestId('profile-household')).toHaveCount(0);
+  await expect(page.getByTestId('categories-link')).toHaveCount(0);
+  await expect(page.getByTestId('notifications-link')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Quitter le foyer' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Nouveautés' })).toBeVisible();
+
+  // The first name changes on the account alone.
+  await page.getByRole('button', { name: 'Modifier : Prénom' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Changer de prénom' });
+  await sheet.getByLabel('Prénom').fill('Kimberley');
+  await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId('profile-name')).toHaveText('Kimberley');
+
+  // The language too.
+  await page.getByRole('button', { name: 'English' }).click();
+  await page.getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome, Kimberley' })).toBeVisible();
+  await page.getByRole('link', { name: 'Profile' }).click();
+  await page.getByRole('button', { name: 'Français' }).click();
+  await page.getByRole('link', { name: 'Accueil' }).click();
+  await expect(page.getByRole('heading', { name: 'Bienvenue, Kimberley' })).toBeVisible();
 });

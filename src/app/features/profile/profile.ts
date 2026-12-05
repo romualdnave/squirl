@@ -25,13 +25,16 @@ const pushStateKeys: Record<PushState, MessageKey> = {
   unsupported: 'notif.stateUnsupported',
 };
 
-/** The account: first name, address, password, language; sign out or leave the household. */
+/**
+ * The account: first name, address, password, language; sign out or leave the
+ * household. Without a household, only what belongs to the account is shown.
+ */
 @Component({
   selector: 'sq-profile',
   imports: [RouterLink, TranslatePipe, Sheet, LangSwitch, NameForm, EmailForm, PasswordForm],
   template: `
     <nav class="topbar">
-      <a routerLink="/home" class="back">
+      <a [routerLink]="household() ? '/home' : '/start'" class="back">
         <svg
           width="20"
           height="20"
@@ -45,14 +48,16 @@ const pushStateKeys: Record<PushState, MessageKey> = {
         >
           <path d="M15 6l-6 6 6 6" />
         </svg>
-        {{ 'month.back' | t }}
+        {{ (household() ? 'month.back' : 'profile.backHome') | t }}
       </a>
     </nav>
 
     <div class="who">
       <span class="big-avatar" aria-hidden="true">{{ initial() }}</span>
       <h1 data-testid="profile-name">{{ name() }}</h1>
-      <p class="muted">{{ household()?.name }}</p>
+      @if (household(); as household) {
+        <p class="muted" data-testid="profile-household">{{ household.name }}</p>
+      }
     </div>
     @if (done(); as done) {
       <p class="done" role="status">{{ done | t }}</p>
@@ -110,17 +115,19 @@ const pushStateKeys: Record<PushState, MessageKey> = {
     </ul>
 
     <ul class="card rows actions">
-      <li>
-        <a routerLink="/categories" class="row-link" data-testid="categories-link">
-          {{ 'categories.open' | t }}
-        </a>
-      </li>
-      <li>
-        <a routerLink="/notifications" class="row-link" data-testid="notifications-link">
-          {{ 'notif.title' | t }}
-          <span class="muted version" data-testid="push-state">{{ pushStateKey() | t }}</span>
-        </a>
-      </li>
+      @if (household()) {
+        <li>
+          <a routerLink="/categories" class="row-link" data-testid="categories-link">
+            {{ 'categories.open' | t }}
+          </a>
+        </li>
+        <li>
+          <a routerLink="/notifications" class="row-link" data-testid="notifications-link">
+            {{ 'notif.title' | t }}
+            <span class="muted version" data-testid="push-state">{{ pushStateKey() | t }}</span>
+          </a>
+        </li>
+      }
       <li>
         <a routerLink="/whats-new" class="row-link">
           {{ 'notes.title' | t }}
@@ -136,11 +143,13 @@ const pushStateKeys: Record<PushState, MessageKey> = {
       <li>
         <button type="button" (click)="onboarding.signOut()">{{ 'home.signOut' | t }}</button>
       </li>
-      <li>
-        <button type="button" class="danger" (click)="open('leave')">
-          {{ 'profile.leave' | t }}
-        </button>
-      </li>
+      @if (household()) {
+        <li>
+          <button type="button" class="danger" (click)="open('leave')">
+            {{ 'profile.leave' | t }}
+          </button>
+        </li>
+      }
     </ul>
 
     @switch (panel()) {
@@ -317,8 +326,12 @@ export class Profile {
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
 
-  /** The new first name goes to the household and to the account. */
+  /** The new first name goes to the household, if any, and to the account. */
   protected readonly rename = async (name: string): Promise<void> => {
+    if (!this.household()) {
+      await this.auth.updateMetadata({ name });
+      return;
+    }
     await this.households.rename(this.auth.user()!.id, name);
     await this.auth.updateMetadata({ name }).catch(() => undefined);
   };
