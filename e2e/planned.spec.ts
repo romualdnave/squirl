@@ -1,5 +1,6 @@
 import { Page, expect, test } from '@playwright/test';
 import {
+  api,
   currentMonthFr,
   monthKeyFromNow,
   newHousehold,
@@ -123,6 +124,22 @@ test('a household is prepared for the planned member, who takes the place on joi
   await expect(page.getByTestId('members')).toContainText('Sam');
   await expect(page.getByTestId('planned-member')).toHaveCount(0);
   await expect(page.getByTestId('invite-card')).toHaveCount(0);
+});
+
+test('a place planned in a household with no month nor income yet shows no empty box', async ({
+  page,
+  browser,
+}) => {
+  await newHousehold(page, 'Alex');
+  await api(page, 'rpc/plan_member', { method: 'POST', body: { p_display_name: 'Sam' } });
+  const code = await api<string>(page, 'rpc/create_invite', { method: 'POST', body: {} });
+
+  const context = await browser.newContext({ locale: 'fr-FR' });
+  const sam = await context.newPage();
+  await sam.goto(page.url().replace(/#.*$/, `#/join/${code}`));
+  await expect(sam.getByTestId('invite-banner')).toContainText('Alex vous invite');
+  await expect(sam.getByTestId('place-ready')).toHaveCount(0);
+  await context.close();
 });
 
 test('a household of one plans the second member from the split, or removes the place', async ({

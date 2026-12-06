@@ -534,7 +534,7 @@ export const fr = {
   'error.rateLimit': 'Trop de tentatives. Patientez une minute.',
   'error.alreadyMember': 'Ce compte fait déjà partie d’un foyer.',
   'error.householdFull': 'Ce foyer a déjà deux membres.',
-  'error.invalidInvite': "Cette invitation n'est plus valable. Demandez un nouveau code.",
+  'error.inviteCodeFormat': 'Code incomplet ou mal saisi. Vérifiez-le, ou collez le lien reçu.',
   'error.alreadyRequested': 'Déjà demandé aujourd’hui.',
   'error.cannotRequest': 'Cette demande n’est plus possible.',
   'error.required': 'Champ obligatoire.',
@@ -1074,7 +1074,8 @@ export const en: Messages = {
   'error.rateLimit': 'Too many attempts. Wait a minute.',
   'error.alreadyMember': 'This account already belongs to a household.',
   'error.householdFull': 'This household already has two members.',
-  'error.invalidInvite': 'This invitation is no longer valid. Ask for a new code.',
+  'error.inviteCodeFormat':
+    'Incomplete or mistyped code. Check it, or paste the link you received.',
   'error.alreadyRequested': 'Already asked today.',
   'error.cannotRequest': 'This request is no longer possible.',
   'error.required': 'Required.',

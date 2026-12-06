@@ -108,6 +108,13 @@ test('an existing account joins by typing the code', async ({ page, browser }) =
   await sam.goto(page.url().replace(/#.*$/, '#/signup'));
   await signUp(sam, 'Sam', samEmail);
   await expect(sam.getByRole('heading', { name: 'Bienvenue, Sam' })).toBeVisible();
+  // A mistyped code is not "no longer valid": it is not checked at all.
+  await sam.getByLabel("Code d'invitation").fill('acorn-maple');
+  await sam.getByRole('button', { name: 'Continuer' }).click();
+  await expect(sam.getByRole('alert')).toHaveText(
+    'Code incomplet ou mal saisi. Vérifiez-le, ou collez le lien reçu.',
+  );
+  await expect(sam.getByRole('heading', { name: 'Bienvenue, Sam' })).toBeVisible();
   await sam.getByLabel("Code d'invitation").fill(`  ${code.toUpperCase()} `);
   await sam.getByRole('button', { name: 'Continuer' }).click();
   await expect(sam.getByTestId('invite-banner')).toHaveText(

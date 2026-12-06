@@ -30,7 +30,7 @@ import { Onboarding } from '../../core/onboarding';
       <input id="invite" formControlName="code" autocomplete="off" autocapitalize="off" />
       <p class="hint">{{ 'start.joinHint' | t }}</p>
       @if (invalid()) {
-        <p class="form-error" role="alert">{{ 'error.invalidInvite' | t }}</p>
+        <p class="form-error" role="alert">{{ 'error.inviteCodeFormat' | t }}</p>
       }
       <button class="btn secondary" type="submit">{{ 'start.continue' | t }}</button>
     </form>

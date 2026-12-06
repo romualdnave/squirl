@@ -24,7 +24,8 @@ import { InviteBanner } from './invite-banner';
     <h1>{{ 'start.join' | t }}</h1>
     <sq-invite-banner [code]="code()" (loaded)="loaded($event)" (checked)="checked($event)" />
     @if (valid()) {
-      @if (preview()?.plannedName) {
+      <!-- Only with something to say: a household with no month nor income yet has nothing. -->
+      @if (preview()?.plannedName && (monthsText() || incomesText())) {
         <section class="card ready" data-testid="place-ready">
           <h2>{{ 'invite.readyTitle' | t }}</h2>
           @if (monthsText(); as text) {
