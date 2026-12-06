@@ -50,7 +50,7 @@ export async function inbox(request: APIRequestContext, to: string) {
 
 export const password = 'correct horse battery';
 
-/** Signs up through the interface, confirming with the emailed code. */
+/** Signs up through the interface, confirming with the emailed code (sent at its 6th digit). */
 export async function signUp(page: Page, name: string, email: string): Promise<void> {
   await page.getByLabel('Prénom').fill(name);
   await page.getByLabel('Adresse e-mail').fill(email);
@@ -59,7 +59,6 @@ export async function signUp(page: Page, name: string, email: string): Promise<v
   await page.getByRole('button', { name: 'Créer mon compte' }).click();
   await expect(page.getByRole('heading', { name: 'Vérifiez votre e-mail' })).toBeVisible();
   await page.getByLabel('Code reçu par e-mail').fill(await mail.code());
-  await page.getByRole('button', { name: 'Valider' }).click();
 }
 
 /** A new account with its own household, on the household home (French interface). */

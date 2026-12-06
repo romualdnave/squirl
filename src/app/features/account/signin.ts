@@ -1,6 +1,7 @@
-import { Component, OnDestroy, inject, input, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { accountDraft } from '../../core/account-draft';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
 import { TranslatePipe } from '../../core/i18n/i18n';
@@ -58,7 +59,7 @@ import { InviteBanner } from '../household/invite-banner';
     </p>
   `,
 })
-export class SignIn implements OnDestroy {
+export class SignIn implements OnInit, OnDestroy {
   private readonly auth = inject(Auth);
   protected readonly onboarding = inject(Onboarding);
   private readonly router = inject(Router);
@@ -73,6 +74,14 @@ export class SignIn implements OnDestroy {
   protected readonly submitted = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
+
+  /** Back from the code screen to correct the address: the form as it was. */
+  ngOnInit(): void {
+    const draft = accountDraft.take('signin');
+    if (draft) {
+      this.form.setValue({ email: draft.email, password: draft.password });
+    }
+  }
 
   async submit(): Promise<void> {
     this.submitted.set(true);
@@ -93,6 +102,7 @@ export class SignIn implements OnDestroy {
       const message = errorMessage(error);
       if (message === 'error.emailNotConfirmed') {
         await this.auth.resendSignUp(email.trim()).catch(() => undefined);
+        accountDraft.set({ from: 'signin', name: '', email: email.trim(), password });
         await this.router.navigate(['/verify'], { queryParams: { email: email.trim() } });
         return;
       }

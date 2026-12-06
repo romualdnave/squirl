@@ -169,6 +169,9 @@ export const fr = {
   'verify.submit': 'Valider',
   'verify.resend': 'Renvoyer le code',
   'verify.resent': 'Un nouveau code vient de partir.',
+  'verify.checking': 'Vérification…',
+  'verify.spam': 'Rien reçu ? Regardez dans les courriers indésirables.',
+  'verify.editEmail': 'Modifier l’adresse',
 
   'forgot.title': 'Mot de passe oublié',
   'forgot.body':
@@ -700,6 +703,9 @@ export const en: Messages = {
   'verify.submit': 'Confirm',
   'verify.resend': 'Send the code again',
   'verify.resent': 'A new code is on its way.',
+  'verify.checking': 'Checking…',
+  'verify.spam': 'Nothing yet? Look in your spam folder.',
+  'verify.editEmail': 'Change the address',
 
   'forgot.title': 'Forgot your password',
   'forgot.body': 'Enter your address: we will send you a code to choose a new password.',
