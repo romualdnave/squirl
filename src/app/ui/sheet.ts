@@ -1,13 +1,34 @@
-import { Component, HostListener, input, output } from '@angular/core';
+import { Component, HostListener, OnDestroy, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '../core/i18n/i18n';
 
-/** A bottom sheet over the page, closed by its button, the backdrop or Escape. */
+/** How far down, in pixels, a released sheet closes. */
+export const CLOSE_DISTANCE = 96;
+/** How fast down, in pixels per millisecond, a flicked sheet closes. */
+const CLOSE_SPEED = 0.5;
+/** How long the sheet takes to slide out or back, in milliseconds. */
+const SLIDE = 180;
+
+/**
+ * A bottom sheet over the page, closed by its button, the backdrop, Escape,
+ * or a swipe down.
+ */
 @Component({
   selector: 'sq-sheet',
   imports: [TranslatePipe],
   template: `
-    <div class="scrim" (click)="closed.emit()"></div>
-    <section class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="heading()">
+    <div class="scrim" (click)="closed.emit()" [style.opacity]="scrimOpacity()"></div>
+    <section
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="heading()"
+      [class.dragging]="dragging()"
+      [style.transform]="offset() ? 'translateY(' + offset() + 'px)' : null"
+      (touchstart)="onTouchStart($event)"
+      (touchmove)="onTouchMove($event)"
+      (touchend)="onTouchEnd()"
+      (touchcancel)="onTouchEnd()"
+    >
       <div class="grab"></div>
       <header>
         <div>
@@ -50,6 +71,7 @@ import { TranslatePipe } from '../core/i18n/i18n';
       position: absolute;
       inset: 0;
       background: rgb(30 28 24 / 0.38);
+      transition: opacity 180ms ease-out;
     }
     .sheet {
       position: relative;
@@ -62,6 +84,10 @@ import { TranslatePipe } from '../core/i18n/i18n';
       background: var(--paper);
       border-radius: 24px 24px 0 0;
       padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
+      transition: transform 180ms ease-out;
+    }
+    .sheet.dragging {
+      transition: none;
     }
     .grab {
       width: 40px;
@@ -99,9 +125,85 @@ import { TranslatePipe } from '../core/i18n/i18n';
     }
   `,
 })
-export class Sheet {
+export class Sheet implements OnDestroy {
   readonly heading = input.required<string>();
   readonly closed = output<void>();
+
+  /** How far the sheet is pulled down, in pixels. */
+  protected readonly offset = signal(0);
+  protected readonly dragging = signal(false);
+  protected readonly scrimOpacity = () => {
+    const sheet = this.height || 1;
+    return this.offset() ? String(Math.max(0, 1 - this.offset() / sheet)) : null;
+  };
+
+  /** The touch being followed: where and when it started. */
+  private touch: { id: number; y: number; at: number; lastAt: number } | null = null;
+  private height = 0;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  protected onTouchStart(event: TouchEvent): void {
+    if (event.touches.length !== 1 || this.timer) {
+      this.touch = null;
+      return;
+    }
+    // A scrolled content scrolls back to its top before the sheet moves.
+    const body = (event.target as Element).closest('.body');
+    if (body && body.scrollTop > 0) {
+      this.touch = null;
+      return;
+    }
+    const sheet = event.currentTarget as HTMLElement;
+    this.height = sheet.offsetHeight;
+    const point = event.touches[0];
+    const now = event.timeStamp;
+    this.touch = { id: point.identifier, y: point.clientY, at: now, lastAt: now };
+  }
+
+  protected onTouchMove(event: TouchEvent): void {
+    const touch = this.touch;
+    const point = touch && Array.from(event.touches).find((t) => t.identifier === touch.id);
+    if (!touch || !point) {
+      return;
+    }
+    const distance = point.clientY - touch.y;
+    if (!this.dragging()) {
+      if (distance < 0) {
+        // Moving up: the content scrolls, the sheet stays.
+        this.touch = null;
+        return;
+      }
+      if (distance === 0) {
+        return;
+      }
+      this.dragging.set(true);
+    }
+    event.preventDefault();
+    touch.lastAt = event.timeStamp;
+    this.offset.set(Math.max(0, distance));
+  }
+
+  protected onTouchEnd(): void {
+    const touch = this.touch;
+    this.touch = null;
+    if (!touch || !this.dragging()) {
+      return;
+    }
+    this.dragging.set(false);
+    const distance = this.offset();
+    const speed = distance / Math.max(1, touch.lastAt - touch.at);
+    if (distance >= CLOSE_DISTANCE || (distance > 16 && speed >= CLOSE_SPEED)) {
+      // Slides out, then closes like the close button.
+      this.offset.set(Math.max(this.height, distance));
+      this.timer = setTimeout(() => this.closed.emit(), SLIDE);
+    } else {
+      this.offset.set(0);
+    }
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.timer);
+  }
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
