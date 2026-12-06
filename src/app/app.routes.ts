@@ -46,6 +46,11 @@ export const routes: Routes = [
     canActivate: [withHousehold],
   },
   {
+    path: 'months',
+    loadComponent: () => import('./features/household/all-months').then((m) => m.AllMonths),
+    canActivate: [withHousehold],
+  },
+  {
     path: 'household',
     loadComponent: () => import('./features/household/settings').then((m) => m.HouseholdSettings),
     canActivate: [withHousehold],

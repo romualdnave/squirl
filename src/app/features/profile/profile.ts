@@ -307,6 +307,7 @@ export class Profile {
       '/start': 'profile.backHome',
       '/home': 'month.back',
       '/create': 'create.title',
+      '/months': 'months.title',
       '/treasury': 'treasury.title',
       '/household': 'settings.title',
       '/categories': 'categories.title',
