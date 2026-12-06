@@ -132,11 +132,11 @@ test('notifications are turned on from the home card, then chosen type by type',
 
   // The home card stays hidden once answered.
   await page.goto('/#/home');
-  await expect(page.getByTestId('members')).toContainText('Sam');
+  await expect(page.getByTestId('household-name')).toBeVisible();
   await expect(page.getByTestId('push-card')).toHaveCount(1);
   await page.getByRole('button', { name: 'Plus tard' }).click();
   await page.reload();
-  await expect(page.getByTestId('members')).toContainText('Sam');
+  await expect(page.getByTestId('household-name')).toBeVisible();
   await expect(page.getByTestId('push-card')).toHaveCount(0);
 });
 

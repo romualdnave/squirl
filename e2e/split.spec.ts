@@ -15,7 +15,7 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
   await newHousehold(page, 'Alex');
   const sam = await joinAs(page, browser, 'Sam');
   await page.reload();
-  await expect(page.getByTestId('members')).toContainText('Sam');
+  await expect(page.getByTestId('household-name')).toBeVisible();
 
   // A closed month, prepared before this one, has both incomes.
   const previous = closedMonth();

@@ -220,6 +220,16 @@ export class Households {
     await this.load();
   }
 
+  /** Renames the household; either member may. */
+  async renameHousehold(name: string): Promise<void> {
+    const id = this.current()?.id;
+    if (!id) {
+      return;
+    }
+    await call(this.supabase.client.from('households').update({ name }).eq('id', id));
+    await this.load();
+  }
+
   /** Leaves the household; the last member to leave deletes it with its data. */
   async leave(): Promise<void> {
     await call(this.supabase.client.rpc('leave_household'));

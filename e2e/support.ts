@@ -79,11 +79,26 @@ export function currentMonthFr(capitalized = false): string {
   return capitalized ? text.charAt(0).toUpperCase() + text.slice(1) : text;
 }
 
+/** Opens the household settings from the cog next to the household name. */
+export async function openSettings(page: Page): Promise<void> {
+  await page.getByTestId('settings-link').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réglages du foyer');
+}
+
+/** Back from the household settings to the household home. */
+export async function backHome(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Foyer', exact: true }).click();
+  await expect(page.getByTestId('household-name')).toBeVisible();
+}
+
 /**
- * Invites a second member from the household home on `page`; they sign up
- * from the link on another device. Returns their page, on the household home.
+ * Invites a second member from the household settings on `page`; they sign up
+ * from the link on another device. The settings list them as soon as they
+ * have joined, then `page` goes back home. Returns their page, on the
+ * household home.
  */
 export async function joinAs(page: Page, browser: Browser, name: string): Promise<Page> {
+  await openSettings(page);
   await page.getByRole('button', { name: 'L’inviter maintenant' }).click();
   const link = (await page.getByTestId('invite-link').textContent())!.trim();
   const context = await browser.newContext({ locale: 'fr-FR' });
@@ -91,7 +106,11 @@ export async function joinAs(page: Page, browser: Browser, name: string): Promis
   await other.goto(link);
   await other.getByRole('link', { name: 'Créer mon compte' }).click();
   await signUp(other, name, uniqueEmail(name.toLowerCase()));
-  await expect(other.getByTestId('members')).toContainText(name);
+  await expect(other.getByTestId('household-name')).toBeVisible();
+  await expect(page.getByTestId('members')).toContainText(name);
+  await expect(page.getByTestId('invite-card')).toHaveCount(0);
+  await backHome(page);
+  await expect(page.getByTestId('household-reminder')).toHaveCount(0);
   return other;
 }
 

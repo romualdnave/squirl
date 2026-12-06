@@ -3,7 +3,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 
 /** The profile and the screens opened from it, which lead back to it. */
-const profileScreens = ['/profile', '/notifications', '/whats-new', '/categories'];
+const profileScreens = ['/profile', '/notifications', '/whats-new'];
 
 /**
  * Where the profile leads back to: the last screen opened before it, leaving

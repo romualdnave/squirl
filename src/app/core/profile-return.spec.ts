@@ -16,6 +16,7 @@ describe('ProfileReturn', () => {
       'notifications',
       'whats-new',
       'categories',
+      'household',
     ];
     TestBed.configureTestingModule({
       providers: [provideRouter(paths.map((path) => ({ path, component: Blank })))],
@@ -29,12 +30,19 @@ describe('ProfileReturn', () => {
     await router.navigateByUrl('/profile');
     expect(back.url()).toBe('/create');
 
-    for (const url of ['/notifications', '/profile', '/whats-new', '/categories', '/profile']) {
+    for (const url of ['/notifications', '/profile', '/whats-new', '/profile']) {
       await router.navigateByUrl(url);
     }
     expect(back.url()).toBe('/create');
 
     await router.navigateByUrl('/month/2026-12');
     expect(back.url()).toBe('/month/2026-12');
+
+    // The household settings and the categories have the avatar: the profile
+    // opened there leads back to them.
+    await router.navigateByUrl('/household');
+    await router.navigateByUrl('/categories');
+    await router.navigateByUrl('/profile');
+    expect(back.url()).toBe('/categories');
   });
 });

@@ -1,5 +1,16 @@
 import { expect, test } from '@playwright/test';
-import { currentMonthFr, inbox, monthKeyFromNow, password, signUp, uniqueEmail } from './support';
+import {
+  backHome,
+  currentMonthFr,
+  inbox,
+  joinAs,
+  monthKeyFromNow,
+  newHousehold,
+  openSettings,
+  password,
+  signUp,
+  uniqueEmail,
+} from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -17,6 +28,10 @@ test('a couple sets up their household through an invitation', async ({ page, br
   await page.getByLabel('Nom du foyer').fill('Alex & Sam');
   await page.getByRole('button', { name: 'Créer le foyer' }).click();
   await expect(page.getByTestId('household-name')).toHaveText('Alex & Sam');
+  await expect(page.getByTestId('household-reminder')).toContainText(
+    'Vous tenez ce budget à deux ?',
+  );
+  await openSettings(page);
   await expect(page.getByTestId('members')).toContainText('Alex');
 
   // Alex invites Sam right away, without planning their place.
@@ -40,6 +55,8 @@ test('a couple sets up their household through an invitation', async ({ page, br
 
   // Confirming the account was enough to join the household.
   await expect(sam.getByTestId('household-name')).toHaveText('Alex & Sam');
+  await expect(sam.getByTestId('household-reminder')).toHaveCount(0);
+  await openSettings(sam);
   await expect(sam.getByTestId('members')).toContainText('Alex');
   await expect(sam.getByTestId('members')).toContainText('Sam');
 
@@ -53,6 +70,8 @@ test('a couple sets up their household through an invitation', async ({ page, br
   await expect(page.getByTestId('members')).toContainText('Sam');
   await expect(page.getByTestId('invite-card')).toHaveCount(0);
   await expect(page.getByTestId('duo-card')).toHaveCount(0);
+  await backHome(page);
+  await expect(page.getByTestId('household-reminder')).toHaveCount(0);
 
   // Signing out (from the profile) and in again leads back home.
   await page.getByRole('link', { name: 'Profil' }).click();
@@ -75,6 +94,7 @@ test('an existing account joins by typing the code', async ({ page, browser }) =
   await signUp(page, 'Alex', alexEmail);
   await page.getByRole('link', { name: 'Créer un foyer' }).click();
   await page.getByRole('button', { name: 'Créer le foyer' }).click();
+  await openSettings(page);
   await page.getByRole('button', { name: 'L’inviter maintenant' }).click();
   const code = (await page.getByTestId('invite-code').textContent())!.replace('Code :', '').trim();
 
@@ -210,10 +230,64 @@ test('the profile leads back to the screen it was opened from', async ({ page })
   await back.click();
   await expect(page).toHaveURL(new RegExp(`#/month/${monthKeyFromNow()}$`));
 
+  // From the household settings, which have the avatar.
+  await page.goto(page.url().replace(/#.*$/, '#/household'));
+  await avatar.click();
+  await expect(back).toHaveText('Réglages du foyer');
+  await back.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réglages du foyer');
+
   // Opened first, it leads to the household.
   await avatar.click();
   await page.reload();
   await expect(back).toHaveText('Foyer');
   await back.click();
   await expect(page.getByTestId('household-name')).toHaveText('Foyer Kim');
+});
+
+test('the household settings rename the household and lead to the categories', async ({
+  page,
+  browser,
+}) => {
+  await newHousehold(page, 'Alex');
+  const settings = page.getByTestId('settings-link');
+  await expect(settings).toHaveAccessibleName('Réglages du foyer');
+  // The cog sits on the household name's line.
+  const [title, cog] = await Promise.all([
+    page.getByTestId('household-name').boundingBox(),
+    settings.boundingBox(),
+  ]);
+  expect(Math.abs(title!.y + title!.height / 2 - (cog!.y + cog!.height / 2))).toBeLessThan(2);
+  await openSettings(page);
+
+  // Renamed from the settings: shown there and on the home.
+  await page.getByRole('button', { name: 'Modifier : Nom du foyer' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Nom du foyer' });
+  await expect(sheet.getByLabel('Nom du foyer')).toHaveValue('Foyer Alex');
+  await sheet.getByLabel('Nom du foyer').fill('');
+  await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(sheet.getByRole('alert')).toHaveText('Champ obligatoire.');
+  await sheet.getByLabel('Nom du foyer').fill('Chez nous');
+  await sheet.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId('settings-name')).toHaveText('Chez nous');
+
+  // The categories lead back to the settings.
+  await page.getByTestId('categories-link').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Catégories');
+  await page.getByRole('link', { name: 'Réglages du foyer' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réglages du foyer');
+  await backHome(page);
+  await expect(page.getByTestId('household-name')).toHaveText('Chez nous');
+
+  // The other member may rename it too.
+  const sam = await joinAs(page, browser, 'Sam');
+  await openSettings(sam);
+  await sam.getByRole('button', { name: 'Modifier : Nom du foyer' }).click();
+  const samSheet = sam.getByRole('dialog', { name: 'Nom du foyer' });
+  await samSheet.getByLabel('Nom du foyer').fill('Alex & Sam');
+  await samSheet.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(sam.getByTestId('settings-name')).toHaveText('Alex & Sam');
+  await page.reload();
+  await expect(page.getByTestId('household-name')).toHaveText('Alex & Sam');
 });
