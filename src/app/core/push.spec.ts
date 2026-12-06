@@ -1,4 +1,4 @@
-import { PushEnvironment, deviceName, keyBytes, pushState } from './push';
+import { PushEnvironment, appleDevice, deviceName, keyBytes, pushState } from './push';
 import { toggled } from './notification-settings';
 
 const env = (values: Partial<PushEnvironment>): PushEnvironment => ({
@@ -29,6 +29,20 @@ describe('pushState', () => {
 
   it('is unsupported elsewhere without the Push API', () => {
     expect(pushState(env({ supported: false }))).toBe('unsupported');
+  });
+});
+
+describe('appleDevice', () => {
+  it('tells an iPhone or an iPad, even in desktop mode', () => {
+    expect(appleDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)')).toBe('iPhone');
+    expect(appleDevice('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)')).toBe('iPad');
+    expect(appleDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel', 5)).toBe(
+      'iPad',
+    );
+    expect(
+      appleDevice('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'MacIntel', 0),
+    ).toBeNull();
+    expect(appleDevice('Mozilla/5.0 (Linux; Android 14; Pixel 7)')).toBeNull();
   });
 });
 

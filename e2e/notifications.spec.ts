@@ -99,7 +99,7 @@ test('notifications are turned on from the home card, then chosen type by type',
 
   await card.getByRole('link', { name: 'Choisir les notifications' }).click();
   await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible();
-  const device = page.getByRole('switch', { name: /Notifications activées/ });
+  const device = page.getByRole('switch', { name: /Recevoir les notifications/ });
   await expect(device).toBeChecked();
   await expect(page.getByText(/Android · Chrome · depuis le/)).toBeVisible();
 
@@ -124,8 +124,8 @@ test('notifications are turned on from the home card, then chosen type by type',
 
   // Turned off on this device.
   await page.getByTestId('notifications-link').click();
-  await page.getByRole('switch', { name: /Notifications activées/ }).click();
-  await expect(page.getByRole('switch', { name: /Notifications activées/ })).not.toBeChecked();
+  await page.getByRole('switch', { name: /Recevoir les notifications/ }).click();
+  await expect(page.getByRole('switch', { name: /Recevoir les notifications/ })).not.toBeChecked();
   expect(await api(page, 'push_subscriptions?select=id')).toEqual([]);
   await page.getByRole('link', { name: 'Profil' }).click();
   await expect(page.getByTestId('push-state')).toHaveText('Désactivées');
@@ -178,7 +178,22 @@ test('blocked notifications explain how to allow them again', async ({ page, bro
   await expect(page.getByTestId('push-state')).toHaveText('Bloquées');
 });
 
-test.describe('on an iPhone, in Safari', () => {
+test('a browser without notifications suggests opening Squirl in the browser', async ({ page }) => {
+  // As in a page opened from another app: no Push API.
+  await page.addInitScript(() => {
+    delete (window as { PushManager?: unknown }).PushManager;
+  });
+  await newHousehold(page, 'Alex');
+  await page.goto('/#/notifications');
+  const card = page.getByTestId('push-unsupported');
+  await expect(card).toContainText('Ce navigateur ne reçoit pas de notifications.');
+  await expect(card).toContainText(
+    'Ouvert depuis une autre app (Gmail, WhatsApp…) ? Ouvrez Squirl dans votre navigateur.',
+  );
+  await expect(card).toContainText('Sinon, essayez avec Chrome, Edge, Firefox ou Safari à jour.');
+});
+
+test.describe('on an iPhone', () => {
   test.use({
     userAgent:
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
@@ -197,5 +212,22 @@ test.describe('on an iPhone, in Safari', () => {
     await expect(page.getByTestId('push-install')).toContainText('Sur l’écran d’accueil');
     // The kinds of notifications can still be chosen for the member's other devices.
     await expect(page.getByTestId('topics').getByRole('switch')).toHaveCount(7);
+  });
+
+  test('once installed, blocked notifications lead to the iPhone settings', async ({ page }) => {
+    // Opened from the home screen icon, after refusing notifications.
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('fakePush')) {
+        localStorage.setItem('fakePush', JSON.stringify({ permission: 'denied', endpoint: null }));
+      }
+      Object.defineProperty(navigator, 'standalone', { configurable: true, value: true });
+    });
+    await fakePush(page, 'denied');
+    await newHousehold(page, 'Alex');
+    await page.goto('/#/notifications');
+    await expect(page.getByTestId('push-denied')).toContainText(
+      'Réglages de l’iPhone › Notifications › Squirl › Autoriser les notifications.',
+    );
+    await expect(page.getByTestId('push-denied')).not.toContainText('réglages du navigateur');
   });
 });
