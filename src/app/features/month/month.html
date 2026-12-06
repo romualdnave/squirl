@@ -1,5 +1,5 @@
 <nav class="topbar">
-  <a routerLink="/home" class="back">
+  <a [routerLink]="fromList() ? '/months' : '/home'" class="back" data-testid="month-back">
     <svg
       width="20"
       height="20"
@@ -13,7 +13,7 @@
     >
       <path d="M15 6l-6 6 6 6" />
     </svg>
-    {{ 'month.back' | t }}
+    {{ (fromList() ? 'months.title' : 'month.back') | t }}
   </a>
 </nav>
 <h1>{{ title() }}</h1>
