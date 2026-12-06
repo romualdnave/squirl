@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, effect, input, signal } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { TranslatePipe } from '../core/i18n/i18n';
 import { MessageKey } from '../core/i18n/messages';
@@ -17,9 +17,20 @@ export class FieldError {
   readonly control = input.required<AbstractControl>();
   readonly submitted = input(false);
 
-  // Plain methods, not computed signals: form controls are not signals, and the
-  // template is checked again after every event of the form.
-  protected key(): MessageKey | null {
+  /** Bumped by every event of the control: form controls are not signals. */
+  private readonly changes = signal(0);
+
+  constructor() {
+    // Without this, a message would stay when the field is fixed or reset
+    // from elsewhere: the component is only checked when its inputs change.
+    effect((onCleanup) => {
+      const subscription = this.control().events.subscribe(() => this.changes.update((n) => n + 1));
+      onCleanup(() => subscription.unsubscribe());
+    });
+  }
+
+  protected readonly key = computed<MessageKey | null>(() => {
+    this.changes();
     const control = this.control();
     if (!control.invalid || !(control.touched || this.submitted())) {
       return null;
@@ -31,10 +42,11 @@ export class FieldError {
     if (errors['pattern']) return 'error.code';
     if (errors['amount']) return 'error.amount';
     return 'error.generic';
-  }
+  });
 
-  protected params(): Record<string, number> | undefined {
+  protected readonly params = computed<Record<string, number> | undefined>(() => {
+    this.changes();
     const min = this.control().errors?.['minlength']?.requiredLength;
     return min ? { min } : undefined;
-  }
+  });
 }

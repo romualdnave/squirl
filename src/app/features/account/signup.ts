@@ -1,6 +1,7 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { accountDraft } from '../../core/account-draft';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
 import { TranslatePipe } from '../../core/i18n/i18n';
@@ -50,7 +51,7 @@ import { InvitePreview } from '../../core/households';
     </p>
   `,
 })
-export class SignUp {
+export class SignUp implements OnInit {
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
 
@@ -67,6 +68,14 @@ export class SignUp {
   protected readonly submitted = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
+
+  /** Back from the code screen to correct the address: the form as it was. */
+  ngOnInit(): void {
+    const draft = accountDraft.take('signup');
+    if (draft) {
+      this.form.setValue({ name: draft.name, email: draft.email, password: draft.password });
+    }
+  }
 
   /** The planned member's first name, unless one is typed already. */
   protected prefill(preview: InvitePreview | null): void {
@@ -90,6 +99,7 @@ export class SignUp {
     this.error.set(null);
     try {
       await this.auth.signUp(email.trim(), password, name.trim(), invite);
+      accountDraft.set({ from: 'signup', name, email: email.trim(), password });
       await this.router.navigate(['/verify'], { queryParams: { email: email.trim() } });
     } catch (error) {
       this.error.set(errorMessage(error));

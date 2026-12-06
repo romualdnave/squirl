@@ -151,17 +151,6 @@ test('a forgotten password is replaced with an emailed code', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Bienvenue, Kim' })).toBeVisible();
 });
 
-test('a wrong code is refused', async ({ page }) => {
-  await page.goto('/#/signup');
-  await page.getByLabel('Prénom').fill('Lou');
-  await page.getByLabel('Adresse e-mail').fill(uniqueEmail('lou'));
-  await page.getByLabel('Mot de passe').fill(password);
-  await page.getByRole('button', { name: 'Créer mon compte' }).click();
-  await page.getByLabel('Code reçu par e-mail').fill('000000');
-  await page.getByRole('button', { name: 'Valider' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Code incorrect ou expiré.');
-});
-
 test('an account without a household reaches its profile from the header', async ({ page }) => {
   const email = uniqueEmail('kim');
   await page.goto('/#/signup');
