@@ -121,30 +121,43 @@ import { PushCard } from './push-card';
             </div>
           }
         </a>
+        <a class="card all-months" routerLink="/months" data-testid="all-months-link">
+          <svg
+            class="calendar"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+            <path d="M3.5 10h17M8 3v4M16 3v4" />
+          </svg>
+          <span class="all-text">
+            <b>{{ 'months.title' | t }}</b>
+            <span class="muted">{{ monthsCount() }}</span>
+          </span>
+          <svg
+            class="chevron"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </a>
       } @else if (summaries()) {
         <p class="muted">{{ 'home.noMonth' | t }}</p>
-      }
-
-      @if (treasury() !== null) {
-        <a class="card treasury" routerLink="/treasury" data-testid="treasury-card">
-          <span class="eyebrow">{{ 'treasury.card' | t }}</span>
-          <p class="big" [class.bad]="treasury()! < 0">{{ treasury()! | money: 'eur' }}</p>
-          @if (lastCarry(); as carry) {
-            <p class="small">
-              <b [class.good]="carry.delta > 0" [class.bad]="carry.delta < 0">{{
-                carry.delta | money: 'signed'
-              }}</b>
-              {{
-                'treasury.lastCarry' | t: { month: monthOnly(carry.key), date: carryOn(carry.key) }
-              }}
-            </p>
-          }
-          @if (nextCarry(); as key) {
-            <p class="small muted">
-              {{ 'treasury.nextCarry' | t: { month: monthOnly(key), date: carryOn(key) } }}
-            </p>
-          }
-        </a>
       }
 
       @if (toPrepare(); as key) {
@@ -172,59 +185,26 @@ import { PushCard } from './push-card';
         </sq-sheet>
       }
 
-      @if (others().length) {
-        <p class="eyebrow section-label">{{ 'home.otherMonths' | t }}</p>
-        <ul class="card rows months">
-          @for (month of others(); track month.id) {
-            <li>
-              <a [routerLink]="['/month', month.key]">
-                <span>
-                  <b>
-                    {{ name(month.key) }}
-                    @if (month.locked) {
-                      <svg
-                        class="lock"
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2.2"
-                        stroke-linecap="round"
-                        aria-label="🔒"
-                      >
-                        <rect x="5" y="11" width="14" height="10" rx="2" />
-                        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-                      </svg>
-                    }
-                  </b>
-                  <span [class]="month.delta < 0 ? 'bad' : 'good'">
-                    @if (month.delta > 0) {
-                      {{ 'home.under' | t: { amount: (month.delta | money: 'eur') } }}
-                    } @else if (month.delta < 0) {
-                      {{ 'home.overBudget' | t: { amount: (-month.delta | money: 'eur') } }}
-                    } @else {
-                      {{ 'home.onBudget' | t }}
-                    }
-                  </span>
-                </span>
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M9 6l6 6-6 6" />
-                </svg>
-              </a>
-            </li>
+      @if (treasury() !== null) {
+        <a class="card treasury" routerLink="/treasury" data-testid="treasury-card">
+          <span class="eyebrow">{{ 'treasury.card' | t }}</span>
+          <p class="big" [class.bad]="treasury()! < 0">{{ treasury()! | money: 'eur' }}</p>
+          @if (lastCarry(); as carry) {
+            <p class="small">
+              <b [class.good]="carry.delta > 0" [class.bad]="carry.delta < 0">{{
+                carry.delta | money: 'signed'
+              }}</b>
+              {{
+                'treasury.lastCarry' | t: { month: monthOnly(carry.key), date: carryOn(carry.key) }
+              }}
+            </p>
           }
-        </ul>
+          @if (nextCarry(); as key) {
+            <p class="small muted">
+              {{ 'treasury.nextCarry' | t: { month: monthOnly(key), date: carryOn(key) } }}
+            </p>
+          }
+        </a>
       }
     }
   `,
@@ -296,9 +276,39 @@ import { PushCard } from './push-card';
     .current {
       display: block;
       padding: 16px;
-      margin: 16px 0;
+      margin: 16px 0 0;
+      border-bottom-color: var(--line-soft);
+      border-bottom-left-radius: 0;
+      border-bottom-right-radius: 0;
       color: inherit;
       text-decoration: none;
+    }
+    .all-months {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 64px;
+      margin: 0 0 16px;
+      padding: 12px 16px;
+      border-top: 0;
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+      color: inherit;
+      text-decoration: none;
+    }
+    .calendar {
+      flex: none;
+      color: var(--pen);
+    }
+    .all-text {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      line-height: 1.35;
+    }
+    .all-text .muted {
+      font-size: 14px;
     }
     .treasury {
       display: block;
@@ -361,34 +371,6 @@ import { PushCard } from './push-card';
       background: var(--danger-soft);
       color: var(--danger);
     }
-    .months a {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      color: inherit;
-      text-decoration: none;
-    }
-    .months a > span {
-      display: flex;
-      flex-direction: column;
-    }
-    .months b {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .lock {
-      color: var(--muted);
-    }
-    .good {
-      color: var(--pen-dark);
-      font-size: 14px;
-    }
-    .bad {
-      color: var(--danger);
-      font-size: 14px;
-    }
   `,
 })
 export class Home implements OnInit {
@@ -411,9 +393,18 @@ export class Home implements OnInit {
     return all.find((m) => m.key === this.today) ?? all[0] ?? null;
   });
   protected readonly featuredTotals = signal<MonthTotals | null>(null);
-  protected readonly others = computed(() =>
-    (this.summaries() ?? []).filter((m) => m.id !== this.featured()?.id),
-  );
+  /** "4 mois, depuis septembre 2026", under "Tous les mois". */
+  protected readonly monthsCount = computed(() => {
+    const all = this.summaries() ?? [];
+    const first = all.at(-1);
+    if (!first) {
+      return '';
+    }
+    return this.i18n.t(all.length === 1 ? 'home.allMonthsOne' : 'home.allMonthsMany', {
+      count: all.length,
+      month: this.name(first.key, true),
+    });
+  });
   protected readonly toPrepare = computed(() => {
     const all = this.summaries();
     return all
