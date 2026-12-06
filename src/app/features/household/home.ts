@@ -1,5 +1,4 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MonthTotals, buildLines, monthTotals } from '../../budget/budget';
 import { monthKey, monthName, monthOnly, monthToPrepare } from '../../budget/month-key';
@@ -15,134 +14,86 @@ import { reloadOnChange } from '../../core/live';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { MessageKey } from '../../core/i18n/messages';
 import { Sheet } from '../../ui/sheet';
-import { PlanMember } from './plan-member';
 import { Prepare } from './prepare';
 import { PushCard } from './push-card';
 
-/** The household home: the current month, the other months, the invitation. */
+/** The household home: the current month, the treasury, the other months. */
 @Component({
   selector: 'sq-home',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, Prepare, PlanMember, PushCard],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, Prepare, PushCard],
   template: `
     @if (household(); as household) {
-      <h1 data-testid="household-name">{{ household.name }}</h1>
-      <p class="muted">{{ 'home.hello' | t: { name: me()?.displayName ?? '' } }}</p>
-
-      <section class="card block">
-        <h2>{{ 'home.members' | t }}</h2>
-        <ul class="members" data-testid="members">
-          @for (member of household.members; track member.userId) {
-            <li>
-              <span class="avatar">{{ member.displayName.charAt(0) }}</span>
-              {{ member.displayName }}
-              @if (member.userId === me()?.userId) {
-                <span class="muted">({{ 'home.you' | t }})</span>
-              }
-            </li>
-          }
-          @if (planned(); as planned) {
-            <li data-testid="planned-member">
-              <span class="avatar planned">{{ planned.displayName.charAt(0) }}</span>
-              <span class="who">
-                {{ planned.displayName }}
-                <small class="muted">{{ 'home.planned' | t }}</small>
-              </span>
-              <button
-                class="btn link edit"
-                type="button"
-                (click)="planning.set(true)"
-                [attr.aria-label]="'home.plannedEditOf' | t: { name: planned.displayName }"
-              >
-                {{ 'home.plannedEdit' | t }}
-              </button>
-            </li>
-          }
-        </ul>
-      </section>
+      <div class="title">
+        <h1 data-testid="household-name">{{ household.name }}</h1>
+        <a
+          routerLink="/household"
+          class="settings"
+          data-testid="settings-link"
+          [attr.aria-label]="'settings.title' | t"
+        >
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+            />
+          </svg>
+        </a>
+      </div>
 
       @if (household.members.length < 2) {
-        @if (!planned() && !invitation()) {
-          <section class="card block" data-testid="duo-card">
-            <h2>{{ 'home.duoTitle' | t }}</h2>
-            <p class="muted">{{ 'home.duoBody' | t }}</p>
-            <button class="btn primary" type="button" (click)="planning.set(true)">
-              {{ 'home.planPlace' | t }}
-            </button>
-            <button class="btn secondary" type="button" (click)="invite()" [disabled]="busy()">
-              {{ 'home.inviteNow' | t }}
-            </button>
-            @if (error(); as error) {
-              <p class="form-error" role="alert">{{ error | t }}</p>
-            }
-          </section>
-        } @else {
-          <section class="card block" data-testid="invite-card">
-            <h2>
+        <a class="card reminder" routerLink="/household" data-testid="household-reminder">
+          <span class="avatar planned" aria-hidden="true">{{
+            planned()?.displayName?.charAt(0) ?? '+'
+          }}</span>
+          <span class="reminder-text">
+            <b>
               @if (planned(); as planned) {
-                {{ 'home.inviteNamed' | t: { name: planned.displayName } }}
+                {{ 'home.reminderPlanned' | t: { name: planned.displayName } }}
+              } @else if (invitation()) {
+                {{ 'home.reminderInvited' | t }}
               } @else {
-                {{ 'home.inviteTitle' | t }}
+                {{ 'home.duoTitle' | t }}
               }
-            </h2>
-            @if (invitation(); as invitation) {
-              <p class="muted">{{ 'home.inviteBody' | t }}</p>
-              <p class="invite-link" data-testid="invite-link">{{ link() }}</p>
-              <p class="muted" data-testid="invite-code">
-                {{ 'home.inviteCode' | t: { code: invitation.code } }}
-              </p>
-              <div class="actions">
-                <button class="btn secondary" type="button" (click)="copy()">
-                  {{ (copied() ? 'home.inviteCopied' : 'home.inviteCopy') | t }}
-                </button>
-                @if (canShare) {
-                  <button class="btn secondary" type="button" (click)="share()">
-                    {{ 'home.inviteShare' | t }}
-                  </button>
-                }
-              </div>
-              <p class="hint" data-testid="invite-expiry">
-                {{ 'home.inviteExpires' | t: { date: expiry() } }}
-              </p>
-              <p class="hint">{{ 'home.inviteCodeHint' | t }}</p>
-              <button class="btn link" type="button" (click)="invite()" [disabled]="busy()">
-                {{ 'home.inviteRenew' | t }}
-              </button>
-            } @else {
-              <p class="muted">{{ 'home.inviteIntro' | t }}</p>
-              @if (planned(); as planned) {
-                <p class="muted">{{ 'home.plannedWaits' | t: { name: planned.displayName } }}</p>
+            </b>
+            <span class="muted">
+              @if (invitation()) {
+                {{ 'home.reminderExpires' | t: { date: expiry() } }}
+              } @else if (planned(); as planned) {
+                {{ 'home.reminderLater' | t: { name: planned.displayName } }}
+              } @else {
+                {{ 'home.reminderDuo' | t }}
               }
-              <button class="btn primary" type="button" (click)="invite()" [disabled]="busy()">
-                {{ 'home.inviteCreate' | t }}
-              </button>
-            }
-            @if (!planned()) {
-              <button class="btn link" type="button" (click)="planning.set(true)">
-                {{ 'home.planPlace' | t }}
-              </button>
-            }
-            @if (error(); as error) {
-              <p class="form-error" role="alert">{{ error | t }}</p>
-            }
-          </section>
-        }
+            </span>
+          </span>
+          <svg
+            class="chevron"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </a>
       }
 
       @if (other(); as other) {
         <sq-push-card [other]="other.displayName" />
-      }
-
-      @if (planning()) {
-        <sq-sheet
-          [heading]="
-            planned()
-              ? ('plan.editTitle' | t: { name: planned()!.displayName })
-              : ('plan.title' | t)
-          "
-          (closed)="planning.set(false)"
-        >
-          <sq-plan-member (done)="planning.set(false)" />
-        </sq-sheet>
       }
 
       @if (featured(); as month) {
@@ -278,33 +229,67 @@ import { PushCard } from './push-card';
     }
   `,
   styles: `
-    .block {
-      padding: 16px;
-      margin: 16px 0;
-    }
     h2 {
       font-size: 18px;
       margin: 0 0 10px;
     }
-    .members {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: grid;
-      gap: 8px;
-    }
-    .members li {
+    .title {
       display: flex;
       align-items: center;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 24px 0 0;
+    }
+    .title h1 {
+      margin: 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .settings {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 44px;
+      height: 44px;
+      margin-right: -10px;
+      border-radius: 50%;
+      color: var(--ink);
+    }
+    .reminder {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 16px 0;
+      padding: 12px 16px;
+      color: inherit;
+      text-decoration: none;
+    }
+    .reminder-text {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
+      line-height: 1.35;
+    }
+    .reminder-text b {
+      font-weight: 600;
+    }
+    .reminder-text .muted {
+      font-size: 14px;
+    }
+    .chevron {
+      flex: none;
+      color: var(--muted);
     }
     .avatar {
       display: inline-grid;
       place-items: center;
+      flex: none;
+      box-sizing: border-box;
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: var(--pen-soft);
+      border: 2px dashed var(--pen);
       color: var(--pen-dark);
       font-weight: 700;
     }
@@ -404,31 +389,6 @@ import { PushCard } from './push-card';
       color: var(--danger);
       font-size: 14px;
     }
-    .invite-link {
-      overflow-wrap: anywhere;
-      font-weight: 600;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .actions .btn {
-      flex: 1;
-    }
-    .avatar.planned {
-      background: none;
-      border: 2px dashed var(--pen);
-    }
-    .members .who {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-    }
-    .members .edit {
-      width: auto;
-      margin: 0;
-    }
   `,
 })
 export class Home implements OnInit {
@@ -437,12 +397,8 @@ export class Home implements OnInit {
   private readonly router = inject(Router);
   private readonly i18n = inject(I18n);
   private readonly households = inject(Households);
-  private readonly document = inject(DOCUMENT);
 
   protected readonly household = this.households.current;
-  protected readonly me = computed(() =>
-    this.household()?.members.find((m) => m.userId === this.auth.user()?.id),
-  );
   /** The other member, once the household has its two members. */
   protected readonly other = computed(
     () => this.household()?.members.find((m) => m.userId !== this.auth.user()?.id) ?? null,
@@ -479,25 +435,15 @@ export class Home implements OnInit {
     () => (this.summaries() ?? []).filter((m) => !m.closed).at(-1)?.key ?? null,
   );
   protected readonly planned = computed(() => this.household()?.planned ?? null);
-  /** The sheet to declare or edit the planned member. */
-  protected readonly planning = signal(false);
-  /** The valid invitation; it goes away by itself when it expires. */
+  /** The valid invitation, for the reminder; it goes away when it expires. */
   protected readonly invitation = signal<Invite | null>(null);
   protected readonly expiry = computed(() => {
     const invitation = this.invitation();
     return invitation ? dayTime(new Date(invitation.expiresAt), this.i18n.locale()) : '';
   });
-  protected readonly canShare = typeof this.document.defaultView?.navigator.share === 'function';
   private expiryTimer: ReturnType<typeof setTimeout> | null = null;
-  protected readonly copied = signal(false);
   protected readonly busy = signal(false);
-  protected readonly error = signal<MessageKey | null>(null);
   protected readonly prepareError = signal<MessageKey | null>(null);
-
-  protected readonly link = computed(() => {
-    const location = this.document.location;
-    return `${location.origin}${location.pathname}#/join/${this.invitation()?.code}`;
-  });
 
   constructor() {
     reloadOnChange(() => this.load());
@@ -511,7 +457,6 @@ export class Home implements OnInit {
       this.expiryTimer = null;
     }
     this.invitation.set(invitation);
-    this.copied.set(false);
     if (invitation) {
       const left = new Date(invitation.expiresAt).getTime() - Date.now();
       this.expiryTimer = setTimeout(() => this.showInvitation(null), Math.max(0, left));
@@ -597,29 +542,5 @@ export class Home implements OnInit {
     } finally {
       this.busy.set(false);
     }
-  }
-
-  async invite(): Promise<void> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      this.showInvitation(await this.households.createInvite());
-    } catch (error) {
-      this.error.set(errorMessage(error));
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  async copy(): Promise<void> {
-    await this.document.defaultView?.navigator.clipboard?.writeText(this.link()).catch(() => {});
-    this.copied.set(true);
-  }
-
-  async share(): Promise<void> {
-    const text = this.i18n.t('home.inviteShareText', { household: this.household()?.name ?? '' });
-    await this.document.defaultView?.navigator
-      .share({ title: 'Squirl', text, url: this.link() })
-      .catch(() => {});
   }
 }

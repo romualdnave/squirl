@@ -5,15 +5,20 @@ import { TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { FieldError } from '../../ui/field-error';
 
-/** The first name shown in the household. */
+/** A name to change: the first name shown in the household, or the household's. */
 @Component({
   selector: 'sq-name-form',
   imports: [ReactiveFormsModule, TranslatePipe, FieldError],
   template: `
-    <p class="muted">{{ 'profile.nameHint' | t }}</p>
+    <p class="muted">{{ hint() | t }}</p>
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <label for="profile-name">{{ 'field.name' | t }}</label>
-      <input id="profile-name" formControlName="name" autocomplete="given-name" maxlength="40" />
+      <label for="name-field">{{ label() | t }}</label>
+      <input
+        id="name-field"
+        formControlName="name"
+        [attr.autocomplete]="autocomplete()"
+        [attr.maxlength]="maxLength()"
+      />
       <sq-field-error [control]="form.controls.name" [submitted]="submitted()" />
       @if (error(); as error) {
         <p class="form-error" role="alert">{{ error | t }}</p>
@@ -26,6 +31,10 @@ import { FieldError } from '../../ui/field-error';
 })
 export class NameForm implements OnInit {
   readonly current = input.required<string>();
+  readonly label = input<MessageKey>('field.name');
+  readonly hint = input<MessageKey>('profile.nameHint');
+  readonly autocomplete = input('given-name');
+  readonly maxLength = input(40);
   /** Saves the name; rejects with a Supabase error. */
   readonly save = input.required<(name: string) => Promise<void>>();
   readonly done = output<void>();

@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { monthName } from '../../budget/month-key';
 import { Auth } from '../../core/auth';
-import { errorMessage } from '../../core/errors';
 import { latestRelease } from '../../core/changelog';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
@@ -17,7 +16,7 @@ import { EmailForm } from './email-form';
 import { NameForm } from './name-form';
 import { PasswordForm } from './password-form';
 
-type Panel = 'name' | 'email' | 'password' | 'leave';
+type Panel = 'name' | 'email' | 'password';
 
 const pushStateKeys: Record<PushState, MessageKey> = {
   on: 'notif.stateOn',
@@ -28,8 +27,8 @@ const pushStateKeys: Record<PushState, MessageKey> = {
 };
 
 /**
- * The account: first name, address, password, language; sign out or leave the
- * household. Without a household, only what belongs to the account is shown.
+ * The account: first name, address, password, language; sign out. The
+ * household's own settings are on their screen (see ../household/settings.ts).
  */
 @Component({
   selector: 'sq-profile',
@@ -119,11 +118,6 @@ const pushStateKeys: Record<PushState, MessageKey> = {
     <ul class="card rows actions">
       @if (household()) {
         <li>
-          <a routerLink="/categories" class="row-link" data-testid="categories-link">
-            {{ 'categories.open' | t }}
-          </a>
-        </li>
-        <li>
           <a routerLink="/notifications" class="row-link" data-testid="notifications-link">
             {{ 'notif.title' | t }}
             <span class="muted version" data-testid="push-state">{{ pushStateKey() | t }}</span>
@@ -145,13 +139,6 @@ const pushStateKeys: Record<PushState, MessageKey> = {
       <li>
         <button type="button" (click)="onboarding.signOut()">{{ 'home.signOut' | t }}</button>
       </li>
-      @if (household()) {
-        <li>
-          <button type="button" class="danger" (click)="open('leave')">
-            {{ 'profile.leave' | t }}
-          </button>
-        </li>
-      }
     </ul>
 
     @switch (panel()) {
@@ -168,34 +155,6 @@ const pushStateKeys: Record<PushState, MessageKey> = {
       @case ('password') {
         <sq-sheet [heading]="'profile.passwordTitle' | t" (closed)="close()">
           <sq-password-form (done)="close('profile.passwordDone')" />
-        </sq-sheet>
-      }
-      @case ('leave') {
-        <sq-sheet
-          [heading]="'profile.leaveTitle' | t: { household: household()?.name ?? '' }"
-          (closed)="close()"
-        >
-          <p>
-            @if (other(); as other) {
-              {{ 'profile.leaveShared' | t: { other: other.displayName } }}
-            } @else {
-              {{ 'profile.leaveLast' | t }}
-            }
-          </p>
-          @if (error(); as error) {
-            <p class="form-error" role="alert">{{ error | t }}</p>
-          }
-          <button
-            class="btn primary danger-fill"
-            type="button"
-            (click)="leave()"
-            [disabled]="busy()"
-          >
-            {{ (other() ? 'profile.leaveConfirm' : 'profile.deleteConfirm') | t }}
-          </button>
-          <button class="btn link" type="button" (click)="close()">
-            {{ 'profile.cancel' | t }}
-          </button>
         </sq-sheet>
       }
     }
@@ -291,15 +250,6 @@ const pushStateKeys: Record<PushState, MessageKey> = {
       border-radius: 50%;
       background: var(--danger);
     }
-    .actions .danger {
-      color: var(--danger);
-    }
-    .danger-fill {
-      background: var(--danger);
-    }
-    .danger-fill:hover {
-      background: var(--danger);
-    }
   `,
 })
 export class Profile {
@@ -317,9 +267,6 @@ export class Profile {
   protected readonly household = this.households.current;
   protected readonly me = computed(() =>
     this.household()?.members.find((m) => m.userId === this.auth.user()?.id),
-  );
-  protected readonly other = computed(
-    () => this.household()?.members.find((m) => m.userId !== this.auth.user()?.id) ?? null,
   );
   protected readonly name = computed(() => this.me()?.displayName ?? this.auth.name());
   protected readonly initial = computed(() => this.name().charAt(0).toUpperCase());
@@ -339,8 +286,6 @@ export class Profile {
 
   protected readonly panel = signal<Panel | null>(null);
   protected readonly done = signal<MessageKey | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly error = signal<MessageKey | null>(null);
 
   /** The new first name goes to the household, if any, and to the account. */
   protected readonly rename = async (name: string): Promise<void> => {
@@ -363,6 +308,8 @@ export class Profile {
       '/home': 'month.back',
       '/create': 'create.title',
       '/treasury': 'treasury.title',
+      '/household': 'settings.title',
+      '/categories': 'categories.title',
     };
     if (names[path]) {
       return this.i18n.t(names[path]);
@@ -379,25 +326,11 @@ export class Profile {
 
   protected open(panel: Panel): void {
     this.done.set(null);
-    this.error.set(null);
     this.panel.set(panel);
   }
 
   protected close(done: MessageKey | null = null): void {
     this.panel.set(null);
     this.done.set(done);
-  }
-
-  protected async leave(): Promise<void> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      await this.households.leave();
-      await this.router.navigateByUrl('/start');
-    } catch (error) {
-      this.error.set(errorMessage(error));
-    } finally {
-      this.busy.set(false);
-    }
   }
 }

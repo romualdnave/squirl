@@ -4,6 +4,7 @@ import {
   joinAs,
   monthKeyFromNow,
   newHousehold,
+  openSettings,
   password,
   signUp,
   uniqueEmail,
@@ -11,7 +12,7 @@ import {
 
 test.use({ locale: 'fr-FR' });
 
-test('the profile changes the name, password and address, and leaves the household', async ({
+test('the profile changes the name, password and address; the settings leave the household', async ({
   page,
   browser,
 }) => {
@@ -26,9 +27,13 @@ test('the profile changes the name, password and address, and leaves the househo
   await expect(page.getByRole('button', { name: /^Langue :/ })).toHaveCount(0);
   const sam = await joinAs(page, browser, 'Sam');
 
+  await openSettings(sam);
   await page.getByRole('link', { name: 'Profil' }).click();
   await expect(page.getByTestId('profile-name')).toHaveText('Alex');
   await expect(page.getByTestId('profile-email')).toHaveText(email);
+  // The household's own settings are no longer in the profile.
+  await expect(page.getByTestId('categories-link')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Quitter le foyer' })).toHaveCount(0);
 
   // First name: shown to the other member at once.
   await page.getByRole('button', { name: 'Modifier : Prénom' }).click();
@@ -73,8 +78,8 @@ test('the profile changes the name, password and address, and leaves the househo
   await page.getByRole('button', { name: 'Se connecter' }).click();
   await expect(page.getByTestId('household-name')).toHaveText('Foyer Alex');
 
-  // Sam leaves: Alex keeps the household and can invite again.
-  await sam.getByRole('link', { name: 'Profil' }).click();
+  // Sam leaves from the settings: Alex keeps the household and can invite again.
+  await openSettings(page);
   await sam.getByRole('button', { name: 'Quitter le foyer' }).click();
   sheet = sam.getByRole('dialog', { name: 'Quitter « Foyer Alex » ?' });
   await expect(sheet).toContainText('Alexandre garde le foyer et toutes ses données.');
@@ -84,7 +89,6 @@ test('the profile changes the name, password and address, and leaves the househo
   await expect(page.getByRole('button', { name: 'L’inviter maintenant' })).toBeVisible();
 
   // The last member deletes the household when leaving.
-  await page.getByRole('link', { name: 'Profil' }).click();
   await page.getByRole('button', { name: 'Quitter le foyer' }).click();
   sheet = page.getByRole('dialog', { name: 'Quitter « Foyer Alex » ?' });
   await expect(sheet).toContainText('Vous êtes le seul membre');
@@ -98,7 +102,13 @@ test('the profile is one tap away from every screen but itself and those it open
   await newHousehold(page, 'Alex');
   const avatar = page.getByTestId('profile-link');
   const base = page.url().replace(/#.*$/, '#');
-  for (const path of ['/home', '/treasury', '/categories', `/month/${monthKeyFromNow()}`]) {
+  for (const path of [
+    '/home',
+    '/household',
+    '/treasury',
+    '/categories',
+    `/month/${monthKeyFromNow()}`,
+  ]) {
     await page.goto(`${base}${path}`);
     await expect(avatar).toBeVisible();
     await expect(avatar).toHaveText('A');

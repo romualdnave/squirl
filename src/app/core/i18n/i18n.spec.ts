@@ -35,11 +35,11 @@ describe('I18n', () => {
   it('switches language and updates the document', () => {
     const i18n = TestBed.inject(I18n);
     i18n.use('en');
-    expect(i18n.t('home.hello', { name: 'Sam' })).toBe('Hello Sam');
+    expect(i18n.t('home.inviteNamed', { name: 'Sam' })).toBe('Invite Sam');
     expect(i18n.locale()).toBe('en-GB');
     expect(document.documentElement.lang).toBe('en');
     i18n.use('fr');
-    expect(i18n.t('home.hello', { name: 'Sam' })).toBe('Bonjour Sam');
+    expect(i18n.t('home.inviteNamed', { name: 'Sam' })).toBe('Inviter Sam');
   });
 
   it('remembers a language chosen by hand, over the browser one', () => {

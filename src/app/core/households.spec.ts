@@ -41,6 +41,18 @@ describe('Households', () => {
     expect(calls).toContainEqual(['from', 'households']);
   });
 
+  it('renames the household, then reads it again', async () => {
+    const { households, calls } = setup();
+    households.current.set({ id: 'h', name: 'Foyer', createdBy: 'u1', members: [], planned: null });
+    await households.renameHousehold('Alex & Sam');
+    expect(calls.slice(0, 3)).toEqual([
+      ['from', 'households'],
+      ['update', { name: 'Alex & Sam' }],
+      ['eq', 'id', 'h'],
+    ]);
+    expect(calls.filter((call) => call[0] === 'from')).toHaveLength(2);
+  });
+
   it('leaves the household and forgets it', async () => {
     const { households, client } = setup();
     households.current.set({ id: 'h', name: 'Foyer', createdBy: 'u1', members: [], planned: null });
