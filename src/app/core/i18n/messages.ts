@@ -75,7 +75,7 @@ export const fr = {
   'notif.stateInstall': 'Installez d’abord Squirl',
   'notif.stateUnsupported': 'Non disponibles ici',
   'notif.device': 'Cet appareil',
-  'notif.switch': 'Notifications activées',
+  'notif.switch': 'Recevoir les notifications',
   'notif.since': '{device} · depuis le {date}',
   'notif.sinceOnly': 'Depuis le {date}',
   'notif.test': 'Envoyer une notification d’essai',
@@ -107,9 +107,13 @@ export const fr = {
   'notif.deniedTitle': 'Notifications bloquées',
   'notif.deniedBody':
     'Vous les avez refusées pour Squirl. Pour les réautoriser : réglages du navigateur › Notifications › {site} › Autoriser.',
+  'notif.deniedBodyApple':
+    'Vous les avez refusées pour Squirl. Pour les réautoriser : Réglages de l’{device} › Notifications › Squirl › Autoriser les notifications.',
   'notif.retry': 'J’ai réautorisé, réessayer',
-  'notif.unsupported':
-    'Ce navigateur ne reçoit pas de notifications. Essayez avec Chrome, Edge, Firefox ou Safari à jour.',
+  'notif.unsupported': 'Ce navigateur ne reçoit pas de notifications.',
+  'notif.unsupportedApp':
+    'Ouvert depuis une autre app (Gmail, WhatsApp…) ? Ouvrez Squirl dans votre navigateur.',
+  'notif.unsupportedTry': 'Sinon, essayez avec Chrome, Edge, Firefox ou Safari à jour.',
   'notif.unavailable':
     'Les notifications ne sont pas disponibles pour le moment. Réessayez dans quelques minutes.',
   'categories.backToMonth': 'Retour au mois',
@@ -611,7 +615,7 @@ export const en: Messages = {
   'notif.stateInstall': 'Install Squirl first',
   'notif.stateUnsupported': 'Not available here',
   'notif.device': 'This device',
-  'notif.switch': 'Notifications on',
+  'notif.switch': 'Receive notifications',
   'notif.since': '{device} · since {date}',
   'notif.sinceOnly': 'Since {date}',
   'notif.test': 'Send a test notification',
@@ -643,9 +647,13 @@ export const en: Messages = {
   'notif.deniedTitle': 'Notifications blocked',
   'notif.deniedBody':
     'You refused them for Squirl. To allow them again: browser settings › Notifications › {site} › Allow.',
+  'notif.deniedBodyApple':
+    'You refused them for Squirl. To allow them again: {device} Settings › Notifications › Squirl › Allow Notifications.',
   'notif.retry': 'I allowed them, try again',
-  'notif.unsupported':
-    'This browser does not receive notifications. Try an up-to-date Chrome, Edge, Firefox or Safari.',
+  'notif.unsupported': 'This browser does not receive notifications.',
+  'notif.unsupportedApp':
+    'Opened from another app (Gmail, WhatsApp…)? Open Squirl in your browser.',
+  'notif.unsupportedTry': 'Otherwise, try an up-to-date Chrome, Edge, Firefox or Safari.',
   'notif.unavailable': 'Notifications are not available right now. Try again in a few minutes.',
   'categories.backToMonth': 'Back to the month',
   'categories.organize': 'Organise the categories',

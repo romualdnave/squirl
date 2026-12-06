@@ -36,6 +36,20 @@ export function pushState(env: PushEnvironment): PushState {
   return env.permission === 'granted' && env.subscribed ? 'on' : 'off';
 }
 
+/**
+ * "iPhone" or "iPad", or null on any other device. An iPad in desktop mode
+ * reads as a Mac: its touch screen gives it away.
+ */
+export function appleDevice(
+  userAgent: string,
+  platform = '',
+  maxTouchPoints = 0,
+): 'iPhone' | 'iPad' | null {
+  if (/iPhone|iPod/.test(userAgent)) return 'iPhone';
+  if (/iPad/.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1)) return 'iPad';
+  return null;
+}
+
 /** "iPhone", "Android · Chrome", "Mac · Safari": enough to tell devices apart. */
 export function deviceName(userAgent: string): string {
   const system = /iPhone/.test(userAgent)
@@ -101,6 +115,12 @@ export class Push {
   readonly state = signal<PushState>('unsupported');
   /** This device as saved, once enabled. */
   readonly device = signal<PushDevice | null>(null);
+  /** An iPhone or iPad, whose notification settings are the device's, not the browser's. */
+  readonly appleDevice = appleDevice(
+    this.window.navigator.userAgent,
+    this.window.navigator.platform,
+    this.window.navigator.maxTouchPoints,
+  );
 
   private get supported(): boolean {
     const w = this.window as Window & { PushManager?: unknown; Notification?: unknown };
@@ -109,9 +129,7 @@ export class Push {
 
   private environment(subscribed: boolean): PushEnvironment {
     const navigator = this.window.navigator;
-    const ios =
-      /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const ios = this.appleDevice !== null;
     const standalone =
       this.window.matchMedia?.('(display-mode: standalone)').matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
