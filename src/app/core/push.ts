@@ -227,8 +227,6 @@ export class Push {
     await call(
       this.supabase.client.rpc('send_test_notification', { p_endpoint: subscription.endpoint }),
     );
-    // Send it now rather than at the next minute; the next minute will do otherwise.
-    await this.supabase.client.functions.invoke('push', { body: {} }).catch(() => undefined);
   }
 
   /**
