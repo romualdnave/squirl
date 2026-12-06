@@ -1,6 +1,6 @@
 -- Push notifications: which event queues which notification, for whom, when.
 begin;
-select plan(44);
+select plan(45);
 
 \set alex '\'a0000000-0000-0000-0000-00000000000a\''
 \set sam '\'b0000000-0000-0000-0000-00000000000b\''
@@ -131,6 +131,13 @@ select results_eq(
 select is(
   (select count(*)::int from private.notifications where user_id = :sam and type = 'N3' and group_key = 'N3:' || :alex),
   2, 'two entries of Alex''s, grouped'
+);
+select results_eq(
+  $$ select n.data ->> 'line', n.data ->> 'receipt' from private.notifications n
+     where n.type = 'N3' order by n.id $$,
+  format($$ values (%1$L, null::text), (%1$L, null::text), (null::text, %2$L) $$,
+    :'line_id', (select id from public.receipts where label = 'Remboursement mutuelle')),
+  'N3 names the line or the income entry it is about, for its link'
 );
 delete from private.notifications;
 

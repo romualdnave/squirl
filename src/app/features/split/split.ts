@@ -14,6 +14,7 @@ import { Sheet } from '../../ui/sheet';
 import { PlanMember } from '../household/plan-member';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
+import { spotlightTarget } from '../../ui/spotlight';
 import { MessageKey } from '../../core/i18n/messages';
 import { formatCents, parseAmount } from '../../core/money';
 import { amountText } from '../../ui/amount';
@@ -96,7 +97,11 @@ const modeKeys: Record<SplitMode, MessageKey> = {
       }
 
       @for (member of members(); track member.userId; let i = $index) {
-        <section class="card member" [attr.data-member]="member.displayName">
+        <section
+          class="card member"
+          [attr.data-member]="member.displayName"
+          [attr.data-member-id]="member.userId"
+        >
           <div class="who">
             <span
               class="avatar"
@@ -503,6 +508,8 @@ export class Split {
 
   /** Route parameter: "2026-12". */
   readonly key = input.required<string>();
+  /** From a notification's link: "me" or "planned", whose card it is about. */
+  readonly member = input<string>();
 
   protected readonly modes = splitModes;
   protected readonly modeKey = (mode: SplitMode) => modeKeys[mode];
@@ -580,6 +587,18 @@ export class Split {
       untracked(() => void this.load());
     });
     reloadOnChange(() => this.load());
+    // Opened from a notification: on the card of the member it is about.
+    spotlightTarget(() => {
+      const member = this.member();
+      if (!this.data() || !member) {
+        return null;
+      }
+      const me = this.auth.user()?.id;
+      const card = this.members().find((m) =>
+        member === 'planned' ? m.planned : member === 'me' && m.userId === me,
+      );
+      return card ? `[data-member-id="${CSS.escape(card.userId)}"]` : null;
+    });
   }
 
   /** Counts loads: only the latest one shows its result. */

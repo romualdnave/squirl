@@ -104,6 +104,16 @@ function key(month: string): string {
   return month.slice(0, 7);
 }
 
+/** The operation a month link points at: its line, or its income entry. */
+function operation(month: string, data: Record<string, unknown>): string {
+  const target = data.line
+    ? `?line=${encodeURIComponent(str(data.line))}`
+    : data.receipt
+      ? `?receipt=${encodeURIComponent(str(data.receipt))}`
+      : '';
+  return `#/month/${key(month)}${target}`;
+}
+
 const num = (value: unknown): number => Number(value ?? 0);
 const str = (value: unknown): string => String(value ?? '');
 
@@ -117,7 +127,8 @@ function event(n: Notification, lang: Lang): Event {
   const month = n.month ?? '';
   const m = month ? monthName(month, lang) : '';
   const my = month ? monthYear(month, lang) : '';
-  const split = `#/month/${key(month)}/split`;
+  // The split screen, on the recipient's own card.
+  const split = `#/month/${key(month)}/split?member=me`;
   const tag = `${n.type}:${month ? key(month) : ''}`;
   const base = { type: n.type, month: n.month, tag };
 
@@ -174,7 +185,7 @@ function event(n: Notification, lang: Lang): Event {
         line: fr
           ? `${str(d.author)} : ${str(d.label)}, ${amount}.`
           : `${str(d.author)}: ${str(d.label)}, ${amount}.`,
-        url: `#/month/${key(month)}`,
+        url: operation(month, d),
       };
     }
 
@@ -218,7 +229,7 @@ function event(n: Notification, lang: Lang): Event {
           : fr
             ? `Votre revenu de ${m} manque.`
             : `Your income for ${m} is missing.`,
-        url: split,
+        url: planned ? `#/month/${key(month)}/split?member=planned` : split,
       };
     }
 
@@ -354,7 +365,7 @@ function event(n: Notification, lang: Lang): Event {
         line: fr
           ? `${str(d.name)} a versé sa part de ${m} : ${money(num(d.amount), lang)}.`
           : `${str(d.name)} paid their share for ${m}: ${money(num(d.amount), lang)}.`,
-        url: split,
+        url: `#/month/${key(month)}/split`,
       };
     }
 
@@ -443,6 +454,8 @@ function entries(notifications: Notification[], lang: Lang): Event {
     })
     .filter((part): part is string => part !== null);
   const count = notifications.length;
+  // One operation's line or entry, when they all are on it.
+  const targets = new Set(notifications.map((n) => operation(month, n.data)));
   const title = fr
     ? `${author} a saisi ${count} opérations`
     : `${author} entered ${count} transactions`;
@@ -454,7 +467,7 @@ function entries(notifications: Notification[], lang: Lang): Event {
     title,
     body: capital([...totals, m].join(' · ')),
     line: `${title}${fr ? ' :' : ':'} ${totals.join(', ')}.`,
-    url: `#/month/${key(month)}`,
+    url: targets.size === 1 ? [...targets][0] : `#/month/${key(month)}`,
   };
 }
 
