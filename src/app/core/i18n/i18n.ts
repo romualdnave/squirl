@@ -29,6 +29,11 @@ export function interpolate(text: string, params?: Record<string, string | numbe
   );
 }
 
+/** Whether French elides "de" before this word: "d’Alex", but "de Romuald". */
+export function elidesBefore(word: string): boolean {
+  return /^[aeiouyàâäéèêëîïôöùûüœæ]/i.test(word.trim());
+}
+
 /** French elision before the months that start with a vowel: "de octobre" → "d’octobre". */
 export function elide(text: string): string {
   return text.replace(/\b([dD])e (avril|août|octobre)\b/g, '$1’$2');

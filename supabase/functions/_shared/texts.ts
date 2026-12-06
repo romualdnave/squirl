@@ -136,6 +136,22 @@ function event(n: Notification, lang: Lang): Event {
       };
     }
 
+    case 'N11': {
+      const title = fr ? 'Invitation refusée' : 'Invitation declined';
+      return {
+        ...base,
+        rank: 7,
+        title,
+        body: fr
+          ? `Le lien pour rejoindre ${str(d.household)} a été refusé. Vous pouvez en créer un nouveau.`
+          : `The link to join ${str(d.household)} was declined. You can create a new one.`,
+        line: fr
+          ? `Le lien pour rejoindre ${str(d.household)} a été refusé.`
+          : `The link to join ${str(d.household)} was declined.`,
+        url: '#/household',
+      };
+    }
+
     case 'N3': {
       const amount = money(num(d.amount), lang);
       const kind = str(d.kind);

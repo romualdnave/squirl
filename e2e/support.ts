@@ -106,6 +106,7 @@ export async function joinAs(page: Page, browser: Browser, name: string): Promis
   await other.goto(link);
   await other.getByRole('link', { name: 'Créer mon compte' }).click();
   await signUp(other, name, uniqueEmail(name.toLowerCase()));
+  await other.getByRole('button', { name: 'Rejoindre le foyer' }).click();
   await expect(other.getByTestId('household-name')).toBeVisible();
   await expect(page.getByTestId('members')).toContainText(name);
   await expect(page.getByTestId('invite-card')).toHaveCount(0);
