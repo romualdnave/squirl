@@ -274,7 +274,8 @@ test('the household settings rename the household and lead to the categories', a
   await backHome(page);
   await expect(page.getByTestId('household-name')).toHaveText('Chez nous');
 
-  // The other member may rename it too.
+  // The other member may rename it too: the new name shows at once on Alex's
+  // home, without reloading.
   const sam = await joinAs(page, browser, 'Sam');
   await openSettings(sam);
   await sam.getByRole('button', { name: 'Modifier : Nom du foyer' }).click();
@@ -282,6 +283,7 @@ test('the household settings rename the household and lead to the categories', a
   await samSheet.getByLabel('Nom du foyer').fill('Alex & Sam');
   await samSheet.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(sam.getByTestId('settings-name')).toHaveText('Alex & Sam');
-  await page.reload();
   await expect(page.getByTestId('household-name')).toHaveText('Alex & Sam');
+  await openSettings(page);
+  await expect(page.getByTestId('settings-name')).toHaveText('Alex & Sam');
 });
