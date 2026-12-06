@@ -36,7 +36,7 @@ type Panel =
         >
           <path d="M15 6l-6 6 6 6" />
         </svg>
-        {{ (from() ? 'categories.backToMonth' : 'profile.title') | t }}
+        {{ (from() ? 'categories.backToMonth' : 'settings.title') | t }}
       </a>
     </nav>
     <h1>{{ 'categories.title' | t }}</h1>
@@ -344,7 +344,7 @@ export class CategoriesPage {
   /** The month the user came from (query parameter), to go back to it. */
   readonly from = input<string>();
   protected readonly backLink = computed(() =>
-    this.from() ? ['/month', this.from()] : ['/profile'],
+    this.from() ? ['/month', this.from()] : ['/household'],
   );
 
   protected readonly items = signal<CategoryItem[] | null>(null);

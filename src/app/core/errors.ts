@@ -17,7 +17,7 @@ export function errorMessage(error: unknown): MessageKey {
     case 'household_full':
       return 'error.householdFull';
     case 'invalid_invite':
-      return 'error.invalidInvite';
+      return 'invite.invalid';
     case 'already_requested':
       return 'error.alreadyRequested';
     case 'cannot_request':

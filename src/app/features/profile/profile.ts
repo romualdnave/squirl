@@ -1,12 +1,13 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { monthName } from '../../budget/month-key';
 import { Auth } from '../../core/auth';
-import { errorMessage } from '../../core/errors';
 import { latestRelease } from '../../core/changelog';
 import { Households } from '../../core/households';
-import { TranslatePipe } from '../../core/i18n/i18n';
+import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { Onboarding } from '../../core/onboarding';
+import { ProfileReturn } from '../../core/profile-return';
 import { Push, PushState } from '../../core/push';
 import { WhatsNew } from '../../core/whats-new';
 import { LangSwitch } from '../../ui/lang-switch';
@@ -15,7 +16,7 @@ import { EmailForm } from './email-form';
 import { NameForm } from './name-form';
 import { PasswordForm } from './password-form';
 
-type Panel = 'name' | 'email' | 'password' | 'leave';
+type Panel = 'name' | 'email' | 'password';
 
 const pushStateKeys: Record<PushState, MessageKey> = {
   on: 'notif.stateOn',
@@ -25,13 +26,16 @@ const pushStateKeys: Record<PushState, MessageKey> = {
   unsupported: 'notif.stateUnsupported',
 };
 
-/** The account: first name, address, password, language; sign out or leave the household. */
+/**
+ * The account: first name, address, password, language; sign out. The
+ * household's own settings are on their screen (see ../household/settings.ts).
+ */
 @Component({
   selector: 'sq-profile',
   imports: [RouterLink, TranslatePipe, Sheet, LangSwitch, NameForm, EmailForm, PasswordForm],
   template: `
     <nav class="topbar">
-      <a routerLink="/home" class="back">
+      <a [routerLink]="back().link" class="back" data-testid="profile-back">
         <svg
           width="20"
           height="20"
@@ -45,14 +49,16 @@ const pushStateKeys: Record<PushState, MessageKey> = {
         >
           <path d="M15 6l-6 6 6 6" />
         </svg>
-        {{ 'month.back' | t }}
+        {{ back().label }}
       </a>
     </nav>
 
     <div class="who">
       <span class="big-avatar" aria-hidden="true">{{ initial() }}</span>
       <h1 data-testid="profile-name">{{ name() }}</h1>
-      <p class="muted">{{ household()?.name }}</p>
+      @if (household(); as household) {
+        <p class="muted" data-testid="profile-household">{{ household.name }}</p>
+      }
     </div>
     @if (done(); as done) {
       <p class="done" role="status">{{ done | t }}</p>
@@ -110,17 +116,14 @@ const pushStateKeys: Record<PushState, MessageKey> = {
     </ul>
 
     <ul class="card rows actions">
-      <li>
-        <a routerLink="/categories" class="row-link" data-testid="categories-link">
-          {{ 'categories.open' | t }}
-        </a>
-      </li>
-      <li>
-        <a routerLink="/notifications" class="row-link" data-testid="notifications-link">
-          {{ 'notif.title' | t }}
-          <span class="muted version" data-testid="push-state">{{ pushStateKey() | t }}</span>
-        </a>
-      </li>
+      @if (household()) {
+        <li>
+          <a routerLink="/notifications" class="row-link" data-testid="notifications-link">
+            {{ 'notif.title' | t }}
+            <span class="muted version" data-testid="push-state">{{ pushStateKey() | t }}</span>
+          </a>
+        </li>
+      }
       <li>
         <a routerLink="/whats-new" class="row-link">
           {{ 'notes.title' | t }}
@@ -135,11 +138,6 @@ const pushStateKeys: Record<PushState, MessageKey> = {
     <ul class="card rows actions">
       <li>
         <button type="button" (click)="onboarding.signOut()">{{ 'home.signOut' | t }}</button>
-      </li>
-      <li>
-        <button type="button" class="danger" (click)="open('leave')">
-          {{ 'profile.leave' | t }}
-        </button>
       </li>
     </ul>
 
@@ -157,34 +155,6 @@ const pushStateKeys: Record<PushState, MessageKey> = {
       @case ('password') {
         <sq-sheet [heading]="'profile.passwordTitle' | t" (closed)="close()">
           <sq-password-form (done)="close('profile.passwordDone')" />
-        </sq-sheet>
-      }
-      @case ('leave') {
-        <sq-sheet
-          [heading]="'profile.leaveTitle' | t: { household: household()?.name ?? '' }"
-          (closed)="close()"
-        >
-          <p>
-            @if (other(); as other) {
-              {{ 'profile.leaveShared' | t: { other: other.displayName } }}
-            } @else {
-              {{ 'profile.leaveLast' | t }}
-            }
-          </p>
-          @if (error(); as error) {
-            <p class="form-error" role="alert">{{ error | t }}</p>
-          }
-          <button
-            class="btn primary danger-fill"
-            type="button"
-            (click)="leave()"
-            [disabled]="busy()"
-          >
-            {{ (other() ? 'profile.leaveConfirm' : 'profile.deleteConfirm') | t }}
-          </button>
-          <button class="btn link" type="button" (click)="close()">
-            {{ 'profile.cancel' | t }}
-          </button>
         </sq-sheet>
       }
     }
@@ -280,15 +250,6 @@ const pushStateKeys: Record<PushState, MessageKey> = {
       border-radius: 50%;
       background: var(--danger);
     }
-    .actions .danger {
-      color: var(--danger);
-    }
-    .danger-fill {
-      background: var(--danger);
-    }
-    .danger-fill:hover {
-      background: var(--danger);
-    }
   `,
 })
 export class Profile {
@@ -297,6 +258,8 @@ export class Profile {
   protected readonly pushStateKey = computed(() => pushStateKeys[this.push.state()]);
   private readonly households = inject(Households);
   private readonly router = inject(Router);
+  private readonly i18n = inject(I18n);
+  private readonly returnTo = inject(ProfileReturn);
   protected readonly onboarding = inject(Onboarding);
   protected readonly notes = inject(WhatsNew);
   protected readonly version = latestRelease;
@@ -305,20 +268,31 @@ export class Profile {
   protected readonly me = computed(() =>
     this.household()?.members.find((m) => m.userId === this.auth.user()?.id),
   );
-  protected readonly other = computed(
-    () => this.household()?.members.find((m) => m.userId !== this.auth.user()?.id) ?? null,
-  );
   protected readonly name = computed(() => this.me()?.displayName ?? this.auth.name());
   protected readonly initial = computed(() => this.name().charAt(0).toUpperCase());
   protected readonly email = computed(() => this.auth.user()?.email ?? '');
 
+  /** Back to the screen the profile was opened from, named after it; else home. */
+  protected readonly back = computed(() => {
+    const url = this.returnTo.url();
+    const label = url ? this.screenName(url.split(/[?#]/)[0]) : null;
+    if (url && label) {
+      return { link: this.router.parseUrl(url), label };
+    }
+    return this.household()
+      ? { link: this.router.parseUrl('/home'), label: this.i18n.t('month.back') }
+      : { link: this.router.parseUrl('/start'), label: this.i18n.t('profile.backHome') };
+  });
+
   protected readonly panel = signal<Panel | null>(null);
   protected readonly done = signal<MessageKey | null>(null);
-  protected readonly busy = signal(false);
-  protected readonly error = signal<MessageKey | null>(null);
 
-  /** The new first name goes to the household and to the account. */
+  /** The new first name goes to the household, if any, and to the account. */
   protected readonly rename = async (name: string): Promise<void> => {
+    if (!this.household()) {
+      await this.auth.updateMetadata({ name });
+      return;
+    }
     await this.households.rename(this.auth.user()!.id, name);
     await this.auth.updateMetadata({ name }).catch(() => undefined);
   };
@@ -327,27 +301,37 @@ export class Profile {
     void this.push.refresh();
   }
 
+  /** The name a back link gives a screen, as its own back links and titles do. */
+  private screenName(path: string): string | null {
+    const names: Record<string, MessageKey> = {
+      '/start': 'profile.backHome',
+      '/home': 'month.back',
+      '/create': 'create.title',
+      '/months': 'months.title',
+      '/treasury': 'treasury.title',
+      '/household': 'settings.title',
+      '/categories': 'categories.title',
+    };
+    if (names[path]) {
+      return this.i18n.t(names[path]);
+    }
+    if (path.startsWith('/join/')) {
+      return this.i18n.t('start.join');
+    }
+    const month = /^\/month\/([^/]+)(\/split)?$/.exec(path);
+    if (month) {
+      return month[2] ? this.i18n.t('split.title') : monthName(month[1], this.i18n.locale());
+    }
+    return null;
+  }
+
   protected open(panel: Panel): void {
     this.done.set(null);
-    this.error.set(null);
     this.panel.set(panel);
   }
 
   protected close(done: MessageKey | null = null): void {
     this.panel.set(null);
     this.done.set(done);
-  }
-
-  protected async leave(): Promise<void> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      await this.households.leave();
-      await this.router.navigateByUrl('/start');
-    } catch (error) {
-      this.error.set(errorMessage(error));
-    } finally {
-      this.busy.set(false);
-    }
   }
 }

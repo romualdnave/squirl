@@ -49,8 +49,14 @@ export const RELOAD = new InjectionToken<() => void>('reload', {
     span {
       flex: 1;
     }
+    /* Not the full-width button of a form: its own size, on the right. */
     .btn {
       flex: none;
+      width: auto;
+      min-height: 44px;
+      margin-top: 0;
+      padding: 0 18px;
+      border-radius: 12px;
     }
   `,
 })

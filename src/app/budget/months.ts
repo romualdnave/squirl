@@ -407,8 +407,6 @@ export class Months {
     await call(
       this.db.rpc('request_reminder', { p_month_id: monthId, p_user: userId, p_kind: kind }),
     );
-    // Send it now rather than at the next minute; the next minute will do otherwise.
-    await this.db.functions.invoke('push', { body: {} }).catch(() => undefined);
   }
 
   /** Declares a payment of a member's share. Amount in cents. */

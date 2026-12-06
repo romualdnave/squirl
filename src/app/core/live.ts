@@ -5,6 +5,7 @@ import { Supabase } from './supabase';
 
 /** The tables of a household's data, in the realtime publication (see the schema). */
 export const liveTables = [
+  'households',
   'household_members',
   'planned_members',
   'categories',
@@ -16,6 +17,9 @@ export const liveTables = [
   'treasury_moves',
   'share_payments',
 ] as const;
+
+/** Tables shown by the household itself (name, members): it is read again on a change. */
+const householdTables = new Set<string>(['households', 'household_members', 'planned_members']);
 
 /** Changes that arrive within this delay (ms) lead to a single reload. */
 export const settleDelay = 300;
@@ -66,7 +70,7 @@ export class Live {
     let channel = this.supabase.client.channel(`household:${householdId}`);
     for (const table of liveTables) {
       channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () =>
-        this.changed(table === 'household_members' || table === 'planned_members'),
+        this.changed(householdTables.has(table)),
       );
     }
     // Changes are streamed only once the database side is ready: read again

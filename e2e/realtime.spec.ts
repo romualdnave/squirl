@@ -5,9 +5,8 @@ test.use({ locale: 'fr-FR' });
 
 test('each member sees the other one’s changes without reloading', async ({ page, browser }) => {
   await newHousehold(page, 'Alex');
+  // Alex's settings list Sam as soon as Sam has joined (see joinAs).
   const sam = await joinAs(page, browser, 'Sam');
-  // Alex's home lists Sam as soon as Sam has joined.
-  await expect(page.getByTestId('members')).toContainText('Sam');
 
   // Alex starts the month: Sam's home offers to open it.
   await page.getByRole('button', { name: `Commencer ${currentMonthFr()}` }).click();

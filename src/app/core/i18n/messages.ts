@@ -13,6 +13,7 @@ export const fr = {
     'Cette version de Squirl a été construite sans connexion à sa base de données. Renseignez les variables suivantes au moment de la compilation :',
   'config.hint': 'Sur GitHub : Settings › Secrets and variables › Actions › Variables.',
   'app.language': 'Langue',
+  'app.languageButton': 'Langue : {name}',
   'app.close': 'Fermer',
 
   'field.name': 'Prénom',
@@ -28,6 +29,7 @@ export const fr = {
 
   'profile.title': 'Profil',
   'profile.open': 'Profil',
+  'profile.backHome': 'Accueil',
   'profile.edit': 'Modifier',
   'profile.nameTitle': 'Changer de prénom',
   'profile.nameHint': 'Il s’affiche pour l’autre membre du foyer.',
@@ -41,14 +43,12 @@ export const fr = {
   'profile.passwordTitle': 'Changer de mot de passe',
   'profile.passwordDone': 'Mot de passe changé.',
   'profile.save': 'Enregistrer',
-  'profile.leave': 'Quitter le foyer',
-  'profile.leaveTitle': 'Quitter « {household} » ?',
-  'profile.leaveShared':
+  'settings.leaveShared':
     '{other} garde le foyer et toutes ses données. Pour revenir, il vous faudra une nouvelle invitation.',
-  'profile.leaveLast':
+  'settings.leaveLast':
     'Vous êtes le seul membre : le foyer, ses mois, ses paiements et sa trésorerie seront supprimés définitivement.',
-  'profile.leaveConfirm': 'Quitter le foyer',
-  'profile.deleteConfirm': 'Supprimer le foyer',
+  'settings.leaveConfirm': 'Quitter le foyer',
+  'settings.deleteConfirm': 'Supprimer le foyer',
   'profile.cancel': 'Annuler',
   'notes.title': 'Nouveautés',
   'notes.blurb': 'Ce qui a changé dans Squirl, version par version.',
@@ -75,13 +75,13 @@ export const fr = {
   'notif.stateInstall': 'Installez d’abord Squirl',
   'notif.stateUnsupported': 'Non disponibles ici',
   'notif.device': 'Cet appareil',
-  'notif.switch': 'Notifications activées',
+  'notif.switch': 'Recevoir les notifications',
   'notif.since': '{device} · depuis le {date}',
   'notif.sinceOnly': 'Depuis le {date}',
   'notif.test': 'Envoyer une notification d’essai',
   'notif.testSent': 'Notification d’essai envoyée.',
   'notif.when': 'Me prévenir quand',
-  'notif.member_joined': 'Un membre rejoint le foyer',
+  'notif.member_joined': 'Arrivée d’un membre ou refus d’invitation',
   'notif.member_joinedHint': 'Sur tous vos appareils',
   'notif.operation': 'Une opération est saisie',
   'notif.operationHint': 'Dépense, remboursement ou rentrée de l’autre membre',
@@ -107,9 +107,13 @@ export const fr = {
   'notif.deniedTitle': 'Notifications bloquées',
   'notif.deniedBody':
     'Vous les avez refusées pour Squirl. Pour les réautoriser : réglages du navigateur › Notifications › {site} › Autoriser.',
+  'notif.deniedBodyApple':
+    'Vous les avez refusées pour Squirl. Pour les réautoriser : Réglages de l’{device} › Notifications › Squirl › Autoriser les notifications.',
   'notif.retry': 'J’ai réautorisé, réessayer',
-  'notif.unsupported':
-    'Ce navigateur ne reçoit pas de notifications. Essayez avec Chrome, Edge, Firefox ou Safari à jour.',
+  'notif.unsupported': 'Ce navigateur ne reçoit pas de notifications.',
+  'notif.unsupportedApp':
+    'Ouvert depuis une autre app (Gmail, WhatsApp…) ? Ouvrez Squirl dans votre navigateur.',
+  'notif.unsupportedTry': 'Sinon, essayez avec Chrome, Edge, Firefox ou Safari à jour.',
   'notif.unavailable':
     'Les notifications ne sont pas disponibles pour le moment. Réessayez dans quelques minutes.',
   'categories.backToMonth': 'Retour au mois',
@@ -169,6 +173,9 @@ export const fr = {
   'verify.submit': 'Valider',
   'verify.resend': 'Renvoyer le code',
   'verify.resent': 'Un nouveau code vient de partir.',
+  'verify.checking': 'Vérification…',
+  'verify.spam': 'Rien reçu ? Regardez dans les courriers indésirables.',
+  'verify.editEmail': 'Modifier l’adresse',
 
   'forgot.title': 'Mot de passe oublié',
   'forgot.body':
@@ -180,6 +187,7 @@ export const fr = {
   'invite.banner': '{inviter} vous invite à rejoindre le foyer {household}.',
   'invite.bannerNoName': 'Vous êtes invité à rejoindre le foyer {household}.',
   'invite.join': 'Rejoindre le foyer',
+  'invite.cancel': 'Annuler',
   'invite.createAccount': 'Créer mon compte',
   'invite.haveAccount': "J'ai déjà un compte",
   'invite.invalid':
@@ -192,6 +200,19 @@ export const fr = {
   'invite.readyIncome': 'Vos revenus de {month} sont déjà saisis.',
   'invite.name': 'Votre prénom',
   'invite.namePrefilled': 'Prérempli avec le prénom choisi par {name}.',
+  'invite.decline': "Ce n'est pas pour moi",
+  'invite.declineTitle': 'Refuser l’invitation ?',
+  'invite.declineBody':
+    'Le lien ne fonctionnera plus, pour personne. {inviter} pourra en créer un nouveau.',
+  'invite.declineBodyNoName':
+    'Le lien ne fonctionnera plus, pour personne. Le foyer pourra en créer un nouveau.',
+  'invite.declineBodySignedIn':
+    'Vous ne rejoindrez pas {household} et le lien ne fonctionnera plus. Votre compte est conservé : vous pourrez créer votre propre foyer.',
+  'invite.declineConfirm': 'Refuser l’invitation',
+  'invite.declined': 'Invitation refusée : le lien ne fonctionne plus.',
+  'invite.declinedBy': 'Vous avez refusé l’invitation de {name}.',
+  'invite.declinedByElided': 'Vous avez refusé l’invitation d’{name}.',
+  'invite.declinedNoName': 'Vous avez refusé l’invitation.',
 
   'start.title': 'Bienvenue, {name}',
   'start.body': 'Pour commencer, créez votre foyer ou rejoignez celui de votre conjoint.',
@@ -209,11 +230,22 @@ export const fr = {
   'create.partnerHint':
     'Vous pourrez saisir ses revenus et tout préparer avant de l’inviter. Laissez vide si personne ne partage ce budget avec vous.',
   'create.submit': 'Créer le foyer',
+  'create.cancel': 'Annuler',
   'create.categories': 'Logement|Factures & banque|Épargne & cagnottes|Vie courante|Enfant',
 
-  'home.hello': 'Bonjour {name}',
-  'home.members': 'Membres',
-  'home.you': 'vous',
+  'settings.title': 'Réglages du foyer',
+  'settings.name': 'Nom',
+  'settings.nameHint': 'Visible par les deux membres. Chacun peut le changer.',
+  'settings.members': 'Membres',
+  'settings.you': 'vous',
+  'settings.budget': 'Budget',
+  'settings.leave': 'Quitter le foyer',
+  'settings.leaveTitle': 'Quitter « {household} » ?',
+  'home.reminderPlanned': '{name} n’a pas encore rejoint le foyer',
+  'home.reminderInvited': 'Votre conjoint n’a pas encore rejoint le foyer',
+  'home.reminderExpires': 'Invitation valable jusqu’au {date}',
+  'home.reminderLater': 'Invitez {name} quand tout sera prêt',
+  'home.reminderDuo': 'Prévoyez sa place ou invitez votre conjoint',
   'home.inviteTitle': 'Inviter votre conjoint',
   'home.inviteBody': "Envoyez-lui ce lien. Il est valable 48 heures et ne sert qu'une fois.",
   'home.inviteCreate': 'Créer une invitation',
@@ -234,7 +266,13 @@ export const fr = {
   'home.inviteShare': 'Partager…',
   'home.inviteShareText': 'Rejoignez le foyer {household} sur Squirl :',
   'home.inviteExpires': 'Valable jusqu’au {date}.',
-  'home.inviteRenew': 'Annuler et créer un nouveau code',
+  'home.inviteNew': 'Nouveau code',
+  'home.inviteCancel': 'Annuler l’invitation',
+  'home.inviteCancelBody':
+    'Le lien envoyé ne fonctionnera plus. Vous pourrez en créer un autre quand vous voudrez.',
+  'home.inviteKeep': 'Garder l’invitation',
+  'home.inviteCancelled': 'Invitation annulée : le lien ne fonctionne plus.',
+  'home.inviteDeclined': 'L’invitation a été refusée le {date}.',
   'home.inviteCodeHint':
     'Le code se lit et se dicte facilement : il peut aussi être saisi dans l’app au lieu d’ouvrir le lien.',
   'plan.title': 'Prévoir le second membre',
@@ -253,13 +291,17 @@ export const fr = {
   'home.settled': '{settled} / {lines} lignes réglées',
   'home.toPay': '{count} à payer',
   'home.overCount': '{count} en dépassement',
-  'home.otherMonths': 'Autres mois',
+  'home.allMonthsOne': '1 mois, depuis {month}',
+  'home.allMonthsMany': '{count} mois, depuis {month}',
   'home.under': '{amount} sous le budget',
   'home.overBudget': '{amount} de dépassement',
   'home.onBudget': 'Pile dans le budget',
   'home.prepare': 'Préparer {month}',
   'home.start': 'Commencer {month}',
   'home.noMonth': 'Aucun mois pour l’instant. Commencez par le mois en cours.',
+
+  'months.title': 'Tous les mois',
+  'months.intro': 'Le plus récent en haut. Un mois clos se consulte sans être modifié.',
 
   'month.back': 'Foyer',
   'month.budget': 'Budget',
@@ -492,7 +534,7 @@ export const fr = {
   'error.rateLimit': 'Trop de tentatives. Patientez une minute.',
   'error.alreadyMember': 'Ce compte fait déjà partie d’un foyer.',
   'error.householdFull': 'Ce foyer a déjà deux membres.',
-  'error.invalidInvite': "Cette invitation n'est plus valable. Demandez un nouveau code.",
+  'error.inviteCodeFormat': 'Code incomplet ou mal saisi. Vérifiez-le, ou collez le lien reçu.',
   'error.alreadyRequested': 'Déjà demandé aujourd’hui.',
   'error.cannotRequest': 'Cette demande n’est plus possible.',
   'error.required': 'Champ obligatoire.',
@@ -515,6 +557,7 @@ export const en: Messages = {
     'This build of Squirl has no connection to its database. Set the following variables at build time:',
   'config.hint': 'On GitHub: Settings › Secrets and variables › Actions › Variables.',
   'app.language': 'Language',
+  'app.languageButton': 'Language: {name}',
   'app.close': 'Close',
 
   'field.name': 'First name',
@@ -530,6 +573,7 @@ export const en: Messages = {
 
   'profile.title': 'Profile',
   'profile.open': 'Profile',
+  'profile.backHome': 'Home',
   'profile.edit': 'Change',
   'profile.nameTitle': 'Change your first name',
   'profile.nameHint': 'It shows to the other member of the household.',
@@ -543,14 +587,12 @@ export const en: Messages = {
   'profile.passwordTitle': 'Change your password',
   'profile.passwordDone': 'Password changed.',
   'profile.save': 'Save',
-  'profile.leave': 'Leave the household',
-  'profile.leaveTitle': 'Leave “{household}”?',
-  'profile.leaveShared':
+  'settings.leaveShared':
     '{other} keeps the household and all its data. To come back, you will need a new invitation.',
-  'profile.leaveLast':
+  'settings.leaveLast':
     'You are the only member: the household, its months, payments and treasury will be deleted for good.',
-  'profile.leaveConfirm': 'Leave the household',
-  'profile.deleteConfirm': 'Delete the household',
+  'settings.leaveConfirm': 'Leave the household',
+  'settings.deleteConfirm': 'Delete the household',
   'profile.cancel': 'Cancel',
   'notes.title': 'What’s new',
   'notes.blurb': 'What changed in Squirl, release by release.',
@@ -577,13 +619,13 @@ export const en: Messages = {
   'notif.stateInstall': 'Install Squirl first',
   'notif.stateUnsupported': 'Not available here',
   'notif.device': 'This device',
-  'notif.switch': 'Notifications on',
+  'notif.switch': 'Receive notifications',
   'notif.since': '{device} · since {date}',
   'notif.sinceOnly': 'Since {date}',
   'notif.test': 'Send a test notification',
   'notif.testSent': 'Test notification sent.',
   'notif.when': 'Notify me when',
-  'notif.member_joined': 'A member joins the household',
+  'notif.member_joined': 'A member joins or an invitation is declined',
   'notif.member_joinedHint': 'On all your devices',
   'notif.operation': 'An entry is made',
   'notif.operationHint': 'An expense, refund or income entered by the other member',
@@ -609,9 +651,13 @@ export const en: Messages = {
   'notif.deniedTitle': 'Notifications blocked',
   'notif.deniedBody':
     'You refused them for Squirl. To allow them again: browser settings › Notifications › {site} › Allow.',
+  'notif.deniedBodyApple':
+    'You refused them for Squirl. To allow them again: {device} Settings › Notifications › Squirl › Allow Notifications.',
   'notif.retry': 'I allowed them, try again',
-  'notif.unsupported':
-    'This browser does not receive notifications. Try an up-to-date Chrome, Edge, Firefox or Safari.',
+  'notif.unsupported': 'This browser does not receive notifications.',
+  'notif.unsupportedApp':
+    'Opened from another app (Gmail, WhatsApp…)? Open Squirl in your browser.',
+  'notif.unsupportedTry': 'Otherwise, try an up-to-date Chrome, Edge, Firefox or Safari.',
   'notif.unavailable': 'Notifications are not available right now. Try again in a few minutes.',
   'categories.backToMonth': 'Back to the month',
   'categories.organize': 'Organise the categories',
@@ -669,6 +715,9 @@ export const en: Messages = {
   'verify.submit': 'Confirm',
   'verify.resend': 'Send the code again',
   'verify.resent': 'A new code is on its way.',
+  'verify.checking': 'Checking…',
+  'verify.spam': 'Nothing yet? Look in your spam folder.',
+  'verify.editEmail': 'Change the address',
 
   'forgot.title': 'Forgot your password',
   'forgot.body': 'Enter your address: we will send you a code to choose a new password.',
@@ -679,6 +728,7 @@ export const en: Messages = {
   'invite.banner': '{inviter} invites you to join the household {household}.',
   'invite.bannerNoName': 'You are invited to join the household {household}.',
   'invite.join': 'Join the household',
+  'invite.cancel': 'Cancel',
   'invite.createAccount': 'Create my account',
   'invite.haveAccount': 'I already have an account',
   'invite.invalid':
@@ -691,6 +741,18 @@ export const en: Messages = {
   'invite.readyIncome': 'Your incomes for {month} are already entered.',
   'invite.name': 'Your first name',
   'invite.namePrefilled': 'Prefilled with the first name {name} chose.',
+  'invite.decline': 'This isn’t for me',
+  'invite.declineTitle': 'Decline the invitation?',
+  'invite.declineBody': 'The link will stop working, for everyone. {inviter} can create a new one.',
+  'invite.declineBodyNoName':
+    'The link will stop working, for everyone. The household can create a new one.',
+  'invite.declineBodySignedIn':
+    'You will not join {household} and the link will stop working. Your account is kept: you can create your own household.',
+  'invite.declineConfirm': 'Decline the invitation',
+  'invite.declined': 'Invitation declined: the link no longer works.',
+  'invite.declinedBy': 'You declined {name}’s invitation.',
+  'invite.declinedByElided': 'You declined {name}’s invitation.',
+  'invite.declinedNoName': 'You declined the invitation.',
 
   'start.title': 'Welcome, {name}',
   'start.body': "To begin, create your household or join your partner's.",
@@ -708,11 +770,22 @@ export const en: Messages = {
   'create.partnerHint':
     'You can enter their incomes and prepare everything before inviting them. Leave empty if nobody shares this budget with you.',
   'create.submit': 'Create the household',
+  'create.cancel': 'Cancel',
   'create.categories': 'Housing|Bills & bank|Savings & pots|Daily life|Children',
 
-  'home.hello': 'Hello {name}',
-  'home.members': 'Members',
-  'home.you': 'you',
+  'settings.title': 'Household settings',
+  'settings.name': 'Name',
+  'settings.nameHint': 'Seen by both members. Either of you can change it.',
+  'settings.members': 'Members',
+  'settings.you': 'you',
+  'settings.budget': 'Budget',
+  'settings.leave': 'Leave the household',
+  'settings.leaveTitle': 'Leave “{household}”?',
+  'home.reminderPlanned': '{name} has not joined the household yet',
+  'home.reminderInvited': 'Your partner has not joined the household yet',
+  'home.reminderExpires': 'Invitation valid until {date}',
+  'home.reminderLater': 'Invite {name} when everything is ready',
+  'home.reminderDuo': 'Plan their place or invite your partner',
   'home.inviteTitle': 'Invite your partner',
   'home.inviteBody': 'Send them this link. It is valid for 48 hours and works once.',
   'home.inviteCreate': 'Create an invitation',
@@ -733,7 +806,13 @@ export const en: Messages = {
   'home.inviteShare': 'Share…',
   'home.inviteShareText': 'Join the household {household} on Squirl:',
   'home.inviteExpires': 'Valid until {date}.',
-  'home.inviteRenew': 'Cancel and create a new code',
+  'home.inviteNew': 'New code',
+  'home.inviteCancel': 'Cancel the invitation',
+  'home.inviteCancelBody':
+    'The link you sent will stop working. You can create another one whenever you like.',
+  'home.inviteKeep': 'Keep the invitation',
+  'home.inviteCancelled': 'Invitation cancelled: the link no longer works.',
+  'home.inviteDeclined': 'The invitation was declined on {date}.',
   'home.inviteCodeHint':
     'The code is easy to read out: it can also be typed in the app instead of opening the link.',
   'plan.title': 'Plan the second member',
@@ -752,13 +831,17 @@ export const en: Messages = {
   'home.settled': '{settled} / {lines} lines settled',
   'home.toPay': '{count} to pay',
   'home.overCount': '{count} over budget',
-  'home.otherMonths': 'Other months',
+  'home.allMonthsOne': '1 month, since {month}',
+  'home.allMonthsMany': '{count} months, since {month}',
   'home.under': '{amount} under budget',
   'home.overBudget': '{amount} over budget',
   'home.onBudget': 'Exactly on budget',
   'home.prepare': 'Prepare {month}',
   'home.start': 'Start {month}',
   'home.noMonth': 'No month yet. Start with the current one.',
+
+  'months.title': 'All months',
+  'months.intro': 'Latest first. A closed month can be viewed but not changed.',
 
   'month.back': 'Household',
   'month.budget': 'Budget',
@@ -991,7 +1074,8 @@ export const en: Messages = {
   'error.rateLimit': 'Too many attempts. Wait a minute.',
   'error.alreadyMember': 'This account already belongs to a household.',
   'error.householdFull': 'This household already has two members.',
-  'error.invalidInvite': 'This invitation is no longer valid. Ask for a new code.',
+  'error.inviteCodeFormat':
+    'Incomplete or mistyped code. Check it, or paste the link you received.',
   'error.alreadyRequested': 'Already asked today.',
   'error.cannotRequest': 'This request is no longer possible.',
   'error.required': 'Required.',

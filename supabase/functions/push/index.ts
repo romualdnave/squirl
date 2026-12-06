@@ -1,9 +1,11 @@
-// The sender: called every minute by pg_cron (see the push migration) and by
-// the app after asking for a test notification. It takes the notifications
-// due, writes them in each recipient's language and sends them to their
-// devices. Calling it more often only sends sooner: it takes no input.
+// The sender: called by the database every minute (pg_cron) and right after a
+// test notification, with a secret only the database and this function know
+// (see the push_secret migration). It takes the notifications due, writes them
+// in each recipient's language and sends them to their devices. Calling it
+// more often only sends sooner: it takes no input.
 import { compose, langOf, payload, type Notification } from '../_shared/texts.ts';
 import { generateKeys, sendPush, type PushKeys } from '../_shared/webpush.ts';
+import { handle } from './handler.ts';
 
 interface Device {
   id: string;
@@ -21,11 +23,6 @@ interface Batch {
 
 // A contact for the push services, required by Apple's.
 const subject = Deno.env.get('PUSH_SUBJECT') ?? 'https://romualdnave.github.io/squirl/';
-
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -66,43 +63,38 @@ async function keys(): Promise<PushKeys> {
   return (await read())!;
 }
 
-Deno.serve(async (request) => {
-  if (request.method === 'OPTIONS') {
-    return new Response('ok', { headers: cors });
-  }
-  try {
-    const pushKeys = await keys();
-    const batches = await rpc<Batch[]>('push_claim');
+/** Sends the notifications due. */
+async function send(): Promise<Record<string, unknown>> {
+  const pushKeys = await keys();
+  const batches = await rpc<Batch[]>('push_claim');
 
-    let sent = 0;
-    const gone = new Set<string>();
-    for (const batch of batches ?? []) {
-      for (const message of compose(batch.notifications, langOf(batch.lang))) {
-        const body = payload(message);
-        await Promise.all(
-          batch.subscriptions.map(async (device) => {
-            try {
-              const status = await sendPush(device, body, pushKeys, subject);
-              if (status === 404 || status === 410) {
-                gone.add(device.id);
-              } else if (status < 300) {
-                sent++;
-              } else {
-                console.error(`push service answered ${status}`);
-              }
-            } catch (failure) {
-              console.error('push failed', failure);
+  let sent = 0;
+  const gone = new Set<string>();
+  for (const batch of batches ?? []) {
+    for (const message of compose(batch.notifications, langOf(batch.lang))) {
+      const body = payload(message);
+      await Promise.all(
+        batch.subscriptions.map(async (device) => {
+          try {
+            const status = await sendPush(device, body, pushKeys, subject);
+            if (status === 404 || status === 410) {
+              gone.add(device.id);
+            } else if (status < 300) {
+              sent++;
+            } else {
+              console.error(`push service answered ${status}`);
             }
-          }),
-        );
-      }
+          } catch (failure) {
+            console.error('push failed', failure);
+          }
+        }),
+      );
     }
-    if (gone.size > 0) {
-      await rpc('push_forget', { p_ids: [...gone] });
-    }
-    return Response.json({ sent, gone: gone.size }, { headers: cors });
-  } catch (failure) {
-    console.error(failure);
-    return Response.json({ error: String(failure) }, { status: 500, headers: cors });
   }
-});
+  if (gone.size > 0) {
+    await rpc('push_forget', { p_ids: [...gone] });
+  }
+  return { sent, gone: gone.size };
+}
+
+Deno.serve((request) => handle(request, Deno.env.get('PUSH_SECRET'), send));

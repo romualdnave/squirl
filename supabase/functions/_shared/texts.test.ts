@@ -54,6 +54,22 @@ test('N1: a member joins', () => {
   });
 });
 
+test('N11: the invited person declines, in each language', () => {
+  const declined = n('N11', { household: 'Foyer Alex' }, null);
+  assert.deepEqual(one(declined), {
+    title: 'Invitation refusée',
+    body: 'Le lien pour rejoindre Foyer Alex a été refusé. Vous pouvez en créer un nouveau.',
+    url: '#/household',
+    tag: 'N11:',
+  });
+  assert.deepEqual(one(declined, 'en'), {
+    title: 'Invitation declined',
+    body: 'The link to join Foyer Alex was declined. You can create a new one.',
+    url: '#/household',
+    tag: 'N11:',
+  });
+});
+
 test('N3: one entry, then several of one member’s', () => {
   assert.deepEqual(
     one(
@@ -92,6 +108,24 @@ test('N3: one entry, then several of one member’s', () => {
   });
 });
 
+test('N3 opens the month on the operation’s line or income entry', () => {
+  const expense = { author: 'Sam', kind: 'expense', amount: 100, label: 'Courses' };
+  assert.equal(one(n('N3', { ...expense, line: 'l-1' })).url, '#/month/2027-01?line=l-1');
+  assert.equal(
+    one(n('N3', { author: 'Sam', kind: 'income', amount: 100, label: 'Mutuelle', receipt: 'r-1' }))
+      .url,
+    '#/month/2027-01?receipt=r-1',
+  );
+  // Several operations: on their line when they share it, else on the month.
+  const url = (...lines: string[]) =>
+    compose(
+      lines.map((line) => n('N3', { ...expense, line })),
+      'fr',
+    )[0].url;
+  assert.equal(url('l-1', 'l-1'), '#/month/2027-01?line=l-1');
+  assert.equal(url('l-1', 'l-2'), '#/month/2027-01');
+});
+
 test('N4: a month is prepared', () => {
   assert.deepEqual(one(n('N4', { author: 'Sam', budget: 216000, lines: 24, mode: 'prorata' })), {
     title: 'Janvier 2027 est prêt',
@@ -109,17 +143,19 @@ test('N5: an income is missing, the member’s own or a planned member’s', () 
   assert.deepEqual(one(n('N5')), {
     title: 'Votre revenu de janvier ?',
     body: 'Il manque pour calculer la répartition de janvier 2027.',
-    url: '#/month/2027-01/split',
+    url: '#/month/2027-01/split?member=me',
     tag: 'N5:2027-01',
   });
   assert.equal(one(n('N5', { planned: 'Sam' })).title, 'Le revenu de Sam pour janvier ?');
+  // It opens on the card of the member whose income is missing.
+  assert.equal(one(n('N5', { planned: 'Sam' })).url, '#/month/2027-01/split?member=planned');
 });
 
 test('N6, N6+ and R6: the member’s share', () => {
   assert.deepEqual(one(n('N6', { share: 97200, coefficient: 0.45, budget: 216000 })), {
     title: 'Janvier 2027 : votre part est de 972,00 €',
     body: '45 % du budget de 2 160,00 €. Versez-la, puis marquez-la versée.',
-    url: '#/month/2027-01/split',
+    url: '#/month/2027-01/split?member=me',
     tag: 'N6:2027-01',
   });
   assert.equal(
@@ -137,7 +173,7 @@ test('N6, N6+ and R6: the member’s share', () => {
   assert.deepEqual(one(n('R6', { rest: 97200, last: false })), {
     title: 'Votre part de janvier reste à verser',
     body: '972,00 € à apporter. Touchez pour la marquer versée.',
-    url: '#/month/2027-01/split',
+    url: '#/month/2027-01/split?member=me',
     tag: 'R6:2027-01',
   });
   assert.equal(
@@ -165,7 +201,7 @@ test('N7 and N10: a share marked paid', () => {
   assert.deepEqual(one(n('N10', paid)), {
     title: 'Sam a marqué votre part de janvier comme versée',
     body: '972,00 € le 2 janv. Annulez si ce n’est pas le cas.',
-    url: '#/month/2027-01/split',
+    url: '#/month/2027-01/split?member=me',
     tag: 'N10:2027-01',
   });
   assert.equal(one(n('N10', paid), 'en').body, '€972.00 on 2 Jan. Cancel it if it is not.');
@@ -175,13 +211,13 @@ test('N8 and N9: the other member asks', () => {
   assert.deepEqual(one(n('N8', { name: 'Alex' })), {
     title: 'Alex attend votre revenu de janvier',
     body: 'Saisissez-le pour calculer la répartition de janvier 2027.',
-    url: '#/month/2027-01/split',
+    url: '#/month/2027-01/split?member=me',
     tag: 'N8:2027-01',
   });
   assert.deepEqual(one(n('N9', { name: 'Alex', rest: 97200 })), {
     title: 'Alex attend votre part de janvier',
     body: '972,00 € à apporter. Versez-la, puis marquez-la versée.',
-    url: '#/month/2027-01/split',
+    url: '#/month/2027-01/split?member=me',
     tag: 'N9:2027-01',
   });
 });
@@ -217,7 +253,7 @@ test('a month prepared with the income it needs: one message', () => {
     {
       title: 'Janvier 2027 est prêt : votre revenu manque',
       body: 'Préparé par Alex : 2 160,00 € de budget, 24 lignes. Saisissez votre revenu pour calculer votre part.',
-      url: '#/month/2027-01/split',
+      url: '#/month/2027-01/split?member=me',
       tag: 'N5:2027-01',
     },
   ]);
@@ -235,7 +271,7 @@ test('a month prepared with the share it asks: one message', () => {
     {
       title: 'Janvier 2027 est prêt : votre part est de 1 080,00 €',
       body: 'Préparé par Alex : 2 160,00 € de budget, 24 lignes, 50/50. Versez votre part, puis marquez-la versée.',
-      url: '#/month/2027-01/split',
+      url: '#/month/2027-01/split?member=me',
       tag: 'N6:2027-01',
     },
   ]);
@@ -261,7 +297,7 @@ test('other events together: the most useful one gives the title, every amount s
     body:
       '1 188,00 € à apporter. Touchez pour la marquer versée. ' +
       'Sam a versé sa part de janvier : 972,00 €. Sam : Courses, 84,20 €.',
-    url: '#/month/2027-01/split',
+    url: '#/month/2027-01/split?member=me',
     tag: 'R6:2027-01',
   });
 });

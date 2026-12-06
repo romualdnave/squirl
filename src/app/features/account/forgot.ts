@@ -56,7 +56,7 @@ import { FieldError } from '../../ui/field-error';
         </button>
       </form>
     }
-    <p class="switch">
+    <p class="switch centered">
       <a routerLink="/signin">{{ 'signup.toSignin' | t }}</a>
     </p>
   `,

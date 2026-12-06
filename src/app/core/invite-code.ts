@@ -1,7 +1,7 @@
 /**
  * An invitation code met before the account exists. It is kept on the device
- * and in the account's metadata, so that the account joins the household as
- * soon as it is confirmed, even on another device or after the app was closed.
+ * and in the account's metadata, so that the account is offered the invitation
+ * as soon as it is confirmed, even on another device or after the app was closed.
  */
 const KEY = 'squirl.invite';
 

@@ -21,6 +21,40 @@ export interface Release {
  */
 export const releases: readonly Release[] = [
   {
+    version: '1.1.0',
+    date: '2026-12-06',
+    fr: {
+      title: 'Réglages du foyer, invitations et notifications',
+      items: [
+        'Les réglages du foyer, depuis la roue dentée de l’accueil : son nom, que chacun peut changer et que l’autre appareil affiche aussitôt, les membres, l’invitation, les catégories et « Quitter le foyer ».',
+        'Votre profil s’ouvre depuis votre initiale en haut à droite, même sans foyer ; son retour ramène à l’écran d’où vous venez.',
+        'Les invitations : on confirme avant de rejoindre un foyer, ou on refuse par « Ce n’est pas pour moi » ; qui invite peut créer un nouveau code ou annuler l’invitation, et il est prévenu d’un refus.',
+        'La vérification de l’e-mail rappelle l’adresse pour repérer une faute et permet de la corriger ; le code part seul au 6e chiffre.',
+        'Sur l’accueil, « Tous les mois » sous le mois en cours ouvre la liste des mois par année ; « Préparer » le mois suivant passe juste au-dessus de la trésorerie.',
+        'Une notification ouvre l’écran sur ce dont elle parle : la ligne de l’opération, ou votre part, mise en évidence.',
+        'Dans Profil › Notifications, l’interrupteur s’appelle « Recevoir les notifications », avec la marche à suivre quand elles sont bloquées sur iPhone.',
+        'Les volets qui montent du bas de l’écran se ferment en les glissant vers le bas.',
+        'Les écrans de connexion ont un nouveau logo, et la langue se choisit en bas à droite.',
+        'Corrigé : le bouton « Mettre à jour » sortait de l’écran ; les messages d’une invitation non valable ou d’un code mal saisi.',
+      ],
+    },
+    en: {
+      title: 'Household settings, invitations and notifications',
+      items: [
+        'Household settings, from the cog on the home screen: its name, which either member can change and the other device shows at once, the members, the invitation, the categories and “Leave the household”.',
+        'Your profile opens from your initial at the top right, even without a household; its back link returns to the screen you came from.',
+        'Invitations: you confirm before joining a household, or decline with “This isn’t for me”; whoever invites can create a new code or cancel the invitation, and hears of a refusal.',
+        'Email verification shows the address so a typo can be spotted and corrected; the code is sent as soon as its 6th digit is typed.',
+        'On the home screen, “All months” under the current month opens the months by year; “Prepare” the next month now sits just above the treasury.',
+        'A notification opens its screen on what it is about: the operation’s line, or your share, highlighted.',
+        'In Profile › Notifications, the switch is called “Receive notifications”, with the steps to follow when they are blocked on iPhone.',
+        'Panels that slide up from the bottom of the screen close when swiped down.',
+        'The sign-in screens have a new logo, and the language is chosen at the bottom right.',
+        'Fixed: the “Update” button ran off the screen; the messages for an invitation no longer valid or a mistyped code.',
+      ],
+    },
+  },
+  {
     version: '1.0.0',
     date: '2026-12-04',
     fr: {

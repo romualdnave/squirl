@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { I18n, elide, interpolate, langFor, langStorageKey } from './i18n';
+import { I18n, elide, elidesBefore, interpolate, langFor, langStorageKey } from './i18n';
 import { en, fr } from './messages';
 
 describe('langFor', () => {
@@ -35,11 +35,11 @@ describe('I18n', () => {
   it('switches language and updates the document', () => {
     const i18n = TestBed.inject(I18n);
     i18n.use('en');
-    expect(i18n.t('home.hello', { name: 'Sam' })).toBe('Hello Sam');
+    expect(i18n.t('home.inviteNamed', { name: 'Sam' })).toBe('Invite Sam');
     expect(i18n.locale()).toBe('en-GB');
     expect(document.documentElement.lang).toBe('en');
     i18n.use('fr');
-    expect(i18n.t('home.hello', { name: 'Sam' })).toBe('Bonjour Sam');
+    expect(i18n.t('home.inviteNamed', { name: 'Sam' })).toBe('Inviter Sam');
   });
 
   it('remembers a language chosen by hand, over the browser one', () => {
@@ -67,5 +67,15 @@ describe('elide', () => {
     );
     expect(elide('De octobre')).toBe('D’octobre');
     expect(elide('Budget de novembre')).toBe('Budget de novembre');
+  });
+});
+
+describe('elidesBefore', () => {
+  it('elides before a vowel, not before a consonant or an h', () => {
+    expect(elidesBefore('Alex')).toBe(true);
+    expect(elidesBefore('Émile')).toBe(true);
+    expect(elidesBefore(' yann')).toBe(true);
+    expect(elidesBefore('Romuald')).toBe(false);
+    expect(elidesBefore('Hugo')).toBe(false);
   });
 });

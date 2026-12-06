@@ -110,6 +110,12 @@ describe('Live', () => {
     await vi.advanceTimersByTimeAsync(settleDelay);
     expect(load).toHaveBeenCalledTimes(2);
     expect(live.version()).toBe(3);
+
+    // And the household renamed on the other device.
+    handlers.get('households')!();
+    await vi.advanceTimersByTimeAsync(settleDelay);
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(live.version()).toBe(4);
   });
 
   it('reads again after each (re)connection and on return to the foreground', async () => {

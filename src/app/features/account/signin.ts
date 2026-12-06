@@ -1,6 +1,7 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { accountDraft } from '../../core/account-draft';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
 import { TranslatePipe } from '../../core/i18n/i18n';
@@ -15,6 +16,16 @@ import { InviteBanner } from '../household/invite-banner';
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FieldError, InviteBanner],
   template: `
     <h1>{{ 'signin.title' | t }}</h1>
+    @if (onboarding.notice(); as notice) {
+      <p
+        class="banner"
+        [class.warn]="notice.tone === 'warn'"
+        [attr.role]="notice.tone === 'warn' ? 'alert' : 'status'"
+        data-testid="signin-notice"
+      >
+        {{ notice.key | t: notice.params }}
+      </p>
+    }
     @if (invite()) {
       <sq-invite-banner [code]="invite()!" />
     }
@@ -48,9 +59,9 @@ import { InviteBanner } from '../household/invite-banner';
     </p>
   `,
 })
-export class SignIn {
+export class SignIn implements OnInit, OnDestroy {
   private readonly auth = inject(Auth);
-  private readonly onboarding = inject(Onboarding);
+  protected readonly onboarding = inject(Onboarding);
   private readonly router = inject(Router);
 
   /** Query parameter: the invitation that led here. */
@@ -63,6 +74,14 @@ export class SignIn {
   protected readonly submitted = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
+
+  /** Back from the code screen to correct the address: the form as it was. */
+  ngOnInit(): void {
+    const draft = accountDraft.take('signin');
+    if (draft) {
+      this.form.setValue({ email: draft.email, password: draft.password });
+    }
+  }
 
   async submit(): Promise<void> {
     this.submitted.set(true);
@@ -83,6 +102,7 @@ export class SignIn {
       const message = errorMessage(error);
       if (message === 'error.emailNotConfirmed') {
         await this.auth.resendSignUp(email.trim()).catch(() => undefined);
+        accountDraft.set({ from: 'signin', name: '', email: email.trim(), password });
         await this.router.navigate(['/verify'], { queryParams: { email: email.trim() } });
         return;
       }
@@ -90,5 +110,9 @@ export class SignIn {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  ngOnDestroy(): void {
+    this.onboarding.notice.set(null);
   }
 }

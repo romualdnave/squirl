@@ -158,6 +158,10 @@ input.code {
   color: var(--muted);
 }
 
+.switch.centered {
+  text-align: center;
+}
+
 /* Buttons */
 .btn {
   display: flex;
@@ -310,4 +314,17 @@ label.check small {
 
 .btn.danger {
   color: var(--danger);
+}
+
+/* What a notification is about, on the screen it opens (see ui/spotlight.ts). */
+.spotlight {
+  animation: spotlight 2s ease-out;
+}
+
+@keyframes spotlight {
+  0%,
+  50% {
+    background-color: var(--pen-soft);
+    box-shadow: inset 0 0 0 2px var(--pen);
+  }
 }

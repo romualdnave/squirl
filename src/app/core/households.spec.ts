@@ -14,6 +14,19 @@ function setup(rows: unknown[] = [], rpcData: unknown = null) {
       return Promise.resolve({ data: null, error: null });
     },
     select: () => query,
+    delete: () => {
+      calls.push(['delete']);
+      return query;
+    },
+    is: (column: string, value: unknown) => {
+      calls.push(['is', column, value]);
+      return Promise.resolve({ data: null, error: null });
+    },
+    not: (column: string, operator: string, value: unknown) => {
+      calls.push(['not', column, operator, value]);
+      return query;
+    },
+    order: () => query,
     limit: () => Promise.resolve({ data: rows, error: null }),
   };
   const client = {
@@ -39,6 +52,18 @@ describe('Households', () => {
       ['eq', 'user_id', 'u1'],
     ]);
     expect(calls).toContainEqual(['from', 'households']);
+  });
+
+  it('renames the household, then reads it again', async () => {
+    const { households, calls } = setup();
+    households.current.set({ id: 'h', name: 'Foyer', createdBy: 'u1', members: [], planned: null });
+    await households.renameHousehold('Alex & Sam');
+    expect(calls.slice(0, 3)).toEqual([
+      ['from', 'households'],
+      ['update', { name: 'Alex & Sam' }],
+      ['eq', 'id', 'h'],
+    ]);
+    expect(calls.filter((call) => call[0] === 'from')).toHaveLength(2);
   });
 
   it('leaves the household and forgets it', async () => {
@@ -127,6 +152,31 @@ describe('splitMembers', () => {
 
   it('is empty without a household', () => {
     expect(splitMembers(null)).toEqual([]);
+  });
+});
+
+describe('declining and cancelling an invitation', () => {
+  it('declines a code through the database', async () => {
+    const { households, client } = setup();
+    await households.decline('oak-fern-elm-1234');
+    expect(client.rpc).toHaveBeenCalledWith('decline_invite', { p_code: 'oak-fern-elm-1234' });
+  });
+
+  it('cancels by deleting the unused codes', async () => {
+    const { households, calls } = setup();
+    await households.cancelInvite();
+    expect(calls).toEqual([['from', 'invites'], ['delete'], ['is', 'used_at', null]]);
+  });
+
+  it('reads when the invitation was declined', async () => {
+    const { households, calls } = setup([{ declined_at: '2026-12-06T13:02:00Z' }]);
+    expect(await households.declinedAt()).toBe('2026-12-06T13:02:00Z');
+    expect(calls).toContainEqual(['not', 'declined_at', 'is', null]);
+  });
+
+  it('is null when no invitation was declined', async () => {
+    const { households } = setup([]);
+    expect(await households.declinedAt()).toBeNull();
   });
 });
 

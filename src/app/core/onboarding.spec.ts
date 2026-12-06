@@ -35,7 +35,7 @@ function setup(options: { household?: boolean; metadataInvite?: string; joinFail
     updateMetadata: vi.fn(async () => {}),
     signOut: vi.fn(async () => {}),
   };
-  const router = { navigateByUrl: vi.fn(async () => true) };
+  const router = { navigateByUrl: vi.fn(async () => true), navigate: vi.fn(async () => true) };
   const push = { sync: vi.fn(async () => {}), forget: vi.fn(async () => {}) };
   TestBed.configureTestingModule({
     providers: [
@@ -63,30 +63,29 @@ describe('Onboarding', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith('/home');
   });
 
-  it('joins the household of an invitation kept on the device', async () => {
-    pendingInvite.set('oak-fern-123');
+  it('opens an invitation kept on the device, to confirm it, without joining', async () => {
+    pendingInvite.set('oak-fern-elm-1234');
     const { onboarding, households, router } = setup({});
     await onboarding.afterSignIn();
-    expect(households.join).toHaveBeenCalledWith('oak-fern-123', 'Sam');
+    expect(households.join).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/join', 'oak-fern-elm-1234']);
+    expect(pendingInvite.get()).toBe('oak-fern-elm-1234');
+  });
+
+  it('opens the invitation kept in the account, and keeps it on the device', async () => {
+    const { onboarding, households, router } = setup({ metadataInvite: 'oak-fern-elm-1234' });
+    await onboarding.afterSignIn();
+    expect(households.join).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/join', 'oak-fern-elm-1234']);
+    expect(pendingInvite.get()).toBe('oak-fern-elm-1234');
+  });
+
+  it('forgets the invitation on the device and in the account', async () => {
+    pendingInvite.set('oak-fern-elm-1234');
+    const { onboarding, auth } = setup({ metadataInvite: 'oak-fern-elm-1234' });
+    await onboarding.forgetInvite();
     expect(pendingInvite.get()).toBeNull();
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/home');
-  });
-
-  it('joins with the invitation kept in the account, then forgets it', async () => {
-    const { onboarding, households, auth } = setup({ metadataInvite: 'oak-fern-123' });
-    await onboarding.afterSignIn();
-    expect(households.join).toHaveBeenCalledWith('oak-fern-123', 'Sam');
     expect(auth.updateMetadata).toHaveBeenCalledWith({ invite: null });
-  });
-
-  it('explains an expired invitation and opens the start page', async () => {
-    const { onboarding, router } = setup({
-      metadataInvite: 'oak-fern-123',
-      joinFails: { code: 'P0001', hint: 'invalid_invite' },
-    });
-    await onboarding.afterSignIn();
-    expect(onboarding.notice()).toBe('error.invalidInvite');
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/start');
   });
 
   it('does not join when the account already has a household', async () => {

@@ -12,7 +12,14 @@ import { Onboarding } from '../../core/onboarding';
   template: `
     <h1>{{ 'start.title' | t: { name: onboarding.displayName() } }}</h1>
     @if (onboarding.notice(); as notice) {
-      <p class="banner warn" role="alert">{{ notice | t }}</p>
+      <p
+        class="banner"
+        [class.warn]="notice.tone === 'warn'"
+        [attr.role]="notice.tone === 'warn' ? 'alert' : 'status'"
+        data-testid="start-notice"
+      >
+        {{ notice.key | t: notice.params }}
+      </p>
     }
     <p class="muted">{{ 'start.body' | t }}</p>
     <a class="btn primary" routerLink="/create">{{ 'start.create' | t }}</a>
@@ -23,14 +30,10 @@ import { Onboarding } from '../../core/onboarding';
       <input id="invite" formControlName="code" autocomplete="off" autocapitalize="off" />
       <p class="hint">{{ 'start.joinHint' | t }}</p>
       @if (invalid()) {
-        <p class="form-error" role="alert">{{ 'error.invalidInvite' | t }}</p>
+        <p class="form-error" role="alert">{{ 'error.inviteCodeFormat' | t }}</p>
       }
       <button class="btn secondary" type="submit">{{ 'start.continue' | t }}</button>
     </form>
-
-    <button class="btn link" type="button" (click)="onboarding.signOut()">
-      {{ 'home.signOut' | t }}
-    </button>
   `,
   styles: `
     .join {

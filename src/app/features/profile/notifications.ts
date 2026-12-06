@@ -49,14 +49,24 @@ import { Toggle } from '../../ui/toggle';
       @case ('denied') {
         <section class="card box" data-testid="push-denied">
           <h2>{{ 'notif.deniedTitle' | t }}</h2>
-          <p class="muted">{{ 'notif.deniedBody' | t: { site: site } }}</p>
+          <p class="muted">
+            @if (push.appleDevice; as device) {
+              {{ 'notif.deniedBodyApple' | t: { device: device } }}
+            } @else {
+              {{ 'notif.deniedBody' | t: { site: site } }}
+            }
+          </p>
           <button class="btn secondary" type="button" (click)="retry()" [disabled]="busy()">
             {{ 'notif.retry' | t }}
           </button>
         </section>
       }
       @case ('unsupported') {
-        <p class="card box muted" data-testid="push-unsupported">{{ 'notif.unsupported' | t }}</p>
+        <section class="card box muted" data-testid="push-unsupported">
+          <p>{{ 'notif.unsupported' | t }}</p>
+          <p>{{ 'notif.unsupportedApp' | t }}</p>
+          <p>{{ 'notif.unsupportedTry' | t }}</p>
+        </section>
       }
       @default {
         <div class="card rows">
@@ -106,6 +116,9 @@ import { Toggle } from '../../ui/toggle';
     }
     .box p {
       margin: 0;
+    }
+    .box p + p {
+      margin-top: 8px;
     }
     ol {
       margin: 12px 0 0;

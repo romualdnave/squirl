@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { signedOut, withHousehold, withoutHousehold } from './core/guards';
+import { signedIn, signedOut, withHousehold, withoutHousehold } from './core/guards';
 
 // Each screen is loaded when its route is first opened, and the others are
 // preloaded once the app has started (see app.config.ts): the first load only
@@ -46,6 +46,16 @@ export const routes: Routes = [
     canActivate: [withHousehold],
   },
   {
+    path: 'months',
+    loadComponent: () => import('./features/household/all-months').then((m) => m.AllMonths),
+    canActivate: [withHousehold],
+  },
+  {
+    path: 'household',
+    loadComponent: () => import('./features/household/settings').then((m) => m.HouseholdSettings),
+    canActivate: [withHousehold],
+  },
+  {
     path: 'month/:key',
     loadComponent: () => import('./features/month/month').then((m) => m.Month),
     canActivate: [withHousehold],
@@ -63,7 +73,7 @@ export const routes: Routes = [
   {
     path: 'profile',
     loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
-    canActivate: [withHousehold],
+    canActivate: [signedIn],
   },
   {
     path: 'notifications',
@@ -78,7 +88,7 @@ export const routes: Routes = [
   {
     path: 'whats-new',
     loadComponent: () => import('./features/profile/whats-new').then((m) => m.WhatsNew),
-    canActivate: [withHousehold],
+    canActivate: [signedIn],
   },
   { path: '**', redirectTo: 'home' },
 ];

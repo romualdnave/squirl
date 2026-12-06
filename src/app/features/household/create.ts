@@ -37,7 +37,7 @@ import { FieldError } from '../../ui/field-error';
       <button class="btn primary" type="submit" [disabled]="busy()">
         {{ 'create.submit' | t }}
       </button>
-      <a class="btn link" routerLink="/start">←</a>
+      <a class="btn link" routerLink="/start">{{ 'create.cancel' | t }}</a>
     </form>
   `,
   styles: `

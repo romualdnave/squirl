@@ -4,7 +4,7 @@ describe('errorMessage', () => {
   it('reads the hint of database functions', () => {
     expect(errorMessage({ code: 'P0001', hint: 'already_member' })).toBe('error.alreadyMember');
     expect(errorMessage({ code: 'P0001', hint: 'household_full' })).toBe('error.householdFull');
-    expect(errorMessage({ code: 'P0001', hint: 'invalid_invite' })).toBe('error.invalidInvite');
+    expect(errorMessage({ code: 'P0001', hint: 'invalid_invite' })).toBe('invite.invalid');
   });
 
   it('reads the code of Auth errors', () => {

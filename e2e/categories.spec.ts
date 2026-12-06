@@ -37,8 +37,8 @@ test('categories are added, reordered, renamed and deleted, warning about past m
     body: { p_month: `${monthKeyFromNow(0)}-01` },
   });
 
-  // From the profile.
-  await page.getByTestId('profile-link').click();
+  // From the household settings.
+  await page.getByTestId('settings-link').click();
   await page.getByTestId('categories-link').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Catégories');
   await expect(page.getByRole('note').first()).toContainText('modifie aussi les mois passés');
