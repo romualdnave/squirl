@@ -11,7 +11,9 @@ function inSentence(key: string): string {
   );
 }
 
-test('every month is reached from "Tous les mois", under the current month', async ({ page }) => {
+test('every month is reached from "Tous les mois", under the current month, and leads back to it', async ({
+  page,
+}) => {
   await newHousehold(page, 'Alex');
 
   // A closed month 20 € under its budget, and the current month.
@@ -73,10 +75,20 @@ test('every month is reached from "Tous les mois", under the current month', asy
   await page.getByTestId('profile-back').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tous les mois');
 
-  // A month opens from it; "Foyer" leads back home.
+  // A month opened from it leads back to it, even after its split screen.
   await past.click();
   await expect(page.getByTestId('locked')).toContainText('Mois clos');
-  await page.goto('/#/months');
+  await page.getByRole('link', { name: 'Répartition' }).click();
+  await page.locator('a.back').click();
+  await expect(page.getByTestId('month-back')).toHaveText(/Tous les mois/);
+  await page.getByTestId('month-back').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tous les mois');
+
+  // "Foyer" leads back home, and a month opened from there leads back home.
   await page.getByRole('link', { name: 'Foyer' }).click();
+  await expect(page.getByTestId('household-name')).toHaveText('Foyer Alex');
+  await page.getByTestId('current-month').click();
+  await expect(page.getByTestId('month-back')).toHaveText(/Foyer/);
+  await page.getByTestId('month-back').click();
   await expect(page.getByTestId('household-name')).toHaveText('Foyer Alex');
 });
