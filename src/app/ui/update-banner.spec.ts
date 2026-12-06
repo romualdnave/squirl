@@ -56,6 +56,26 @@ describe('UpdateBanner', () => {
     expect(reload).toHaveBeenCalled();
   });
 
+  it('keeps the button at its own size, beside the message', () => {
+    // The shared button style of src/styles.css: full width, margin on top.
+    const shared = document.createElement('style');
+    shared.textContent = '.btn { width: 100%; min-height: 50px; margin-top: 16px; }';
+    document.head.append(shared);
+    try {
+      const { fixture, versionUpdates } = setup();
+      versionUpdates.next(ready);
+      fixture.detectChanges();
+      const button = (fixture.nativeElement as HTMLElement).querySelector('button')!;
+      const style = getComputedStyle(button);
+      expect(style.width).not.toBe('100%');
+      expect(style.marginTop).toBe('0px');
+      expect(style.minHeight).toBe('44px');
+      expect(style.flexShrink).toBe('0');
+    } finally {
+      shared.remove();
+    }
+  });
+
   it('looks for a new version when the app comes back to the foreground', () => {
     const { updates } = setup();
     const document = TestBed.inject(DOCUMENT);
