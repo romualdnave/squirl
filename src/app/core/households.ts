@@ -167,6 +167,7 @@ export class Households {
         .from('invites')
         .select('code, expires_at')
         .is('used_at', null)
+        .is('declined_at', null)
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false })
         .limit(1),
@@ -181,6 +182,29 @@ export class Households {
     return (
       (await this.invite()) ?? { code, expiresAt: new Date(Date.now() + 48 * 3600e3).toISOString() }
     );
+  }
+
+  /** Cancels the household's invitation: its link stops working. */
+  async cancelInvite(): Promise<void> {
+    await call(this.supabase.client.from('invites').delete().is('used_at', null));
+  }
+
+  /** When the invited person last declined, if no valid invitation came after (ISO timestamp). */
+  async declinedAt(): Promise<string | null> {
+    const rows: { declined_at: string }[] = await call(
+      this.supabase.client
+        .from('invites')
+        .select('declined_at')
+        .not('declined_at', 'is', null)
+        .order('declined_at', { ascending: false })
+        .limit(1),
+    );
+    return rows[0]?.declined_at ?? null;
+  }
+
+  /** Declines an invitation, signed in or not: the code stops working for everyone. */
+  async decline(code: string): Promise<void> {
+    await call(this.supabase.client.rpc('decline_invite', { p_code: code }));
   }
 
   async preview(code: string): Promise<InvitePreview | null> {

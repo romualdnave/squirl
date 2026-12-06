@@ -80,7 +80,7 @@ test('a household is prepared for the planned member, who takes the place on joi
   const first = (await page.getByTestId('invite-link').textContent())!.trim();
   await page.reload();
   await expect(page.getByTestId('invite-link')).toHaveText(first);
-  await page.getByRole('button', { name: 'Annuler et créer un nouveau code' }).click();
+  await page.getByRole('button', { name: 'Nouveau code' }).click();
   await expect(page.getByTestId('invite-link')).not.toHaveText(first);
   const link = (await page.getByTestId('invite-link').textContent())!.trim();
   await page.getByRole('link', { name: 'Foyer', exact: true }).click();
@@ -102,6 +102,11 @@ test('a household is prepared for the planned member, who takes the place on joi
   await expect(sam.getByLabel('Prénom')).toHaveValue('Sami');
   await expect(sam.getByText('Prérempli avec le prénom choisi par Alex.')).toBeVisible();
   await signUp(sam, 'Sam', uniqueEmail('sam'));
+
+  // Sam confirms before joining, with the first name of the account.
+  await expect(sam.getByTestId('invite-banner')).toContainText('Alex vous invite');
+  await expect(sam.getByLabel('Votre prénom')).toHaveValue('Sam');
+  await sam.getByRole('button', { name: 'Rejoindre le foyer' }).click();
 
   // Sam is in, with the income entered for the place.
   await expect(sam.getByTestId('household-reminder')).toHaveCount(0);

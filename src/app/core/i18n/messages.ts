@@ -81,7 +81,7 @@ export const fr = {
   'notif.test': 'Envoyer une notification d’essai',
   'notif.testSent': 'Notification d’essai envoyée.',
   'notif.when': 'Me prévenir quand',
-  'notif.member_joined': 'Un membre rejoint le foyer',
+  'notif.member_joined': 'Arrivée d’un membre ou refus d’invitation',
   'notif.member_joinedHint': 'Sur tous vos appareils',
   'notif.operation': 'Une opération est saisie',
   'notif.operationHint': 'Dépense, remboursement ou rentrée de l’autre membre',
@@ -193,6 +193,19 @@ export const fr = {
   'invite.readyIncome': 'Vos revenus de {month} sont déjà saisis.',
   'invite.name': 'Votre prénom',
   'invite.namePrefilled': 'Prérempli avec le prénom choisi par {name}.',
+  'invite.decline': "Ce n'est pas pour moi",
+  'invite.declineTitle': 'Refuser l’invitation ?',
+  'invite.declineBody':
+    'Le lien ne fonctionnera plus, pour personne. {inviter} pourra en créer un nouveau.',
+  'invite.declineBodyNoName':
+    'Le lien ne fonctionnera plus, pour personne. Le foyer pourra en créer un nouveau.',
+  'invite.declineBodySignedIn':
+    'Vous ne rejoindrez pas {household} et le lien ne fonctionnera plus. Votre compte est conservé : vous pourrez créer votre propre foyer.',
+  'invite.declineConfirm': 'Refuser l’invitation',
+  'invite.declined': 'Invitation refusée : le lien ne fonctionne plus.',
+  'invite.declinedBy': 'Vous avez refusé l’invitation de {name}.',
+  'invite.declinedByElided': 'Vous avez refusé l’invitation d’{name}.',
+  'invite.declinedNoName': 'Vous avez refusé l’invitation.',
 
   'start.title': 'Bienvenue, {name}',
   'start.body': 'Pour commencer, créez votre foyer ou rejoignez celui de votre conjoint.',
@@ -246,7 +259,13 @@ export const fr = {
   'home.inviteShare': 'Partager…',
   'home.inviteShareText': 'Rejoignez le foyer {household} sur Squirl :',
   'home.inviteExpires': 'Valable jusqu’au {date}.',
-  'home.inviteRenew': 'Annuler et créer un nouveau code',
+  'home.inviteNew': 'Nouveau code',
+  'home.inviteCancel': 'Annuler l’invitation',
+  'home.inviteCancelBody':
+    'Le lien envoyé ne fonctionnera plus. Vous pourrez en créer un autre quand vous voudrez.',
+  'home.inviteKeep': 'Garder l’invitation',
+  'home.inviteCancelled': 'Invitation annulée : le lien ne fonctionne plus.',
+  'home.inviteDeclined': 'L’invitation a été refusée le {date}.',
   'home.inviteCodeHint':
     'Le code se lit et se dicte facilement : il peut aussi être saisi dans l’app au lieu d’ouvrir le lien.',
   'plan.title': 'Prévoir le second membre',
@@ -595,7 +614,7 @@ export const en: Messages = {
   'notif.test': 'Send a test notification',
   'notif.testSent': 'Test notification sent.',
   'notif.when': 'Notify me when',
-  'notif.member_joined': 'A member joins the household',
+  'notif.member_joined': 'A member joins or an invitation is declined',
   'notif.member_joinedHint': 'On all your devices',
   'notif.operation': 'An entry is made',
   'notif.operationHint': 'An expense, refund or income entered by the other member',
@@ -704,6 +723,18 @@ export const en: Messages = {
   'invite.readyIncome': 'Your incomes for {month} are already entered.',
   'invite.name': 'Your first name',
   'invite.namePrefilled': 'Prefilled with the first name {name} chose.',
+  'invite.decline': 'This isn’t for me',
+  'invite.declineTitle': 'Decline the invitation?',
+  'invite.declineBody': 'The link will stop working, for everyone. {inviter} can create a new one.',
+  'invite.declineBodyNoName':
+    'The link will stop working, for everyone. The household can create a new one.',
+  'invite.declineBodySignedIn':
+    'You will not join {household} and the link will stop working. Your account is kept: you can create your own household.',
+  'invite.declineConfirm': 'Decline the invitation',
+  'invite.declined': 'Invitation declined: the link no longer works.',
+  'invite.declinedBy': 'You declined {name}’s invitation.',
+  'invite.declinedByElided': 'You declined {name}’s invitation.',
+  'invite.declinedNoName': 'You declined the invitation.',
 
   'start.title': 'Welcome, {name}',
   'start.body': "To begin, create your household or join your partner's.",
@@ -757,7 +788,13 @@ export const en: Messages = {
   'home.inviteShare': 'Share…',
   'home.inviteShareText': 'Join the household {household} on Squirl:',
   'home.inviteExpires': 'Valid until {date}.',
-  'home.inviteRenew': 'Cancel and create a new code',
+  'home.inviteNew': 'New code',
+  'home.inviteCancel': 'Cancel the invitation',
+  'home.inviteCancelBody':
+    'The link you sent will stop working. You can create another one whenever you like.',
+  'home.inviteKeep': 'Keep the invitation',
+  'home.inviteCancelled': 'Invitation cancelled: the link no longer works.',
+  'home.inviteDeclined': 'The invitation was declined on {date}.',
   'home.inviteCodeHint':
     'The code is easy to read out: it can also be typed in the app instead of opening the link.',
   'plan.title': 'Plan the second member',

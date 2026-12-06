@@ -54,6 +54,22 @@ test('N1: a member joins', () => {
   });
 });
 
+test('N11: the invited person declines, in each language', () => {
+  const declined = n('N11', { household: 'Foyer Alex' }, null);
+  assert.deepEqual(one(declined), {
+    title: 'Invitation refusée',
+    body: 'Le lien pour rejoindre Foyer Alex a été refusé. Vous pouvez en créer un nouveau.',
+    url: '#/household',
+    tag: 'N11:',
+  });
+  assert.deepEqual(one(declined, 'en'), {
+    title: 'Invitation declined',
+    body: 'The link to join Foyer Alex was declined. You can create a new one.',
+    url: '#/household',
+    tag: 'N11:',
+  });
+});
+
 test('N3: one entry, then several of one member’s', () => {
   assert.deepEqual(
     one(

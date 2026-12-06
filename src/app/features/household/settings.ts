@@ -12,7 +12,12 @@ import { Sheet } from '../../ui/sheet';
 import { NameForm } from '../profile/name-form';
 import { PlanMember } from './plan-member';
 
-type Panel = 'name' | 'plan' | 'leave';
+type Panel = 'name' | 'plan' | 'leave' | 'cancel';
+
+interface InviteNotice {
+  key: MessageKey;
+  params?: Record<string, string>;
+}
 
 /**
  * The household's settings: its name, its members (with the invitation and the
@@ -101,6 +106,11 @@ type Panel = 'name' | 'plan' | 'leave';
         @if (!planned() && !invitation()) {
           <section class="card block" data-testid="duo-card">
             <h2>{{ 'home.duoTitle' | t }}</h2>
+            @if (inviteNotice(); as notice) {
+              <p class="invite-notice" role="status" data-testid="invite-notice">
+                {{ notice.key | t: notice.params }}
+              </p>
+            }
             <p class="muted">{{ 'home.duoBody' | t }}</p>
             <button class="btn primary" type="button" (click)="open('plan')">
               {{ 'home.planPlace' | t }}
@@ -141,10 +151,20 @@ type Panel = 'name' | 'plan' | 'leave';
                 {{ 'home.inviteExpires' | t: { date: expiry() } }}
               </p>
               <p class="hint">{{ 'home.inviteCodeHint' | t }}</p>
-              <button class="btn link" type="button" (click)="invite()" [disabled]="busy()">
-                {{ 'home.inviteRenew' | t }}
-              </button>
+              <div class="invite-actions">
+                <button class="text-action" type="button" (click)="invite()" [disabled]="busy()">
+                  {{ 'home.inviteNew' | t }}
+                </button>
+                <button class="text-action danger" type="button" (click)="open('cancel')">
+                  {{ 'home.inviteCancel' | t }}
+                </button>
+              </div>
             } @else {
+              @if (inviteNotice(); as notice) {
+                <p class="invite-notice" role="status" data-testid="invite-notice">
+                  {{ notice.key | t: notice.params }}
+                </p>
+              }
               <p class="muted">{{ 'home.inviteIntro' | t }}</p>
               @if (planned(); as planned) {
                 <p class="muted">{{ 'home.plannedWaits' | t: { name: planned.displayName } }}</p>
@@ -219,6 +239,25 @@ type Panel = 'name' | 'plan' | 'leave';
             (closed)="close()"
           >
             <sq-plan-member (done)="close()" />
+          </sq-sheet>
+        }
+        @case ('cancel') {
+          <sq-sheet [heading]="'home.inviteCancel' | t" (closed)="close()">
+            <p>{{ 'home.inviteCancelBody' | t }}</p>
+            @if (error(); as error) {
+              <p class="form-error" role="alert">{{ error | t }}</p>
+            }
+            <button
+              class="btn primary danger-fill"
+              type="button"
+              (click)="cancelInvite()"
+              [disabled]="busy()"
+            >
+              {{ 'home.inviteCancel' | t }}
+            </button>
+            <button class="btn link" type="button" (click)="close()">
+              {{ 'home.inviteKeep' | t }}
+            </button>
           </sq-sheet>
         }
         @case ('leave') {
@@ -330,6 +369,32 @@ type Panel = 'name' | 'plan' | 'leave';
     .actions .btn {
       flex: 1;
     }
+    .invite-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .text-action {
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--pen);
+      font: 700 16px var(--font-text);
+      cursor: pointer;
+    }
+    .text-action.danger {
+      color: var(--danger);
+    }
+    .invite-notice {
+      margin: 0 0 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--line-soft);
+      font-size: 15px;
+      font-weight: 600;
+    }
     .row-link {
       display: flex;
       align-items: center;
@@ -395,6 +460,8 @@ export class HouseholdSettings implements OnInit {
   protected readonly canShare = typeof this.document.defaultView?.navigator.share === 'function';
   private expiryTimer: ReturnType<typeof setTimeout> | null = null;
   protected readonly copied = signal(false);
+  /** The invitation was cancelled here, or declined by the invited person. */
+  protected readonly inviteNotice = signal<InviteNotice | null>(null);
 
   protected readonly link = computed(() => {
     const location = this.document.location;
@@ -420,6 +487,15 @@ export class HouseholdSettings implements OnInit {
         : null;
     if (invitation?.code !== this.invitation()?.code) {
       this.showInvitation(invitation);
+    }
+    if (!invitation && (this.household()?.members.length ?? 0) < 2) {
+      const declined = await this.households.declinedAt().catch(() => null);
+      if (declined) {
+        this.inviteNotice.set({
+          key: 'home.inviteDeclined',
+          params: { date: dayTime(new Date(declined), this.i18n.locale()) },
+        });
+      }
     }
   }
 
@@ -451,6 +527,22 @@ export class HouseholdSettings implements OnInit {
     this.error.set(null);
     try {
       this.showInvitation(await this.households.createInvite());
+      this.inviteNotice.set(null);
+    } catch (error) {
+      this.error.set(errorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async cancelInvite(): Promise<void> {
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      await this.households.cancelInvite();
+      this.showInvitation(null);
+      this.inviteNotice.set({ key: 'home.inviteCancelled' });
+      this.close();
     } catch (error) {
       this.error.set(errorMessage(error));
     } finally {

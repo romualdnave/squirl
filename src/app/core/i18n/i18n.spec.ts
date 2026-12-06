@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { I18n, elide, interpolate, langFor, langStorageKey } from './i18n';
+import { I18n, elide, elidesBefore, interpolate, langFor, langStorageKey } from './i18n';
 import { en, fr } from './messages';
 
 describe('langFor', () => {
@@ -67,5 +67,15 @@ describe('elide', () => {
     );
     expect(elide('De octobre')).toBe('D’octobre');
     expect(elide('Budget de novembre')).toBe('Budget de novembre');
+  });
+});
+
+describe('elidesBefore', () => {
+  it('elides before a vowel, not before a consonant or an h', () => {
+    expect(elidesBefore('Alex')).toBe(true);
+    expect(elidesBefore('Émile')).toBe(true);
+    expect(elidesBefore(' yann')).toBe(true);
+    expect(elidesBefore('Romuald')).toBe(false);
+    expect(elidesBefore('Hugo')).toBe(false);
   });
 });

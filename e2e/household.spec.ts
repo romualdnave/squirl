@@ -53,7 +53,12 @@ test('a couple sets up their household through an invitation', async ({ page, br
   await expect(sam.getByTestId('invite-banner')).toBeVisible();
   await signUp(sam, 'Sam', samEmail);
 
-  // Confirming the account was enough to join the household.
+  // Once the account is confirmed, Sam confirms joining.
+  await expect(sam.getByTestId('invite-banner')).toHaveText(
+    'Alex vous invite à rejoindre le foyer Alex & Sam.',
+  );
+  await expect(sam.getByLabel('Votre prénom')).toHaveValue('Sam');
+  await sam.getByRole('button', { name: 'Rejoindre le foyer' }).click();
   await expect(sam.getByTestId('household-name')).toHaveText('Alex & Sam');
   await expect(sam.getByTestId('household-reminder')).toHaveCount(0);
   await openSettings(sam);

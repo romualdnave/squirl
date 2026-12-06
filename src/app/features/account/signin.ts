@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, OnDestroy, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../core/auth';
@@ -15,6 +15,16 @@ import { InviteBanner } from '../household/invite-banner';
   imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FieldError, InviteBanner],
   template: `
     <h1>{{ 'signin.title' | t }}</h1>
+    @if (onboarding.notice(); as notice) {
+      <p
+        class="banner"
+        [class.warn]="notice.tone === 'warn'"
+        [attr.role]="notice.tone === 'warn' ? 'alert' : 'status'"
+        data-testid="signin-notice"
+      >
+        {{ notice.key | t: notice.params }}
+      </p>
+    }
     @if (invite()) {
       <sq-invite-banner [code]="invite()!" />
     }
@@ -48,9 +58,9 @@ import { InviteBanner } from '../household/invite-banner';
     </p>
   `,
 })
-export class SignIn {
+export class SignIn implements OnDestroy {
   private readonly auth = inject(Auth);
-  private readonly onboarding = inject(Onboarding);
+  protected readonly onboarding = inject(Onboarding);
   private readonly router = inject(Router);
 
   /** Query parameter: the invitation that led here. */
@@ -90,5 +100,9 @@ export class SignIn {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  ngOnDestroy(): void {
+    this.onboarding.notice.set(null);
   }
 }
