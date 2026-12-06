@@ -23,6 +23,7 @@ import { ShareConfirm, ShareToMark } from '../split/share-confirm';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
 import { MoneyPipe } from '../../ui/money.pipe';
+import { spotlightTarget } from '../../ui/spotlight';
 import { Sheet } from '../../ui/sheet';
 import { LineDetail } from './line-detail';
 import { LineForm } from './line-form';
@@ -71,6 +72,9 @@ export class Month {
 
   /** Route parameter: "2026-12". */
   readonly key = input.required<string>();
+  /** From a notification's link: the line or the income entry it is about. */
+  readonly lineTarget = input<string>(undefined, { alias: 'line' });
+  readonly receiptTarget = input<string>(undefined, { alias: 'receipt' });
 
   protected readonly data = signal<MonthData | null | undefined>(undefined);
   protected readonly filter = signal<Filter>('all');
@@ -167,6 +171,30 @@ export class Month {
       untracked(() => void this.load());
     });
     reloadOnChange(() => this.load());
+    // Opened from a notification: on the operation's line or income entry.
+    spotlightTarget(() => {
+      const data = this.data();
+      const line = this.lineTarget();
+      const receipt = this.receiptTarget();
+      if (!data) {
+        return null;
+      }
+      if (line) {
+        const target = data.lines.find((l) => l.id === line);
+        if (!target) {
+          return null;
+        }
+        if (target.parentId) {
+          untracked(() => this.expanded.update((ids) => new Set(ids).add(target.parentId!)));
+        }
+        untracked(() => this.filter.set('all'));
+        return `[data-line-id="${CSS.escape(line)}"]`;
+      }
+      if (receipt && data.receipts.some((r) => r.id === receipt)) {
+        return `[data-receipt-id="${CSS.escape(receipt)}"]`;
+      }
+      return null;
+    });
   }
 
   /** Counts loads: only the latest one shows its result. */

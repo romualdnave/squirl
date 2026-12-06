@@ -91,7 +91,7 @@
       </h3>
       <ul class="card rows">
         @for (view of group.lines; track view.line.id) {
-          <li [attr.data-line]="view.line.label">
+          <li [attr.data-line]="view.line.label" [attr.data-line-id]="view.line.id">
             <sq-line-row
               [view]="view"
               [expanded]="expanded().has(view.line.id)"
@@ -101,7 +101,7 @@
             @if (expanded().has(view.line.id)) {
               <ul class="children">
                 @for (child of view.children; track child.line.id) {
-                  <li [attr.data-line]="child.line.label">
+                  <li [attr.data-line]="child.line.label" [attr.data-line-id]="child.line.id">
                     <sq-line-row
                       [view]="child"
                       [sub]="true"
@@ -129,7 +129,7 @@
       </h3>
       <ul class="card rows">
         @for (receipt of data()!.receipts; track receipt.id) {
-          <li [attr.data-receipt]="receipt.label">
+          <li [attr.data-receipt]="receipt.label" [attr.data-receipt-id]="receipt.id">
             <button
               type="button"
               class="receipt"
