@@ -57,7 +57,6 @@ const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
           inputmode="decimal"
           autocomplete="off"
         />
-        <p class="hint">{{ 'line.budgetHint' | t }}</p>
         <sq-field-error [control]="form.controls.budget" [submitted]="submitted()" />
         @if (!isSub() && form.controls.kind.value === 'pot') {
           <label class="check">

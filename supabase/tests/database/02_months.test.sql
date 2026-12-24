@@ -192,6 +192,11 @@ select set_config('request.jwt.claims', json_build_object('sub', :alex)::text, t
 select throws_ok(
   format('select public.unlock_month(%L)', :'cur_id'), 'P0001', 'This month is not locked', 'an open month needs no unlock'
 );
+-- An unlock lasts until midnight on the real clock, so the pinned date must not
+-- be behind it; it stays on the 6th or later, where last month is closed.
+select set_config('squirl.today', greatest(
+  :'cur'::date + 5, (now() at time zone 'Europe/Paris')::date
+)::text, true) is not null as pinned \gset
 select ok(
   public.unlock_month(:'prev_id', 'Forgot a payment') > now(), 'the creator unlocks until midnight'
 );
