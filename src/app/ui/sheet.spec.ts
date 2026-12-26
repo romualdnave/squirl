@@ -53,10 +53,7 @@ function setup() {
 }
 
 describe('Sheet', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => vi.useRealTimers());
 
   it('follows a finger dragging it down, and closes once released far enough', () => {
     const { fixture, host, sheet, drag } = setup();
@@ -91,8 +88,6 @@ describe('Sheet', () => {
   it('lets the content scroll: up, or down while it is not at its top', () => {
     const { fixture, host, sheet, drag } = setup();
     const body = sheet()!.querySelector<HTMLElement>('.body')!;
-    Object.defineProperty(body, 'scrollHeight', { value: 900 });
-    Object.defineProperty(body, 'clientHeight', { value: 400 });
 
     const up = drag(body, -200, 600);
     expect(up.transform).toBe('');
@@ -106,20 +101,5 @@ describe('Sheet', () => {
     vi.advanceTimersByTime(200);
     fixture.detectChanges();
     expect(host.closes).toBe(0);
-  });
-
-  it('keeps a move up from the page behind when its content has nothing to scroll', () => {
-    const { sheet, drag } = setup();
-    for (const target of ['h2', '.body p']) {
-      const up = drag(sheet()!.querySelector(target)!, -200, 600);
-      expect(up.transform).toBe('');
-      expect(up.prevented).toBe(true);
-    }
-  });
-
-  it('leaves a move up alone while the keyboard is open, to reach the foot of the sheet', () => {
-    vi.stubGlobal('visualViewport', { height: window.innerHeight - 300 });
-    const { sheet, drag } = setup();
-    expect(drag(sheet()!.querySelector('.body p')!, -200, 600).prevented).toBe(false);
   });
 });

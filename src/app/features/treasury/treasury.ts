@@ -61,11 +61,10 @@ type Panel =
       </p>
       <p class="muted">{{ 'treasury.subtitle' | t }}</p>
 
-      <div class="bars appear" role="list" data-testid="treasury-bars">
+      <div class="bars appear" aria-hidden="true">
         @for (bar of bars(); track bar.key; let last = $last) {
-          <div class="bar-col" role="listitem">
-            <span class="value" [class.bad]="bar.value < 0">{{ bar.value | money: 'round' }}</span>
-            <i [class.now]="last" [class.neg]="bar.value < 0" [style.--share]="bar.share"></i>
+          <div class="bar-col">
+            <i [class.now]="last" [class.neg]="bar.value < 0" [style.height.%]="bar.height"></i>
             <small>{{ bar.label }}</small>
           </div>
         }
@@ -248,7 +247,7 @@ type Panel =
       display: flex;
       align-items: flex-end;
       gap: 10px;
-      height: 150px;
+      height: 120px;
       margin: 20px 0 8px;
     }
     .bar-col {
@@ -262,9 +261,6 @@ type Panel =
     }
     .bar-col i {
       display: block;
-      flex: none;
-      /* A share of what the amount and the month (18px and a 6px gap each) leave. */
-      height: calc((100% - 48px) * var(--share));
       min-height: 4px;
       border-radius: 6px 6px 2px 2px;
       background: var(--pen-soft);
@@ -275,19 +271,10 @@ type Panel =
     .bar-col i.neg {
       background: var(--danger-soft);
     }
-    .bar-col .value,
     .bar-col small {
       text-align: center;
       color: var(--muted);
       font-size: 12px;
-      line-height: 18px;
-      white-space: nowrap;
-    }
-    .bar-col .value {
-      font-variant-numeric: tabular-nums;
-    }
-    .bar-col .value.bad {
-      color: var(--danger);
     }
     .entry {
       width: 100%;
@@ -404,8 +391,7 @@ export class Treasury implements OnInit {
       return {
         key,
         value: values[i],
-        /** Its height, from 0 to 1: the furthest from zero fills the chart. */
-        share: Math.abs(values[i]) / top,
+        height: (Math.abs(values[i]) / top) * 100,
         label: new Intl.DateTimeFormat(this.i18n.locale(), { month: 'short' }).format(
           new Date(year, month - 1, 1),
         ),
