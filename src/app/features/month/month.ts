@@ -21,7 +21,11 @@ import { Households, splitMembers } from '../../core/households';
 import { MonthReturn } from '../../core/month-return';
 import { ShareConfirm, ShareToMark } from '../split/share-confirm';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { errorMessage } from '../../core/errors';
+import { MessageKey } from '../../core/i18n/messages';
 import { reloadOnChange } from '../../core/live';
+import { ScreenShapes } from '../../core/screen-shapes';
+import { LoadError } from '../../ui/load-error';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { spotlightTarget } from '../../ui/spotlight';
 import { Sheet } from '../../ui/sheet';
@@ -30,6 +34,7 @@ import { LineForm } from './line-form';
 import { LineRow } from './line-row';
 import { MonthComment } from './month-comment';
 import { MonthLock } from './month-lock';
+import { MonthSkeleton } from './month-skeleton';
 import { ReceiptForm } from './receipt-form';
 
 type Panel =
@@ -54,6 +59,8 @@ type Panel =
     MonthComment,
     MonthLock,
     ShareConfirm,
+    MonthSkeleton,
+    LoadError,
   ],
   templateUrl: './month.html',
   styleUrl: './month.css',
@@ -64,6 +71,7 @@ export class Month {
   private readonly treasury = inject(TreasuryStore);
   private readonly auth = inject(Auth);
   private readonly households = inject(Households);
+  private readonly shapes = inject(ScreenShapes);
   /** Opened from "Tous les mois": the back link leads to the list. */
   protected readonly fromList = inject(MonthReturn).fromList;
   /** On a closed month: the shares not (fully) paid, to mark paid. */
@@ -77,6 +85,8 @@ export class Month {
   readonly receiptTarget = input<string>(undefined, { alias: 'receipt' });
 
   protected readonly data = signal<MonthData | null | undefined>(undefined);
+  /** Why the month could not be loaded, when nothing shows yet. */
+  protected readonly failed = signal<MessageKey | null>(null);
   protected readonly filter = signal<Filter>('all');
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
   protected readonly panel = signal<Panel | null>(null);
@@ -168,7 +178,10 @@ export class Month {
     // The same component stays when only the month in the address changes.
     effect(() => {
       this.key();
-      untracked(() => void this.load());
+      untracked(() => {
+        this.data.set(undefined);
+        void this.load();
+      });
     });
     reloadOnChange(() => this.load());
     // Opened from a notification: on the operation's line or income entry.
@@ -201,8 +214,24 @@ export class Month {
   private loads = 0;
 
   protected async load(): Promise<void> {
-    const key = this.key();
     const load = ++this.loads;
+    this.failed.set(null);
+    try {
+      await this.read(load);
+    } catch (error) {
+      if (load !== this.loads) {
+        return;
+      }
+      // What was read earlier stays on screen.
+      if (this.data()) {
+        throw error;
+      }
+      this.failed.set(errorMessage(error));
+    }
+  }
+
+  private async read(load: number): Promise<void> {
+    const key = this.key();
     const [data, moves] = await Promise.all([
       this.months.load(key),
       this.treasury.moves(`${key}-01`, lastDay(key)),
@@ -214,6 +243,10 @@ export class Month {
     this.moves.set(moves);
     this.unpaid.set(unpaid);
     this.data.set(data);
+    if (data) {
+      const groups = groupByCategory(this.views(), data.categories);
+      this.shapes.set('month', { groups: groups.map((group) => group.lines.length) });
+    }
   }
 
   /**

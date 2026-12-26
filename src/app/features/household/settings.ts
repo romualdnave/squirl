@@ -8,7 +8,9 @@ import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { reloadOnChange } from '../../core/live';
 import { dayTime } from '../../ui/dates';
+import { LoadError } from '../../ui/load-error';
 import { Sheet } from '../../ui/sheet';
+import { Skeleton } from '../../ui/skeleton';
 import { NameForm } from '../profile/name-form';
 import { PlanMember } from './plan-member';
 
@@ -25,7 +27,7 @@ interface InviteNotice {
  */
 @Component({
   selector: 'sq-household-settings',
-  imports: [RouterLink, TranslatePipe, Sheet, NameForm, PlanMember],
+  imports: [RouterLink, TranslatePipe, Sheet, NameForm, PlanMember, Skeleton, LoadError],
   template: `
     @if (household(); as household) {
       <nav class="topbar">
@@ -102,7 +104,20 @@ interface InviteNotice {
         }
       </ul>
 
-      @if (household.members.length < 2) {
+      @if (household.members.length < 2 && !invitationRead()) {
+        @if (inviteFailed(); as error) {
+          <sq-load-error [error]="error" (retry)="loadInvitation()" />
+        } @else {
+          <sq-skeleton>
+            <div class="card block">
+              <i class="sk" style="width: 200px; height: 17px; margin: 2px 0 14px"></i>
+              <i class="sk" style="width: 100%; height: 12px; margin: 6px 0 12px"></i>
+              <i class="sk" style="width: 62%; height: 12px; margin-bottom: 22px"></i>
+              <i class="sk" style="height: 50px; border-radius: 14px"></i>
+            </div>
+          </sq-skeleton>
+        }
+      } @else if (household.members.length < 2) {
         @if (!planned() && !invitation()) {
           <section class="card block" data-testid="duo-card">
             <h2>{{ 'home.duoTitle' | t }}</h2>
@@ -453,6 +468,9 @@ export class HouseholdSettings implements OnInit {
 
   /** The valid invitation; it goes away by itself when it expires. */
   protected readonly invitation = signal<Invite | null>(null);
+  /** Until then, the household may have an invitation to show. */
+  protected readonly invitationRead = signal(false);
+  protected readonly inviteFailed = signal<MessageKey | null>(null);
   protected readonly expiry = computed(() => {
     const invitation = this.invitation();
     return invitation ? dayTime(new Date(invitation.expiresAt), this.i18n.locale()) : '';
@@ -480,11 +498,21 @@ export class HouseholdSettings implements OnInit {
     await this.loadInvitation();
   }
 
-  private async loadInvitation(): Promise<void> {
-    const invitation =
-      (this.household()?.members.length ?? 0) < 2
-        ? await this.households.invite().catch(() => null)
-        : null;
+  protected async loadInvitation(): Promise<void> {
+    const alone = (this.household()?.members.length ?? 0) < 2;
+    this.inviteFailed.set(null);
+    let invitation: Invite | null = null;
+    if (alone) {
+      try {
+        invitation = await this.households.invite();
+      } catch (error) {
+        // What was read earlier stays on screen.
+        if (!this.invitationRead()) {
+          this.inviteFailed.set(errorMessage(error));
+        }
+        return;
+      }
+    }
     if (invitation?.code !== this.invitation()?.code) {
       this.showInvitation(invitation);
     }
@@ -497,6 +525,7 @@ export class HouseholdSettings implements OnInit {
         });
       }
     }
+    this.invitationRead.set(true);
   }
 
   /** Shows the invitation until it expires. */

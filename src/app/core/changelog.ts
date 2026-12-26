@@ -21,6 +21,30 @@ export interface Release {
  */
 export const releases: readonly Release[] = [
   {
+    version: '1.2.0',
+    date: '2026-12-26',
+    fr: {
+      title: 'Des écrans qui se dessinent tout de suite',
+      items: [
+        'Pendant le chargement, l’accueil, les mois, la répartition, la trésorerie, « Tous les mois » et les catégories montrent déjà leur mise en page, avec des blocs à la place de vos données.',
+        'C’est aussi le cas à l’ouverture de Squirl, qui retient sur l’appareil l’allure de chaque écran pour que rien ne se décale.',
+        'Quand un écran ne peut pas se charger, il le dit et propose « Réessayer », au lieu de rester vide.',
+        'Les notifications et l’invitation attendent d’être lues avant de s’afficher : plus d’interrupteurs activés à tort le temps du chargement.',
+        'Dans les catégories, un nom déjà pris est signalé dès la saisie.',
+      ],
+    },
+    en: {
+      title: 'Screens that take shape at once',
+      items: [
+        'While loading, the home, the months, the split, the treasury, “All months” and the categories already show their layout, with blocks in place of your data.',
+        'The same goes when Squirl opens: it remembers on the device what each screen looks like, so that nothing shifts.',
+        'When a screen cannot be loaded, it says so and offers “Try again” instead of staying empty.',
+        'Notifications and the invitation wait to be read before they show: no more switches wrongly on while loading.',
+        'In the categories, a name already taken is pointed out as you type.',
+      ],
+    },
+  },
+  {
     version: '1.1.0',
     date: '2026-12-06',
     fr: {

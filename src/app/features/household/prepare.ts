@@ -7,6 +7,8 @@ import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { parseAmount } from '../../core/money';
 import { amountText } from '../../ui/amount';
+import { LoadError } from '../../ui/load-error';
+import { Skeleton } from '../../ui/skeleton';
 
 /** A copied line that carries a comment, with the budget it will start with. */
 interface Commented {
@@ -22,11 +24,13 @@ interface Commented {
  */
 @Component({
   selector: 'sq-prepare',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, Skeleton, LoadError],
   template: `
     <p class="muted">{{ 'prepare.intro' | t: { month: fromName() } }}</p>
 
-    @if (loaded()) {
+    @if (failed(); as error) {
+      <sq-load-error [error]="error" (retry)="load()" />
+    } @else if (loaded()) {
       @if (monthComment(); as comment) {
         <div class="comment" data-testid="previous-month-comment">
           <span class="eyebrow">{{ 'month.comment' | t }}</span>
@@ -63,12 +67,26 @@ interface Commented {
       } @else if (!monthComment()) {
         <p class="muted">{{ 'prepare.noComments' | t: { month: fromName() } }}</p>
       }
+    } @else {
+      <sq-skeleton>
+        <div class="card rows">
+          @for (width of [148, 112]; track width) {
+            <div class="item">
+              <span>
+                <i class="sk" style="height: 13px; margin: 5px 0 6px" [style.width.px]="width"></i>
+                <i class="sk" style="width: 170px; height: 11px; margin: 7px 0 6px"></i>
+              </span>
+              <i class="sk" style="width: 110px; height: 48px; border-radius: 12px"></i>
+            </div>
+          }
+        </div>
+      </sq-skeleton>
     }
 
     @if (error(); as error) {
       <p class="form-error" role="alert">{{ error | t }}</p>
     }
-    <button class="btn primary" type="button" (click)="confirm()" [disabled]="busy()">
+    <button class="btn primary" type="button" (click)="confirm()" [disabled]="busy() || !loaded()">
       {{ 'prepare.confirm' | t: { month: toName() } }}
     </button>
   `,
@@ -122,6 +140,8 @@ export class Prepare implements OnInit {
   readonly prepared = output<void>();
 
   protected readonly loaded = signal(false);
+  /** Why the month before could not be read. */
+  protected readonly failed = signal<MessageKey | null>(null);
   protected readonly commented = signal<Commented[]>([]);
   protected readonly monthComment = signal<string | null>(null);
   protected readonly busy = signal(false);
@@ -133,6 +153,11 @@ export class Prepare implements OnInit {
   private original: (string | null)[] = [];
 
   async ngOnInit(): Promise<void> {
+    await this.load();
+  }
+
+  protected async load(): Promise<void> {
+    this.failed.set(null);
     try {
       const data = await this.months.load(this.from());
       if (data) {
@@ -156,8 +181,9 @@ export class Prepare implements OnInit {
         this.original = items.map((i) => i.budget);
         this.monthComment.set(data.comment);
       }
-    } finally {
       this.loaded.set(true);
+    } catch (error) {
+      this.failed.set(errorMessage(error));
     }
   }
 

@@ -18,7 +18,11 @@
 </nav>
 <h1>{{ title() }}</h1>
 
-@if (data() === null) {
+@if (failed(); as error) {
+  <sq-load-error [error]="error" (retry)="load()" />
+} @else if (data() === undefined) {
+  <sq-month-skeleton [key]="key()" />
+} @else if (data() === null) {
   <p class="muted">{{ 'month.notFound' | t }}</p>
 } @else if (data()) {
   <sq-month-lock [data]="data()!" (changed)="refresh()" />
@@ -48,15 +52,15 @@
     <div class="figures">
       <div>
         <span class="eyebrow">{{ 'month.budget' | t }}</span>
-        <b data-testid="month-budget">{{ totals().budget | money }}</b>
+        <b class="appear" data-testid="month-budget">{{ totals().budget | money }}</b>
       </div>
       <div>
         <span class="eyebrow">{{ 'month.paid' | t }}</span>
-        <b class="pen" data-testid="month-paid">{{ totals().paid | money }}</b>
+        <b class="pen appear" data-testid="month-paid">{{ totals().paid | money }}</b>
       </div>
       <div>
         <span class="eyebrow">{{ 'month.delta' | t }}</span>
-        <b [class.bad]="totals().delta < 0" data-testid="month-delta">{{
+        <b class="appear" [class.bad]="totals().delta < 0" data-testid="month-delta">{{
           totals().delta | money
         }}</b>
       </div>
@@ -83,41 +87,45 @@
     }
   </div>
 
-  @for (group of groups(); track group.category?.id ?? 'none') {
-    <section class="group">
-      <h3>
-        <span>{{ group.category?.name ?? ('month.noCategory' | t) }}</span>
-        <span class="num">{{ group.budget | money: 'eur' }}</span>
-      </h3>
-      <ul class="card rows">
-        @for (view of group.lines; track view.line.id) {
-          <li [attr.data-line]="view.line.label" [attr.data-line-id]="view.line.id">
-            <sq-line-row
-              [view]="view"
-              [expanded]="expanded().has(view.line.id)"
-              (toggle)="toggle(view.line.id)"
-              (open)="open({ kind: 'detail', lineId: view.line.id })"
-            />
-            @if (expanded().has(view.line.id)) {
-              <ul class="children">
-                @for (child of view.children; track child.line.id) {
-                  <li [attr.data-line]="child.line.label" [attr.data-line-id]="child.line.id">
-                    <sq-line-row
-                      [view]="child"
-                      [sub]="true"
-                      (open)="open({ kind: 'detail', lineId: child.line.id })"
-                    />
-                  </li>
-                }
-              </ul>
-            }
-          </li>
-        }
-      </ul>
-    </section>
-  } @empty {
-    <p class="muted empty">{{ (filter() === 'all' ? 'month.empty' : 'month.emptyFilter') | t }}</p>
-  }
+  <div class="appear">
+    @for (group of groups(); track group.category?.id ?? 'none') {
+      <section class="group">
+        <h3>
+          <span>{{ group.category?.name ?? ('month.noCategory' | t) }}</span>
+          <span class="num">{{ group.budget | money: 'eur' }}</span>
+        </h3>
+        <ul class="card rows">
+          @for (view of group.lines; track view.line.id) {
+            <li [attr.data-line]="view.line.label" [attr.data-line-id]="view.line.id">
+              <sq-line-row
+                [view]="view"
+                [expanded]="expanded().has(view.line.id)"
+                (toggle)="toggle(view.line.id)"
+                (open)="open({ kind: 'detail', lineId: view.line.id })"
+              />
+              @if (expanded().has(view.line.id)) {
+                <ul class="children">
+                  @for (child of view.children; track child.line.id) {
+                    <li [attr.data-line]="child.line.label" [attr.data-line-id]="child.line.id">
+                      <sq-line-row
+                        [view]="child"
+                        [sub]="true"
+                        (open)="open({ kind: 'detail', lineId: child.line.id })"
+                      />
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @empty {
+      <p class="muted empty">
+        {{ (filter() === 'all' ? 'month.empty' : 'month.emptyFilter') | t }}
+      </p>
+    }
+  </div>
 
   @if (data()!.receipts.length || !locked()) {
     <section class="group receipts-block" data-testid="receipts">

@@ -5,6 +5,15 @@ import { call } from './call';
 import { latestRelease } from './changelog';
 import { Supabase } from './supabase';
 
+/** Supabase keeps the session under "sb-<project>-auth-token". */
+function hasStoredSession(): boolean {
+  try {
+    return Object.keys(localStorage).some((key) => /^sb-.+-auth-token$/.test(key));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Accounts. Every confirmation (sign-up, new password) is a 6-digit code typed
  * in the app rather than a link, so it works whichever device reads the email.
@@ -19,9 +28,13 @@ export class Auth {
   /** First name given at sign-up. */
   readonly name = computed(() => String(this.user()?.user_metadata?.['name'] ?? ''));
 
+  /** Whether a session was kept on this device when the app started: it is likely still valid. */
+  readonly returning: boolean;
+
   private readonly ready: Promise<void>;
 
   constructor() {
+    this.returning = this.supabase.configured && hasStoredSession();
     if (!this.supabase.configured) {
       this.ready = Promise.resolve();
       return;

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MonthTotals, buildLines, monthTotals } from '../../budget/budget';
 import { monthKey, monthName, monthOnly, monthToPrepare } from '../../budget/month-key';
@@ -11,16 +11,28 @@ import { errorMessage } from '../../core/errors';
 import { Households, Invite } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
+import { ScreenShapes } from '../../core/screen-shapes';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { MessageKey } from '../../core/i18n/messages';
+import { LoadError } from '../../ui/load-error';
 import { Sheet } from '../../ui/sheet';
+import { HomeSkeleton } from './home-skeleton';
 import { Prepare } from './prepare';
 import { PushCard } from './push-card';
 
 /** The household home: the current month, the treasury, the other months. */
 @Component({
   selector: 'sq-home',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, Prepare, PushCard],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    MoneyPipe,
+    Sheet,
+    Prepare,
+    PushCard,
+    HomeSkeleton,
+    LoadError,
+  ],
   template: `
     @if (household(); as household) {
       <div class="title">
@@ -96,19 +108,27 @@ import { PushCard } from './push-card';
         <sq-push-card [other]="other.displayName" />
       }
 
+      @if (failed(); as error) {
+        <sq-load-error [error]="error" (retry)="load()" />
+      } @else if (!summaries()) {
+        <sq-home-skeleton />
+      }
+
       @if (featured(); as month) {
         <a class="card current" [routerLink]="['/month', month.key]" data-testid="current-month">
           <div class="top">
-            <h2>{{ name(month.key) }}</h2>
+            <h2 class="appear">{{ name(month.key) }}</h2>
             @if (month.key === today) {
-              <span class="eyebrow">{{ 'home.current' | t }}</span>
+              <span class="eyebrow appear">{{ 'home.current' | t }}</span>
             }
           </div>
-          <p class="big">{{ month.paid | money: 'eur' }}</p>
-          <p class="muted">{{ 'home.paidOf' | t: { budget: (month.budget | money: 'eur') } }}</p>
+          <p class="big appear">{{ month.paid | money: 'eur' }}</p>
+          <p class="muted appear">
+            {{ 'home.paidOf' | t: { budget: (month.budget | money: 'eur') } }}
+          </p>
           <div class="bar"><i [style.width.%]="progress(month)"></i></div>
           @if (featuredTotals(); as totals) {
-            <div class="facts">
+            <div class="facts appear">
               <span class="pill ok">{{
                 'home.settled' | t: { settled: totals.settled, lines: totals.lines }
               }}</span>
@@ -118,6 +138,11 @@ import { PushCard } from './push-card';
               @if (totals.over) {
                 <span class="pill over">{{ 'home.overCount' | t: { count: totals.over } }}</span>
               }
+            </div>
+          } @else if (!totalsRead()) {
+            <div class="facts" aria-hidden="true">
+              <i class="sk pill" style="width: 162px; height: 23.5px"></i>
+              <i class="sk pill" style="width: 78px; height: 23.5px"></i>
             </div>
           }
         </a>
@@ -139,7 +164,7 @@ import { PushCard } from './push-card';
           </svg>
           <span class="all-text">
             <b>{{ 'months.title' | t }}</b>
-            <span class="muted">{{ monthsCount() }}</span>
+            <span class="muted appear">{{ monthsCount() }}</span>
           </span>
           <svg
             class="chevron"
@@ -188,9 +213,9 @@ import { PushCard } from './push-card';
       @if (treasury() !== null) {
         <a class="card treasury" routerLink="/treasury" data-testid="treasury-card">
           <span class="eyebrow">{{ 'treasury.card' | t }}</span>
-          <p class="big" [class.bad]="treasury()! < 0">{{ treasury()! | money: 'eur' }}</p>
+          <p class="big appear" [class.bad]="treasury()! < 0">{{ treasury()! | money: 'eur' }}</p>
           @if (lastCarry(); as carry) {
-            <p class="small">
+            <p class="small appear">
               <b [class.good]="carry.delta > 0" [class.bad]="carry.delta < 0">{{
                 carry.delta | money: 'signed'
               }}</b>
@@ -200,7 +225,7 @@ import { PushCard } from './push-card';
             </p>
           }
           @if (nextCarry(); as key) {
-            <p class="small muted">
+            <p class="small muted appear">
               {{ 'treasury.nextCarry' | t: { month: monthOnly(key), date: carryOn(key) } }}
             </p>
           }
@@ -393,6 +418,11 @@ export class Home implements OnInit {
     return all.find((m) => m.key === this.today) ?? all[0] ?? null;
   });
   protected readonly featuredTotals = signal<MonthTotals | null>(null);
+  /** Whether `featuredTotals` was read, or could not be. */
+  protected readonly totalsRead = signal(false);
+  /** Why the home could not be loaded, when nothing shows yet. */
+  protected readonly failed = signal<MessageKey | null>(null);
+  private readonly shapes = inject(ScreenShapes);
   /** "4 mois, depuis septembre 2026", under "Tous les mois". */
   protected readonly monthsCount = computed(() => {
     const all = this.summaries() ?? [];
@@ -439,6 +469,24 @@ export class Home implements OnInit {
   constructor() {
     reloadOnChange(() => this.load());
     inject(DestroyRef).onDestroy(() => this.showInvitation(null));
+    // The placeholders of the next opening keep room for the same cards.
+    effect(() => {
+      const household = this.household();
+      if (!household || !this.summaries() || !this.totalsRead()) {
+        return;
+      }
+      const totals = this.featuredTotals();
+      this.shapes.set('home', {
+        ...this.shapes.get('home'),
+        reminder: household.members.length < 2,
+        push: !!this.other() && this.shapes.get('home').push,
+        month: !!this.featured(),
+        pills: totals ? 1 + (totals.todo ? 1 : 0) + (totals.over ? 1 : 0) : 0,
+        prepare: !!this.toPrepare(),
+        lastCarry: !!this.lastCarry(),
+        nextCarry: !!this.nextCarry(),
+      });
+    });
   }
 
   /** Shows the invitation until it expires. */
@@ -461,8 +509,24 @@ export class Home implements OnInit {
   /** Counts loads: only the latest one shows its result. */
   private loads = 0;
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
     const load = ++this.loads;
+    this.failed.set(null);
+    try {
+      await this.read(load);
+    } catch (error) {
+      if (load !== this.loads) {
+        return;
+      }
+      // What was read earlier stays on screen.
+      if (this.summaries()) {
+        throw error;
+      }
+      this.failed.set(errorMessage(error));
+    }
+  }
+
+  private async read(load: number): Promise<void> {
     const [summaries, treasury, invitation] = await Promise.all([
       this.months.summaries(),
       this.treasuryStore.balance(),
@@ -479,13 +543,21 @@ export class Home implements OnInit {
     this.summaries.set(summaries);
     this.treasury.set(treasury);
     const featured = this.featured();
-    if (featured) {
-      const data = await this.months.load(featured.key);
-      if (data && load === this.loads) {
-        this.featuredTotals.set(monthTotals(buildLines(data.lines, data.payments), data.receipts));
+    try {
+      if (featured) {
+        const data = await this.months.load(featured.key);
+        if (data && load === this.loads) {
+          this.featuredTotals.set(
+            monthTotals(buildLines(data.lines, data.payments), data.receipts),
+          );
+        }
+      } else {
+        this.featuredTotals.set(null);
       }
-    } else {
-      this.featuredTotals.set(null);
+    } finally {
+      if (load === this.loads) {
+        this.totalsRead.set(true);
+      }
     }
   }
 

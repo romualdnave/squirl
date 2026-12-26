@@ -14,12 +14,15 @@ import { TreasuryStore } from '../../budget/treasury-store';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
+import { ScreenShapes } from '../../core/screen-shapes';
 import { errorMessage } from '../../core/errors';
 import { MessageKey } from '../../core/i18n/messages';
 import { dayMonth } from '../../ui/dates';
+import { LoadError } from '../../ui/load-error';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { Sheet } from '../../ui/sheet';
 import { MoveForm } from './move-form';
+import { TreasurySkeleton } from './treasury-skeleton';
 
 type Panel =
   | { kind: 'new'; direction: Direction; prefill?: { label: string; amount: number } }
@@ -28,7 +31,7 @@ type Panel =
 /** The shared treasury: its balance, recent balances and history; withdrawals and deposits. */
 @Component({
   selector: 'sq-treasury',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, MoveForm],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, MoveForm, TreasurySkeleton, LoadError],
   template: `
     <nav class="topbar">
       <a routerLink="/home" class="back">
@@ -50,13 +53,15 @@ type Panel =
     </nav>
     <h1>{{ 'treasury.title' | t }}</h1>
 
-    @if (history(); as history) {
-      <p class="balance" [class.bad]="balance() < 0" data-testid="treasury-balance">
+    @if (failed(); as error) {
+      <sq-load-error [error]="error" (retry)="load()" />
+    } @else if (history(); as history) {
+      <p class="balance appear" [class.bad]="balance() < 0" data-testid="treasury-balance">
         {{ balance() | money: 'eur' }}
       </p>
       <p class="muted">{{ 'treasury.subtitle' | t }}</p>
 
-      <div class="bars" aria-hidden="true">
+      <div class="bars appear" aria-hidden="true">
         @for (bar of bars(); track bar.key; let last = $last) {
           <div class="bar-col">
             <i [class.now]="last" [class.neg]="bar.value < 0" [style.height.%]="bar.height"></i>
@@ -113,7 +118,7 @@ type Panel =
       }
 
       <p class="eyebrow section-label">{{ 'treasury.history' | t }}</p>
-      <ul class="card rows" data-testid="treasury-history">
+      <ul class="card rows appear" data-testid="treasury-history">
         @for (entry of history; track $index) {
           <li>
             @switch (entry.kind) {
@@ -204,6 +209,8 @@ type Panel =
           />
         </sq-sheet>
       }
+    } @else {
+      <sq-treasury-skeleton />
     }
   `,
   styles: `
@@ -328,12 +335,15 @@ export class Treasury implements OnInit {
   private readonly months = inject(Months);
   private readonly households = inject(Households);
   private readonly i18n = inject(I18n);
+  private readonly shapes = inject(ScreenShapes);
 
   protected readonly balance = signal(0);
   protected readonly opening = signal<Opening>({ amount: 0, monthKey: null });
   protected readonly summaries = signal<MonthSummary[]>([]);
   protected readonly moves = signal<Move[]>([]);
   protected readonly loaded = signal(false);
+  /** Why the treasury could not be loaded, when nothing shows yet. */
+  protected readonly failed = signal<MessageKey | null>(null);
   protected readonly panel = signal<Panel | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
@@ -400,8 +410,24 @@ export class Treasury implements OnInit {
   /** Counts loads: only the latest one shows its result. */
   private loads = 0;
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
     const load = ++this.loads;
+    this.failed.set(null);
+    try {
+      await this.read(load);
+    } catch (error) {
+      if (load !== this.loads) {
+        return;
+      }
+      // What was read earlier stays on screen.
+      if (this.loaded()) {
+        throw error;
+      }
+      this.failed.set(errorMessage(error));
+    }
+  }
+
+  private async read(load: number): Promise<void> {
     const [balance, opening, summaries, moves] = await Promise.all([
       this.store.balance(),
       this.store.opening(),
@@ -422,6 +448,11 @@ export class Treasury implements OnInit {
     this.summaries.set(summaries);
     this.moves.set(moves);
     this.loaded.set(true);
+    this.shapes.set('treasury', {
+      catchUp: !!this.offer(),
+      pending: !!this.pending(),
+      entries: this.history()?.length ?? 0,
+    });
   }
 
   protected monthOnly(key: string): string {

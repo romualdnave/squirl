@@ -6,12 +6,14 @@ import { MessageKey } from '../../core/i18n/messages';
 import { NotificationSettings, Topic, topics } from '../../core/notification-settings';
 import { Push, PushUnavailable } from '../../core/push';
 import { dayMonth } from '../../ui/dates';
+import { LoadError } from '../../ui/load-error';
+import { Skeleton } from '../../ui/skeleton';
 import { Toggle } from '../../ui/toggle';
 
 /** Profile › Notifications: this device, a test, and the kinds of notifications. */
 @Component({
   selector: 'sq-notifications',
-  imports: [RouterLink, TranslatePipe, Toggle],
+  imports: [RouterLink, TranslatePipe, Toggle, Skeleton, LoadError],
   template: `
     <nav class="topbar">
       <a routerLink="/profile" class="back">
@@ -34,55 +36,63 @@ import { Toggle } from '../../ui/toggle';
     <h1>{{ 'notif.title' | t }}</h1>
 
     <span class="eyebrow section-label">{{ 'notif.device' | t }}</span>
-    @switch (push.state()) {
-      @case ('install') {
-        <section class="card box" data-testid="push-install">
-          <h2>{{ 'notif.iosTitle' | t }}</h2>
-          <p class="muted">{{ 'notif.iosBody' | t }}</p>
-          <ol>
-            <li>{{ 'notif.ios1' | t }}</li>
-            <li>{{ 'notif.ios2' | t }}</li>
-            <li>{{ 'notif.ios3' | t }}</li>
-          </ol>
-        </section>
-      }
-      @case ('denied') {
-        <section class="card box" data-testid="push-denied">
-          <h2>{{ 'notif.deniedTitle' | t }}</h2>
-          <p class="muted">
-            @if (push.appleDevice; as device) {
-              {{ 'notif.deniedBodyApple' | t: { device: device } }}
-            } @else {
-              {{ 'notif.deniedBody' | t: { site: site } }}
-            }
-          </p>
-          <button class="btn secondary" type="button" (click)="retry()" [disabled]="busy()">
-            {{ 'notif.retry' | t }}
-          </button>
-        </section>
-      }
-      @case ('unsupported') {
-        <section class="card box muted" data-testid="push-unsupported">
-          <p>{{ 'notif.unsupported' | t }}</p>
-          <p>{{ 'notif.unsupportedApp' | t }}</p>
-          <p>{{ 'notif.unsupportedTry' | t }}</p>
-        </section>
-      }
-      @default {
+    @if (!push.known()) {
+      <sq-skeleton>
         <div class="card rows">
-          <sq-toggle
-            [label]="'notif.switch' | t"
-            [hint]="since()"
-            [on]="push.state() === 'on'"
-            [disabled]="busy()"
-            (changed)="setDevice($event)"
-          />
-          @if (push.state() === 'on') {
-            <button class="row-button" type="button" (click)="test()" [disabled]="busy()">
-              {{ 'notif.test' | t }}
-            </button>
-          }
+          <sq-toggle [label]="'notif.switch' | t" [pending]="true" />
         </div>
+      </sq-skeleton>
+    } @else {
+      @switch (push.state()) {
+        @case ('install') {
+          <section class="card box" data-testid="push-install">
+            <h2>{{ 'notif.iosTitle' | t }}</h2>
+            <p class="muted">{{ 'notif.iosBody' | t }}</p>
+            <ol>
+              <li>{{ 'notif.ios1' | t }}</li>
+              <li>{{ 'notif.ios2' | t }}</li>
+              <li>{{ 'notif.ios3' | t }}</li>
+            </ol>
+          </section>
+        }
+        @case ('denied') {
+          <section class="card box" data-testid="push-denied">
+            <h2>{{ 'notif.deniedTitle' | t }}</h2>
+            <p class="muted">
+              @if (push.appleDevice; as device) {
+                {{ 'notif.deniedBodyApple' | t: { device: device } }}
+              } @else {
+                {{ 'notif.deniedBody' | t: { site: site } }}
+              }
+            </p>
+            <button class="btn secondary" type="button" (click)="retry()" [disabled]="busy()">
+              {{ 'notif.retry' | t }}
+            </button>
+          </section>
+        }
+        @case ('unsupported') {
+          <section class="card box muted" data-testid="push-unsupported">
+            <p>{{ 'notif.unsupported' | t }}</p>
+            <p>{{ 'notif.unsupportedApp' | t }}</p>
+            <p>{{ 'notif.unsupportedTry' | t }}</p>
+          </section>
+        }
+        @default {
+          <div class="card rows">
+            <sq-toggle
+              [label]="'notif.switch' | t"
+              [hint]="since()"
+              [on]="push.state() === 'on'"
+              [disabled]="busy()"
+              (changed)="setDevice($event)"
+            />
+            @if (push.state() === 'on') {
+              <button class="row-button" type="button" (click)="test()" [disabled]="busy()">
+                {{ 'notif.test' | t }}
+              </button>
+            }
+          </div>
+        }
       }
     }
     @if (done(); as done) {
@@ -93,17 +103,22 @@ import { Toggle } from '../../ui/toggle';
     }
 
     <span class="eyebrow section-label">{{ 'notif.when' | t }}</span>
-    <div class="card rows" data-testid="topics">
-      @for (topic of topics; track topic) {
-        <sq-toggle
-          [label]="topicKey(topic) | t"
-          [hint]="hintKey(topic) | t"
-          [on]="!settings.muted().includes(topic)"
-          [disabled]="saving()"
-          (changed)="setTopic(topic, $event)"
-        />
-      }
-    </div>
+    @if (settingsError(); as error) {
+      <sq-load-error [error]="error" (retry)="loadSettings()" />
+    } @else {
+      <div class="card rows" data-testid="topics" [attr.aria-busy]="!settings.loaded()">
+        @for (topic of topics; track topic) {
+          <sq-toggle
+            [label]="topicKey(topic) | t"
+            [hint]="hintKey(topic) | t"
+            [pending]="!settings.loaded()"
+            [on]="!settings.muted().includes(topic)"
+            [disabled]="saving()"
+            (changed)="setTopic(topic, $event)"
+          />
+        }
+      </div>
+    }
     <p class="hint footnote">{{ 'notif.footnote' | t }}</p>
   `,
   styles: `
@@ -158,6 +173,7 @@ export class Notifications implements OnInit {
   protected readonly saving = signal(false);
   protected readonly done = signal<MessageKey | null>(null);
   protected readonly error = signal<MessageKey | null>(null);
+  protected readonly settingsError = signal<MessageKey | null>(null);
 
   /** "Android · Chrome · depuis le 4 déc." */
   protected readonly since = computed(() => {
@@ -173,7 +189,19 @@ export class Notifications implements OnInit {
 
   ngOnInit(): void {
     void this.push.refresh();
-    void this.settings.load().catch((error) => this.error.set(errorMessage(error)));
+    void this.loadSettings();
+  }
+
+  protected async loadSettings(): Promise<void> {
+    this.settingsError.set(null);
+    try {
+      await this.settings.load();
+    } catch (error) {
+      // Those read earlier stay on screen.
+      if (!this.settings.loaded()) {
+        this.settingsError.set(errorMessage(error));
+      }
+    }
   }
 
   protected async setDevice(on: boolean): Promise<void> {

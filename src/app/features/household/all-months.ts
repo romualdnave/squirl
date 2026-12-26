@@ -3,14 +3,19 @@ import { RouterLink } from '@angular/router';
 import { monthKey, monthName } from '../../budget/month-key';
 import { MonthSummary, Months } from '../../budget/months';
 import { byYear } from '../../budget/years';
+import { errorMessage } from '../../core/errors';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { MessageKey } from '../../core/i18n/messages';
 import { reloadOnChange } from '../../core/live';
+import { ScreenShapes } from '../../core/screen-shapes';
+import { LoadError } from '../../ui/load-error';
 import { MoneyPipe } from '../../ui/money.pipe';
+import { AllMonthsSkeleton } from './all-months-skeleton';
 
 /** Every month of the household, grouped by year, latest first. */
 @Component({
   selector: 'sq-all-months',
-  imports: [RouterLink, TranslatePipe, MoneyPipe],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, AllMonthsSkeleton, LoadError],
   template: `
     <nav class="topbar">
       <a routerLink="/home" class="back">
@@ -33,15 +38,17 @@ import { MoneyPipe } from '../../ui/money.pipe';
     <h1>{{ 'months.title' | t }}</h1>
     <p class="muted intro">{{ 'months.intro' | t }}</p>
 
-    @if (years(); as years) {
+    @if (failed(); as error) {
+      <sq-load-error [error]="error" (retry)="load()" />
+    } @else if (years(); as years) {
       @if (years.length) {
         @for (group of years; track group.year) {
-          <p class="eyebrow section-label">{{ group.year }}</p>
+          <p class="eyebrow section-label appear">{{ group.year }}</p>
           <ul class="card rows months" [attr.data-year]="group.year">
             @for (month of group.months; track month.id) {
               <li>
                 <a [routerLink]="['/month', month.key]" [attr.data-month]="month.key">
-                  <span class="text">
+                  <span class="text appear">
                     <b>
                       {{ name(month.key) }}
                       @if (month.key === today) {
@@ -103,6 +110,8 @@ import { MoneyPipe } from '../../ui/money.pipe';
       } @else {
         <p class="muted">{{ 'home.noMonth' | t }}</p>
       }
+    } @else {
+      <sq-all-months-skeleton />
     }
   `,
   styles: `
@@ -161,6 +170,7 @@ import { MoneyPipe } from '../../ui/money.pipe';
 export class AllMonths implements OnInit {
   private readonly months = inject(Months);
   private readonly i18n = inject(I18n);
+  private readonly shapes = inject(ScreenShapes);
 
   protected readonly today = monthKey(new Date());
   private readonly summaries = signal<MonthSummary[] | null>(null);
@@ -168,6 +178,9 @@ export class AllMonths implements OnInit {
     const all = this.summaries();
     return all ? byYear(all) : null;
   });
+
+  /** Why the months could not be loaded, when none shows yet. */
+  protected readonly failed = signal<MessageKey | null>(null);
 
   constructor() {
     reloadOnChange(() => this.load());
@@ -180,11 +193,24 @@ export class AllMonths implements OnInit {
   /** Counts loads: only the latest one shows its result. */
   private loads = 0;
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
     const load = ++this.loads;
-    const summaries = await this.months.summaries();
-    if (load === this.loads) {
-      this.summaries.set(summaries);
+    this.failed.set(null);
+    try {
+      const summaries = await this.months.summaries();
+      if (load === this.loads) {
+        this.summaries.set(summaries);
+        this.shapes.set('months', { years: byYear(summaries).map((y) => y.months.length) });
+      }
+    } catch (error) {
+      if (load !== this.loads) {
+        return;
+      }
+      // What was read earlier stays on screen.
+      if (this.summaries()) {
+        throw error;
+      }
+      this.failed.set(errorMessage(error));
     }
   }
 

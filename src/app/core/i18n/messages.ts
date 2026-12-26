@@ -6,6 +6,8 @@
 export const fr = {
   'app.tagline': 'Le budget mensuel du foyer, à deux.',
   'app.loading': 'Chargement…',
+  'app.loadFailed': 'Impossible de charger cette page',
+  'app.retry': 'Réessayer',
   'app.updateReady': 'Une nouvelle version de Squirl est prête.',
   'app.update': 'Mettre à jour',
   'config.title': 'Configuration manquante',
@@ -549,6 +551,8 @@ export type Messages = Record<MessageKey, string>;
 export const en: Messages = {
   'app.tagline': 'The household monthly budget, for two.',
   'app.loading': 'Loading…',
+  'app.loadFailed': 'This page could not be loaded',
+  'app.retry': 'Try again',
   'app.updateReady': 'A new version of Squirl is ready.',
   'app.update': 'Update',
   'config.title': 'Missing configuration',
