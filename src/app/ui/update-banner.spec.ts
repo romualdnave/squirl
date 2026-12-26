@@ -76,12 +76,12 @@ describe('UpdateBanner', () => {
     }
   });
 
-  it('looks for a new version when the app comes back to the foreground', () => {
-    const { updates } = setup();
-    const document = TestBed.inject(DOCUMENT);
+  it('looks for a new version when the app opens, and when it comes back to the foreground', () => {
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
-    document.dispatchEvent(new Event('visibilitychange'));
+    const { updates } = setup();
     expect(updates.checkForUpdate).toHaveBeenCalledTimes(1);
+    TestBed.inject(DOCUMENT).dispatchEvent(new Event('visibilitychange'));
+    expect(updates.checkForUpdate).toHaveBeenCalledTimes(2);
   });
 
   it('reloads from the network when the cache is broken', () => {
