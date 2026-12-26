@@ -16,6 +16,7 @@ import { Skeleton } from '../../ui/skeleton';
       <div class="bars">
         @for (height of heights; track $index) {
           <div class="bar-col">
+            <span class="month"><i class="sk" style="width: 38px; height: 8px"></i></span>
             <i class="sk value" [style.height.px]="height"></i>
             <span class="month"><i class="sk" style="width: 24px; height: 8px"></i></span>
           </div>
@@ -68,7 +69,7 @@ import { Skeleton } from '../../ui/skeleton';
       display: flex;
       align-items: flex-end;
       gap: 10px;
-      height: 120px;
+      height: 150px;
       margin: 20px 0 8px;
     }
     .bar-col {

@@ -48,6 +48,13 @@ describe('formatCents', () => {
     expect(formatCents(5620, 'fr-FR', { currency: true, sign: true })).toBe('+56,20 €');
     expect(formatCents(0, 'fr-FR', { sign: true })).toBe('0,00');
   });
+
+  it('rounds to the euro on request, without a sign on 0', () => {
+    const round = { currency: true, round: true };
+    expect(formatCents(123456, 'fr-FR', round).replace(/\s/g, ' ')).toBe('1 235 €');
+    expect(formatCents(-24380, 'fr-FR', round).replace(/\s/g, ' ')).toBe('−244 €');
+    expect(formatCents(-20, 'fr-FR', round).replace(/\s/g, ' ')).toBe('0 €');
+  });
 });
 
 describe('cents conversion', () => {
