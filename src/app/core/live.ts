@@ -1,4 +1,4 @@
-import { DOCUMENT, Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { DOCUMENT, DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { Households } from './households';
 import { Supabase } from './supabase';
@@ -24,11 +24,14 @@ const householdTables = new Set<string>(['households', 'household_members', 'pla
 /** Changes that arrive within this delay (ms) lead to a single reload. */
 export const settleDelay = 300;
 
+/** How long (ms) a change waits for a read under way, which may never end after a pause. */
+export const readPatience = 5000;
+
 /**
  * Keeps the two members' devices in step. It listens to the database changes
  * that row level security lets the account see, and to the app coming back to
  * the foreground or online, then bumps `version`: the open screen reloads (see
- * `reloadOnChange`).
+ * `liveLoad`).
  */
 @Injectable({ providedIn: 'root' })
 export class Live {
@@ -73,18 +76,14 @@ export class Live {
         this.changed(householdTables.has(table)),
       );
     }
-    // Changes are streamed only once the database side is ready: read again
-    // then, and after each (re)connection, which may follow missed changes.
+    // Changes are streamed only from this message on, sent after each
+    // (re)connection: read again then, as earlier ones may have been missed.
     channel = channel.on('system', {}, (message: { extension?: string; status?: string }) => {
       if (message.extension === 'postgres_changes' && message.status === 'ok') {
         this.changed(true);
       }
     });
-    this.channel = channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        this.changed(true);
-      }
-    });
+    this.channel = channel.subscribe();
   }
 
   private stop(): void {
@@ -121,15 +120,65 @@ export class Live {
 }
 
 /**
- * Calls `reload` each time the household's data may have changed on the other
- * device. To call in a component's injection context.
+ * A screen's `load`, also called each time the household's data may have
+ * changed on the other device. Such a change lets a read under way finish and
+ * show, then reads again; the screen's own calls never wait. To call in a
+ * component's injection context.
  */
-export function reloadOnChange(reload: () => unknown): void {
+export function liveLoad(load: () => Promise<void>): () => Promise<void> {
   const live = inject(Live);
   const start = untracked(live.version);
+  let reading: Promise<void> | null = null;
+  let waiting = false;
+  let destroyed = false;
+  inject(DestroyRef).onDestroy(() => (destroyed = true));
+
+  const read = (): Promise<void> => {
+    const result = load();
+    const done = () => {
+      if (reading === ended) {
+        reading = null;
+      }
+    };
+    const ended: Promise<void> = result.then(done, done);
+    reading = ended;
+    return result;
+  };
+
+  const reload = async (): Promise<void> => {
+    if (waiting) {
+      return;
+    }
+    if (reading) {
+      waiting = true;
+      await settled(() => reading);
+      waiting = false;
+    }
+    if (!destroyed) {
+      await read();
+    }
+  };
+
   effect(() => {
     if (live.version() !== start) {
       untracked(() => void reload());
     }
   });
+  return read;
+}
+
+/** Waits until nothing is being read, for `readPatience` at most. */
+async function settled(reading: () => Promise<void> | null): Promise<void> {
+  let timer!: ReturnType<typeof setTimeout>;
+  let late = false;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      late = true;
+      resolve();
+    }, readPatience);
+  });
+  for (let current = reading(); current && !late; current = reading()) {
+    await Promise.race([current, timeout]);
+  }
+  clearTimeout(timer);
 }

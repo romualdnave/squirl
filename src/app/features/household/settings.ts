@@ -6,7 +6,7 @@ import { errorMessage } from '../../core/errors';
 import { Households, Invite } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
-import { reloadOnChange } from '../../core/live';
+import { liveLoad } from '../../core/live';
 import { dayTime } from '../../ui/dates';
 import { LoadError } from '../../ui/load-error';
 import { Sheet } from '../../ui/sheet';
@@ -490,7 +490,6 @@ export class HouseholdSettings implements OnInit {
     this.households.renameHousehold(name);
 
   constructor() {
-    reloadOnChange(() => this.loadInvitation());
     inject(DestroyRef).onDestroy(() => this.showInvitation(null));
   }
 
@@ -498,7 +497,9 @@ export class HouseholdSettings implements OnInit {
     await this.loadInvitation();
   }
 
-  protected async loadInvitation(): Promise<void> {
+  protected readonly loadInvitation = liveLoad(() => this.readInvitation());
+
+  private async readInvitation(): Promise<void> {
     const alone = (this.household()?.members.length ?? 0) < 2;
     this.inviteFailed.set(null);
     let invitation: Invite | null = null;

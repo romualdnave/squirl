@@ -6,7 +6,7 @@ import { byYear } from '../../budget/years';
 import { errorMessage } from '../../core/errors';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
-import { reloadOnChange } from '../../core/live';
+import { liveLoad } from '../../core/live';
 import { ScreenShapes } from '../../core/screen-shapes';
 import { LoadError } from '../../ui/load-error';
 import { MoneyPipe } from '../../ui/money.pipe';
@@ -182,10 +182,6 @@ export class AllMonths implements OnInit {
   /** Why the months could not be loaded, when none shows yet. */
   protected readonly failed = signal<MessageKey | null>(null);
 
-  constructor() {
-    reloadOnChange(() => this.load());
-  }
-
   async ngOnInit(): Promise<void> {
     await this.load();
   }
@@ -193,7 +189,9 @@ export class AllMonths implements OnInit {
   /** Counts loads: only the latest one shows its result. */
   private loads = 0;
 
-  protected async load(): Promise<void> {
+  protected readonly load = liveLoad(() => this.loadLatest());
+
+  private async loadLatest(): Promise<void> {
     const load = ++this.loads;
     this.failed.set(null);
     try {

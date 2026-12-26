@@ -1,7 +1,13 @@
 import { TestBed } from '@angular/core/testing';
-import { DOCUMENT, signal } from '@angular/core';
+import {
+  DOCUMENT,
+  EnvironmentInjector,
+  createEnvironmentInjector,
+  runInInjectionContext,
+  signal,
+} from '@angular/core';
 import { Household, Households } from './households';
-import { Live, liveTables, settleDelay } from './live';
+import { Live, liveLoad, liveTables, readPatience, settleDelay } from './live';
 import { Supabase } from './supabase';
 
 type Handler = (payload?: unknown) => void;
@@ -10,7 +16,6 @@ function fakeClient() {
   const channels: {
     name: string;
     handlers: Map<string, Handler>;
-    status?: (status: string) => void;
   }[] = [];
   const removed: string[] = [];
   const client = {
@@ -22,8 +27,7 @@ function fakeClient() {
           entry.handlers.set(filter.table ?? type, handler);
           return channel;
         },
-        subscribe(callback: (status: string) => void) {
-          entry.status = callback;
+        subscribe() {
           return { name };
         },
       };
@@ -123,22 +127,16 @@ describe('Live', () => {
     households.current.set(household('h1'));
     TestBed.tick();
 
-    channels[0].status!('SUBSCRIBED');
-    await vi.advanceTimersByTimeAsync(settleDelay);
-    expect(live.version()).toBe(1);
-
-    channels[0].status!('CHANNEL_ERROR');
-    await vi.advanceTimersByTimeAsync(settleDelay);
-    expect(live.version()).toBe(1);
-
     // Changes stream from the database only from this message on.
     const system = channels[0].handlers.get('system')!;
     system({ extension: 'postgres_changes', status: 'error' });
     await vi.advanceTimersByTimeAsync(settleDelay);
-    expect(live.version()).toBe(1);
-    system({ extension: 'postgres_changes', status: 'ok' });
-    await vi.advanceTimersByTimeAsync(settleDelay);
-    expect(live.version()).toBe(2);
+    expect(live.version()).toBe(0);
+    for (const connections of [1, 2]) {
+      system({ extension: 'postgres_changes', status: 'ok' });
+      await vi.advanceTimersByTimeAsync(settleDelay);
+      expect(live.version()).toBe(connections);
+    }
 
     const document = TestBed.inject(DOCUMENT);
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
@@ -162,5 +160,77 @@ describe('Live', () => {
     TestBed.inject(DOCUMENT).dispatchEvent(new Event('visibilitychange'));
     await vi.advanceTimersByTimeAsync(settleDelay);
     expect(live.version()).toBe(0);
+  });
+});
+
+describe('liveLoad', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  function screen() {
+    const { live } = setup();
+    const ends: (() => void)[] = [];
+    const reads = vi.fn(() => new Promise<void>((resolve) => ends.push(resolve)));
+    const injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector));
+    const load = runInInjectionContext(injector, () => liveLoad(reads));
+    const change = async () => {
+      live.version.update((v) => v + 1);
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    const end = async (read: number) => {
+      ends[read]();
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    return { reads, load, change, end, injector };
+  }
+
+  it('lets the read under way finish, then reads again once', async () => {
+    const { reads, load, change, end } = screen();
+    void load();
+    await change();
+    await change();
+    expect(reads).toHaveBeenCalledTimes(1);
+    await end(0);
+    expect(reads).toHaveBeenCalledTimes(2);
+    await end(1);
+    expect(reads).toHaveBeenCalledTimes(2);
+
+    // Nothing under way: at once.
+    await change();
+    expect(reads).toHaveBeenCalledTimes(3);
+  });
+
+  it('never delays the screen’s own reads, after an entry for instance', async () => {
+    const { reads, load, change, end } = screen();
+    void load();
+    await change();
+    void load();
+    expect(reads).toHaveBeenCalledTimes(2);
+
+    // The change waits for the latest read too.
+    await end(0);
+    expect(reads).toHaveBeenCalledTimes(2);
+    await end(1);
+    expect(reads).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not wait forever for a read that never ends', async () => {
+    const { reads, load, change } = screen();
+    void load();
+    await change();
+    await vi.advanceTimersByTimeAsync(readPatience - 1);
+    expect(reads).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(reads).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops with its screen', async () => {
+    const { reads, load, change, end, injector } = screen();
+    void load();
+    await change();
+    injector.destroy();
+    await end(0);
+    expect(reads).toHaveBeenCalledTimes(1);
   });
 });

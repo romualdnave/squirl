@@ -10,7 +10,7 @@ import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
 import { Households, Invite } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
-import { reloadOnChange } from '../../core/live';
+import { liveLoad } from '../../core/live';
 import { ScreenShapes } from '../../core/screen-shapes';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { MessageKey } from '../../core/i18n/messages';
@@ -467,7 +467,6 @@ export class Home implements OnInit {
   protected readonly prepareError = signal<MessageKey | null>(null);
 
   constructor() {
-    reloadOnChange(() => this.load());
     inject(DestroyRef).onDestroy(() => this.showInvitation(null));
     // The placeholders of the next opening keep room for the same cards.
     effect(() => {
@@ -509,7 +508,9 @@ export class Home implements OnInit {
   /** Counts loads: only the latest one shows its result. */
   private loads = 0;
 
-  protected async load(): Promise<void> {
+  protected readonly load = liveLoad(() => this.loadLatest());
+
+  private async loadLatest(): Promise<void> {
     const load = ++this.loads;
     this.failed.set(null);
     try {

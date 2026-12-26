@@ -13,7 +13,7 @@ import {
 import { TreasuryStore } from '../../budget/treasury-store';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
-import { reloadOnChange } from '../../core/live';
+import { liveLoad } from '../../core/live';
 import { ScreenShapes } from '../../core/screen-shapes';
 import { errorMessage } from '../../core/errors';
 import { MessageKey } from '../../core/i18n/messages';
@@ -399,10 +399,6 @@ export class Treasury implements OnInit {
     });
   });
 
-  constructor() {
-    reloadOnChange(() => this.load());
-  }
-
   async ngOnInit(): Promise<void> {
     await this.load();
   }
@@ -410,7 +406,9 @@ export class Treasury implements OnInit {
   /** Counts loads: only the latest one shows its result. */
   private loads = 0;
 
-  protected async load(): Promise<void> {
+  protected readonly load = liveLoad(() => this.loadLatest());
+
+  private async loadLatest(): Promise<void> {
     const load = ++this.loads;
     this.failed.set(null);
     try {

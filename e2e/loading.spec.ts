@@ -141,3 +141,21 @@ test('settings wait for what they show', async ({ page }) => {
   release();
   await expect(topics.getByRole('switch', { name: /Mon revenu est attendu/ })).not.toBeChecked();
 });
+
+test('a launch shows its first read, even when live updates connect meanwhile', async ({
+  page,
+}) => {
+  await withCurrentMonth(page);
+  // Slower than the connection, which asks for another read once it is ready.
+  let reads = 0;
+  await page.route('**/rest/v1/month_summaries?*budget*', async (route) => {
+    reads++;
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.continue();
+  });
+  await launch(page, '/#/months');
+  await expect(page.locator('[data-month]').first()).toBeVisible();
+  expect(reads).toBe(1);
+  // Then it reads again, for what may have changed before the connection.
+  await expect.poll(() => reads).toBe(2);
+});

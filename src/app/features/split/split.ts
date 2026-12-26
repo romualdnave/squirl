@@ -13,7 +13,7 @@ import { Households, Member, splitMembers } from '../../core/households';
 import { Sheet } from '../../ui/sheet';
 import { PlanMember } from '../household/plan-member';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
-import { reloadOnChange } from '../../core/live';
+import { liveLoad } from '../../core/live';
 import { ScreenShapes } from '../../core/screen-shapes';
 import { spotlightTarget } from '../../ui/spotlight';
 import { MessageKey } from '../../core/i18n/messages';
@@ -608,7 +608,6 @@ export class Split {
         void this.load();
       });
     });
-    reloadOnChange(() => this.load());
     // Opened from a notification: on the card of the member it is about.
     spotlightTarget(() => {
       const member = this.member();
@@ -626,7 +625,9 @@ export class Split {
   /** Counts loads: only the latest one shows its result. */
   private loads = 0;
 
-  protected async load(): Promise<void> {
+  protected readonly load = liveLoad(() => this.loadLatest());
+
+  private async loadLatest(): Promise<void> {
     const load = ++this.loads;
     this.failed.set(null);
     try {

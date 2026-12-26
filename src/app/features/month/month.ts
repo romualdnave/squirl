@@ -23,7 +23,7 @@ import { ShareConfirm, ShareToMark } from '../split/share-confirm';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { errorMessage } from '../../core/errors';
 import { MessageKey } from '../../core/i18n/messages';
-import { reloadOnChange } from '../../core/live';
+import { liveLoad } from '../../core/live';
 import { ScreenShapes } from '../../core/screen-shapes';
 import { LoadError } from '../../ui/load-error';
 import { MoneyPipe } from '../../ui/money.pipe';
@@ -183,7 +183,6 @@ export class Month {
         void this.load();
       });
     });
-    reloadOnChange(() => this.load());
     // Opened from a notification: on the operation's line or income entry.
     spotlightTarget(() => {
       const data = this.data();
@@ -213,7 +212,9 @@ export class Month {
   /** Counts loads: only the latest one shows its result. */
   private loads = 0;
 
-  protected async load(): Promise<void> {
+  protected readonly load = liveLoad(() => this.loadLatest());
+
+  private async loadLatest(): Promise<void> {
     const load = ++this.loads;
     this.failed.set(null);
     try {

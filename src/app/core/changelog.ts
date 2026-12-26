@@ -24,14 +24,18 @@ export const releases: readonly Release[] = [
     version: '1.2.2',
     date: '2026-12-26',
     fr: {
-      title: 'Des panneaux qui se ferment sans faire bouger l’écran',
+      title: 'Des écrans plus rapides, des panneaux qui ne font plus bouger la page',
       items: [
+        'L’accueil, les mois, la répartition et la trésorerie se chargent plus vite.',
+        'À l’ouverture de Squirl, vos données s’affichent dès leur première lecture, sans attendre une seconde lecture.',
         'Quand vous glissez le doigt sur un panneau ouvert en bas de l’écran, la page derrière ne défile plus.',
       ],
     },
     en: {
-      title: 'Panels that close without moving the screen',
+      title: 'Faster screens, and panels that no longer move the page',
       items: [
+        'The home, the months, the split and the treasury load faster.',
+        'When Squirl opens, your data shows as soon as it is first read, without waiting for a second read.',
         'When you slide your finger on a panel open at the bottom of the screen, the page behind no longer scrolls.',
       ],
     },

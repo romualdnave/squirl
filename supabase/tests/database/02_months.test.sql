@@ -1,6 +1,6 @@
 -- Months: preparation, lock, unlock, totals and treasury.
 begin;
-select plan(43);
+select plan(47);
 
 -- Deferred integrity checks fire at the end of each statement in this test.
 set constraints all immediate;
@@ -237,9 +237,14 @@ select set_config('squirl.today', (:'next'::date + interval '1 month 4 days')::d
 select ok(not private.month_closed(:'household'::uuid, :'next'), 'a month is still open on the 5th of the next month');
 select set_config('squirl.today', (:'cur'::date + 5)::text, true) is not null as pinned \gset
 
--- Outsiders see nothing.
+-- Both members see the household's data; outsiders see nothing.
+select set_config('request.jwt.claims', json_build_object('sub', :sam)::text, true);
+select isnt_empty('select * from public.payments', 'the other member sees payments');
+select isnt_empty('select * from public.receipts', 'the other member sees receipts');
 select set_config('request.jwt.claims', json_build_object('sub', :eve)::text, true);
 select is_empty('select * from public.lines', 'outsiders do not see lines');
+select is_empty('select * from public.payments', 'outsiders do not see payments');
+select is_empty('select * from public.receipts', 'outsiders do not see receipts');
 select is_empty('select * from public.month_summaries', 'outsiders do not see totals');
 reset role;
 

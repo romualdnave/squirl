@@ -18,7 +18,7 @@ import { errorMessage } from '../../core/errors';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
-import { reloadOnChange } from '../../core/live';
+import { liveLoad } from '../../core/live';
 import { ScreenShapes } from '../../core/screen-shapes';
 import { FieldError } from '../../ui/field-error';
 import { LoadError } from '../../ui/load-error';
@@ -422,10 +422,11 @@ export class CategoriesPage {
         takeUntilDestroyed(),
       )
       .subscribe(() => this.taken.set(name.hasError('categoryTaken')));
-    reloadOnChange(() => this.load());
   }
 
-  protected async load(): Promise<void> {
+  protected readonly load = liveLoad(() => this.loadLatest());
+
+  private async loadLatest(): Promise<void> {
     const load = ++this.loads;
     this.failed.set(null);
     try {
