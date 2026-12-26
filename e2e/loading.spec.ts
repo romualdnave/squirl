@@ -146,16 +146,18 @@ test('a launch shows its first read, even when live updates connect meanwhile', 
   page,
 }) => {
   await withCurrentMonth(page);
-  // Slower than the connection, which asks for another read once it is ready.
+  // The first read is slower than the connection, which asks for another one
+  // once it is ready: that one stays unanswered until the first has shown.
   let reads = 0;
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
   await page.route('**/rest/v1/month_summaries?*budget*', async (route) => {
-    reads++;
-    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await (++reads === 1 ? new Promise((resolve) => setTimeout(resolve, 3000)) : released);
     await route.continue();
   });
   await launch(page, '/#/months');
   await expect(page.locator('[data-month]').first()).toBeVisible();
-  expect(reads).toBe(1);
-  // Then it reads again, for what may have changed before the connection.
+  // It reads again, for what may have changed before the connection.
   await expect.poll(() => reads).toBe(2);
+  release();
 });
