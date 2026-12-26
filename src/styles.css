@@ -38,6 +38,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* The page stays still behind an open bottom sheet (see ui/sheet.ts). */
+html:has(sq-sheet) {
+  overflow: hidden;
+}
+
 h1,
 h2,
 h3 {

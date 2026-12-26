@@ -44,14 +44,16 @@ test('what’s new shows the releases and remembers they were read', async ({ pa
 
   await page.getByRole('link', { name: 'Profil' }).click();
   const row = page.getByRole('link', { name: /Nouveautés/ });
-  await expect(row).toContainText('1.2.1');
+  await expect(row).toContainText('1.2.2');
   await expect(row.getByLabel('non lu')).toBeVisible();
   await row.click();
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nouveautés');
   // Every release, the latest first, each unread.
-  const latest = page.locator('[data-version="1.2.1"]');
-  await expect(latest.getByRole('heading')).toHaveText('Des mises à jour proposées plus vite');
+  const latest = page.locator('[data-version="1.2.2"]');
+  await expect(latest.getByRole('heading')).toHaveText(
+    'Des panneaux qui se ferment sans faire bouger l’écran',
+  );
   await expect(latest).toContainText('Nouveau');
   const release = page.locator('[data-version="1.0.0"]');
   await expect(release.getByRole('heading')).toHaveText('Première version');
