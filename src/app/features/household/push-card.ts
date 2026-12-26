@@ -1,9 +1,20 @@
-import { Component, DOCUMENT, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/errors';
 import { TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { Push, PushUnavailable } from '../../core/push';
+import { ScreenShapes } from '../../core/screen-shapes';
+import { PushCardSkeleton } from './push-card-skeleton';
 
 /** Where the "Plus tard" choice is kept on the device. */
 export const pushCardKey = 'squirl.pushCard';
@@ -15,8 +26,11 @@ export const pushCardKey = 'squirl.pushCard';
  */
 @Component({
   selector: 'sq-push-card',
-  imports: [RouterLink, TranslatePipe],
+  imports: [RouterLink, TranslatePipe, PushCardSkeleton],
   template: `
+    @if (waiting()) {
+      <sq-push-card-skeleton aria-hidden="true" />
+    }
     @switch (step()) {
       @case ('ask') {
         <section class="card block" data-testid="push-card">
@@ -87,6 +101,21 @@ export class PushCard implements OnInit {
     const state = this.push.state();
     return state === 'off' || state === 'install' ? 'ask' : null;
   });
+
+  /** The card was there last time, and the device has not told yet where it stands. */
+  protected readonly waiting = computed(
+    () => this.expected && !this.dismissed() && !this.push.known(),
+  );
+  private readonly shapes = inject(ScreenShapes);
+  private readonly expected = this.shapes.get('home').push;
+
+  constructor() {
+    effect(() => {
+      if (this.dismissed() || this.push.known()) {
+        this.shapes.set('home', { ...this.shapes.get('home'), push: this.step() !== null });
+      }
+    });
+  }
 
   ngOnInit(): void {
     void this.push.syncOnce();

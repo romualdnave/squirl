@@ -37,6 +37,20 @@ export function moved(ids: readonly string[], index: number, delta: -1 | 1): str
   return next;
 }
 
+/**
+ * Whether another category has this name, compared as the database does (its
+ * index `categories_name_unique`): ignoring case and outer spaces. `except` is
+ * the category being renamed.
+ */
+export function nameTaken(
+  name: string,
+  categories: readonly Category[],
+  except: string | null = null,
+): boolean {
+  const same = (value: string) => value.trim().toLowerCase();
+  return categories.some((c) => c.id !== except && same(c.name) === same(name));
+}
+
 /** The household's categories, shared by every month. */
 @Injectable({ providedIn: 'root' })
 export class Categories {

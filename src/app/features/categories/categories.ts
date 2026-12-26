@@ -1,17 +1,35 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { CategoryItem, Categories as CategoriesStore, moved } from '../../budget/categories';
+import { debounceTime, tap } from 'rxjs';
+import {
+  CategoryItem,
+  Categories as CategoriesStore,
+  moved,
+  nameTaken,
+} from '../../budget/categories';
 import { errorMessage } from '../../core/errors';
 import { Households } from '../../core/households';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { reloadOnChange } from '../../core/live';
+import { ScreenShapes } from '../../core/screen-shapes';
 import { FieldError } from '../../ui/field-error';
+import { LoadError } from '../../ui/load-error';
 import { Sheet } from '../../ui/sheet';
+import { CategoriesSkeleton } from './categories-skeleton';
 
 type Panel =
   { kind: 'add' } | { kind: 'edit'; item: CategoryItem } | { kind: 'delete'; item: CategoryItem };
+
+/** How long typing must pause (ms) before a name already used is pointed out. */
+const typingPause = 400;
 
 /**
  * The household's categories: add, rename, reorder, delete. A category is
@@ -19,7 +37,15 @@ type Panel =
  */
 @Component({
   selector: 'sq-categories',
-  imports: [RouterLink, ReactiveFormsModule, TranslatePipe, Sheet, FieldError],
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    TranslatePipe,
+    Sheet,
+    FieldError,
+    CategoriesSkeleton,
+    LoadError,
+  ],
   template: `
     <nav class="topbar">
       <a [routerLink]="backLink()" class="back">
@@ -43,9 +69,11 @@ type Panel =
     <p class="muted">{{ 'categories.blurb' | t }}</p>
     <p class="banner warn past" role="note">{{ 'categories.pastNotice' | t }}</p>
 
-    @if (items(); as items) {
+    @if (failed(); as error) {
+      <sq-load-error [error]="error" (retry)="load()" />
+    } @else if (items(); as items) {
       @if (items.length) {
-        <ul class="card rows list" data-testid="categories">
+        <ul class="card rows list appear" data-testid="categories">
           @for (
             item of items;
             track item.id;
@@ -121,6 +149,8 @@ type Panel =
         {{ 'categories.add' | t }}
       </button>
       <p class="hint">{{ 'categories.otherNote' | t }}</p>
+    } @else {
+      <sq-categories-skeleton />
     }
 
     @if (panel(); as panel) {
@@ -130,7 +160,7 @@ type Panel =
             <form [formGroup]="form" (ngSubmit)="add()" novalidate>
               <label for="category-name">{{ 'categories.name' | t }}</label>
               <input id="category-name" formControlName="name" maxlength="60" autocomplete="off" />
-              <sq-field-error [control]="form.controls.name" [submitted]="submitted()" />
+              <sq-field-error [control]="form.controls.name" [submitted]="submitted() || taken()" />
               <p class="hint">{{ 'categories.nameHint' | t }}</p>
               <p class="hint">{{ 'categories.addHint' | t }}</p>
               @if (error(); as error) {
@@ -150,7 +180,7 @@ type Panel =
             <form [formGroup]="form" (ngSubmit)="rename(panel.item)" novalidate>
               <label for="category-name">{{ 'categories.name' | t }}</label>
               <input id="category-name" formControlName="name" maxlength="60" autocomplete="off" />
-              <sq-field-error [control]="form.controls.name" [submitted]="submitted()" />
+              <sq-field-error [control]="form.controls.name" [submitted]="submitted() || taken()" />
               @if (panel.item.usage.months > 0) {
                 <div class="banner warn" role="note" data-testid="rename-warning">
                   <b>{{ 'categories.pastWarning' | t }}</b>
@@ -340,6 +370,7 @@ export class CategoriesPage {
   private readonly store = inject(CategoriesStore);
   private readonly households = inject(Households);
   private readonly i18n = inject(I18n);
+  private readonly shapes = inject(ScreenShapes);
 
   /** The month the user came from (query parameter), to go back to it. */
   readonly from = input<string>();
@@ -352,10 +383,22 @@ export class CategoriesPage {
   protected readonly target = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal<MessageKey | null>(null);
+  /** Why the categories could not be loaded, when none shows yet. */
+  protected readonly failed = signal<MessageKey | null>(null);
   protected readonly listError = signal<MessageKey | null>(null);
   protected readonly submitted = signal(false);
+  /** The name typed is another category's: said without waiting for the form to be sent. */
+  protected readonly taken = signal(false);
   protected readonly form = inject(NonNullableFormBuilder).group({
-    name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(60)]],
+    name: [
+      '',
+      [
+        Validators.required,
+        Validators.pattern(/\S/),
+        Validators.maxLength(60),
+        (control: AbstractControl<string>) => this.checkName(control),
+      ],
+    ],
   });
 
   /** The categories the lines of the one being deleted can move to. */
@@ -370,19 +413,31 @@ export class CategoriesPage {
 
   constructor() {
     void this.load();
+    // Once typing pauses: "Vie" may be on its way to "Vie de famille".
+    const name = this.form.controls.name;
+    name.valueChanges
+      .pipe(
+        tap(() => this.taken.set(false)),
+        debounceTime(typingPause),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.taken.set(name.hasError('categoryTaken')));
     reloadOnChange(() => this.load());
   }
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
     const load = ++this.loads;
+    this.failed.set(null);
     try {
       const items = await this.store.list();
       if (load === this.loads) {
         this.items.set(items);
+        this.shapes.set('categories', { count: items.length });
       }
     } catch (error) {
-      this.listError.set(errorMessage(error));
-      this.items.set(this.items() ?? []);
+      if (load === this.loads) {
+        (this.items() ? this.listError : this.failed).set(errorMessage(error));
+      }
     }
   }
 
@@ -403,10 +458,11 @@ export class CategoriesPage {
     this.error.set(null);
     this.submitted.set(false);
     this.target.set(null);
+    // First: the name is compared with those of the other categories.
+    this.panel.set(panel);
     if (panel.kind !== 'delete') {
       this.form.reset({ name: panel.kind === 'edit' ? panel.item.name : '' });
     }
-    this.panel.set(panel);
   }
 
   protected close(): void {
@@ -453,6 +509,15 @@ export class CategoriesPage {
     if (await this.run(() => this.store.remove(item.id, target), this.error)) {
       this.close();
     }
+  }
+
+  private checkName(control: AbstractControl<string>): { categoryTaken: true } | null {
+    // Also called as the form is created, before there is a panel.
+    const panel = this.panel?.();
+    const renamed = panel?.kind === 'edit' ? panel.item.id : null;
+    return panel && nameTaken(control.value, this.items() ?? [], renamed)
+      ? { categoryTaken: true }
+      : null;
   }
 
   private validName(): string | null {

@@ -11,13 +11,17 @@ import { Component, input, output } from '@angular/core';
           <small class="muted">{{ hint() }}</small>
         }
       </span>
-      <input
-        type="checkbox"
-        role="switch"
-        [checked]="on()"
-        [disabled]="disabled()"
-        (change)="changed.emit($any($event.target).checked)"
-      />
+      @if (pending()) {
+        <i class="sk unknown"></i>
+      } @else {
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="on()"
+          [disabled]="disabled()"
+          (change)="changed.emit($any($event.target).checked)"
+        />
+      }
     </label>
   `,
   styles: `
@@ -44,6 +48,11 @@ import { Component, input, output } from '@angular/core';
     }
     small {
       font-size: 13px;
+    }
+    .unknown {
+      width: 46px;
+      height: 28px;
+      border-radius: 99px;
     }
     input {
       appearance: none;
@@ -87,6 +96,8 @@ export class Toggle {
   readonly label = input.required<string>();
   readonly hint = input('');
   readonly on = input(false);
+  /** Not known yet whether it is on: a placeholder stands for the switch. */
+  readonly pending = input(false);
   readonly disabled = input(false);
   readonly changed = output<boolean>();
 }

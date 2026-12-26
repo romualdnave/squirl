@@ -113,6 +113,8 @@ export class Push {
   private readonly window = inject(DOCUMENT).defaultView!;
 
   readonly state = signal<PushState>('unsupported');
+  /** False until `state` was first read: it may take a few seconds. */
+  readonly known = signal(false);
   /** This device as saved, once enabled. */
   readonly device = signal<PushDevice | null>(null);
   /** An iPhone or iPad, whose notification settings are the device's, not the browser's. */
@@ -160,6 +162,14 @@ export class Push {
 
   /** Reads where this device stands. */
   async refresh(): Promise<PushState> {
+    try {
+      return await this.read();
+    } finally {
+      this.known.set(true);
+    }
+  }
+
+  private async read(): Promise<PushState> {
     const subscription = this.supported ? await this.subscription(3_000) : null;
     let device: PushDevice | null = null;
     if (subscription && this.auth.user()) {

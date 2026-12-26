@@ -1,4 +1,5 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Auth } from './auth';
 import { call } from './call';
 import { Supabase } from './supabase';
 
@@ -32,15 +33,24 @@ export function toggled(muted: readonly Topic[], topic: Topic, on: boolean): Top
 @Injectable({ providedIn: 'root' })
 export class NotificationSettings {
   private readonly supabase = inject(Supabase);
+  private readonly auth = inject(Auth);
 
   /** The topics turned off; none until loaded. */
   readonly muted = signal<Topic[]>([]);
+  private readonly loadedFor = signal<string | null>(null);
+  /** Whether `muted` is the signed-in account's. */
+  readonly loaded = computed(() => {
+    const id = this.auth.user()?.id;
+    return !!id && this.loadedFor() === id;
+  });
 
   async load(): Promise<void> {
+    const id = this.auth.user()?.id ?? null;
     const rows = (await call(
       this.supabase.client.from('notification_settings').select('muted'),
     )) as { muted: Topic[] }[];
     this.muted.set(rows[0]?.muted ?? []);
+    this.loadedFor.set(id);
   }
 
   async set(topic: Topic, on: boolean): Promise<void> {

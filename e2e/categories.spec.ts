@@ -62,6 +62,11 @@ test('categories are added, reordered, renamed and deleted, warning about past m
   await page.getByRole('button', { name: 'Ajouter une catégorie' }).click();
   sheet = page.getByRole('dialog', { name: 'Nouvelle catégorie' });
   await sheet.getByLabel('Nom').fill(' logement ');
+  // Said while typing, before the form is sent.
+  await expect(sheet.getByRole('alert')).toHaveText('Une catégorie porte déjà ce nom.');
+  await sheet.getByLabel('Nom').fill('Logement 2');
+  await expect(sheet.getByRole('alert')).toHaveCount(0);
+  await sheet.getByLabel('Nom').fill('LOGEMENT');
   await sheet.getByRole('button', { name: 'Ajouter', exact: true }).click();
   await expect(sheet.getByRole('alert')).toHaveText('Une catégorie porte déjà ce nom.');
   await sheet.getByRole('button', { name: 'Fermer' }).click();

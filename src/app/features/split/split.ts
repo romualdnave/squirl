@@ -14,13 +14,16 @@ import { Sheet } from '../../ui/sheet';
 import { PlanMember } from '../household/plan-member';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { reloadOnChange } from '../../core/live';
+import { ScreenShapes } from '../../core/screen-shapes';
 import { spotlightTarget } from '../../ui/spotlight';
 import { MessageKey } from '../../core/i18n/messages';
 import { formatCents, parseAmount } from '../../core/money';
 import { amountText } from '../../ui/amount';
+import { LoadError } from '../../ui/load-error';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { dayMonth } from '../../ui/dates';
 import { ShareConfirm, ShareToMark } from './share-confirm';
+import { SplitSkeleton } from './split-skeleton';
 
 const stateKeys: Record<ShareState, MessageKey> = {
   due: 'share.due',
@@ -38,7 +41,16 @@ const modeKeys: Record<SplitMode, MessageKey> = {
 /** How the month's budget is split between the members. */
 @Component({
   selector: 'sq-split',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, PlanMember, ShareConfirm],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    MoneyPipe,
+    Sheet,
+    PlanMember,
+    ShareConfirm,
+    SplitSkeleton,
+    LoadError,
+  ],
   template: `
     <nav class="topbar">
       <a [routerLink]="['/month', key()]" class="back">
@@ -60,8 +72,10 @@ const modeKeys: Record<SplitMode, MessageKey> = {
     </nav>
     <h1>{{ 'split.title' | t }}</h1>
 
-    @if (data(); as data) {
-      <p class="muted" data-testid="split-budget">
+    @if (failed(); as error) {
+      <sq-load-error [error]="error" (retry)="load()" />
+    } @else if (data(); as data) {
+      <p class="muted appear" data-testid="split-budget">
         {{ 'split.budgetOf' | t: { month: monthLabel(), amount: (budget() | money: 'eur') } }}
       </p>
 
@@ -80,12 +94,12 @@ const modeKeys: Record<SplitMode, MessageKey> = {
       </div>
 
       @if (parts(); as parts) {
-        <div class="shared" aria-hidden="true">
+        <div class="shared appear" aria-hidden="true">
           @for (part of parts; track part.userId; let first = $first) {
             <i [class.first]="first" [style.width.%]="part.coefficient * 100"></i>
           }
         </div>
-        <div class="shared-legend">
+        <div class="shared-legend appear">
           @for (part of parts; track part.userId) {
             <span>{{ nameOf(part.userId) }} {{ percent(part.coefficient) }}</span>
           }
@@ -98,7 +112,7 @@ const modeKeys: Record<SplitMode, MessageKey> = {
 
       @for (member of members(); track member.userId; let i = $index) {
         <section
-          class="card member"
+          class="card member appear"
           [attr.data-member]="member.displayName"
           [attr.data-member-id]="member.userId"
         >
@@ -300,6 +314,8 @@ const modeKeys: Record<SplitMode, MessageKey> = {
       }
     } @else if (data() === null) {
       <p class="muted">{{ 'month.notFound' | t }}</p>
+    } @else {
+      <sq-split-skeleton />
     }
   `,
   styles: `
@@ -505,6 +521,7 @@ export class Split {
   private readonly households = inject(Households);
   private readonly i18n = inject(I18n);
   private readonly auth = inject(Auth);
+  private readonly shapes = inject(ScreenShapes);
 
   /** Route parameter: "2026-12". */
   readonly key = input.required<string>();
@@ -514,6 +531,8 @@ export class Split {
   protected readonly modes = splitModes;
   protected readonly modeKey = (mode: SplitMode) => modeKeys[mode];
   protected readonly data = signal<MonthData | null | undefined>(undefined);
+  /** Why the split could not be loaded, when nothing shows yet. */
+  protected readonly failed = signal<MessageKey | null>(null);
   protected readonly incomes = signal<MonthIncome[]>([]);
   protected readonly previous = signal<{ key: string; incomes: MonthIncome[] } | null>(null);
   protected readonly busy = signal(false);
@@ -584,7 +603,10 @@ export class Split {
     // The same component stays when only the month in the address changes.
     effect(() => {
       this.key();
-      untracked(() => void this.load());
+      untracked(() => {
+        this.data.set(undefined);
+        void this.load();
+      });
     });
     reloadOnChange(() => this.load());
     // Opened from a notification: on the card of the member it is about.
@@ -604,8 +626,24 @@ export class Split {
   /** Counts loads: only the latest one shows its result. */
   private loads = 0;
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
     const load = ++this.loads;
+    this.failed.set(null);
+    try {
+      await this.read(load);
+    } catch (error) {
+      if (load !== this.loads) {
+        return;
+      }
+      // What was read earlier stays on screen.
+      if (this.data()) {
+        throw error;
+      }
+      this.failed.set(errorMessage(error));
+    }
+  }
+
+  private async read(load: number): Promise<void> {
     const data = await this.months.load(this.key());
     if (data) {
       const [incomes, previous, sharePayments, requests] = await Promise.all([
@@ -625,6 +663,7 @@ export class Split {
       return;
     }
     this.data.set(data);
+    this.shapes.set('split', { members: this.members().length });
   }
 
   protected nameOf(userId: string): string {
