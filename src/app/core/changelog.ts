@@ -21,6 +21,22 @@ export interface Release {
  */
 export const releases: readonly Release[] = [
   {
+    version: '1.2.1',
+    date: '2026-12-26',
+    fr: {
+      title: 'Des mises à jour proposées plus vite',
+      items: [
+        'Squirl cherche une nouvelle version dès son ouverture, au lieu d’attendre plusieurs secondes : le bandeau « Mettre à jour » s’affiche plus tôt.',
+      ],
+    },
+    en: {
+      title: 'Updates offered sooner',
+      items: [
+        'Squirl looks for a new version as soon as it opens, instead of waiting several seconds: the “Update” banner shows earlier.',
+      ],
+    },
+  },
+  {
     version: '1.2.0',
     date: '2026-12-26',
     fr: {
