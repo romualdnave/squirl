@@ -83,6 +83,20 @@ test('the treasury adds up closed months and moves', async ({ page }) => {
     /Excédent d.*Report · 6 .*\+56,20/,
     /Week-end à la mer.*Retrait · 20 .*Alex.*−300,00/,
   ]);
+  // Each bar shows its balance, and is as high as it in proportion.
+  const bars = page.getByTestId('treasury-bars').getByRole('listitem');
+  await expect(bars.locator('.value')).toHaveText([
+    amount('0 €'),
+    amount('0 €'),
+    amount('−300 €'),
+    amount('−244 €'),
+    amount('−244 €'),
+  ]);
+  const heights = await bars
+    .locator('i')
+    .evaluateAll((all) => all.map((bar) => bar.getBoundingClientRect().height));
+  expect(heights[4] / heights[2]).toBeCloseTo(243.8 / 300, 1);
+  expect(heights[4]).toBeLessThan(heights[2] - 10);
   // A move dated in a closed month can no longer be changed.
   await expect(history.getByRole('button', { name: /Week-end à la mer/ })).toBeDisabled();
 

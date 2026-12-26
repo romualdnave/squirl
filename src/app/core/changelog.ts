@@ -27,12 +27,14 @@ export const releases: readonly Release[] = [
       title: 'Des panneaux qui se ferment sans faire bouger l’écran',
       items: [
         'Quand vous glissez le doigt sur un panneau ouvert en bas de l’écran, la page derrière ne défile plus.',
+        'Dans la trésorerie, le graphique affiche le solde à la fin de chaque mois au-dessus de sa barre, et les barres ont enfin la bonne hauteur : deux soldes différents pouvaient sembler égaux.',
       ],
     },
     en: {
       title: 'Panels that close without moving the screen',
       items: [
         'When you slide your finger on a panel open at the bottom of the screen, the page behind no longer scrolls.',
+        'In the treasury, the chart shows the balance at the end of each month above its bar, and the bars now have the right height: two different balances could look equal.',
       ],
     },
   },
