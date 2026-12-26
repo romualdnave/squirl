@@ -13,8 +13,9 @@ export const RELOAD = new InjectionToken<() => void>('reload', {
 
 /**
  * Offers to switch to a new version once the service worker has downloaded
- * it. The installed app also looks for one each time it comes back to the
- * foreground.
+ * it. By itself, the service worker only looks for one when the network has been
+ * quiet for a while after opening (5 to 30 seconds). This looks at once when the
+ * app opens, and each time it comes back to the foreground.
  */
 @Component({
   selector: 'sq-update-banner',
@@ -85,6 +86,7 @@ export class UpdateBanner {
       }
     };
     document.addEventListener('visibilitychange', check);
+    check();
 
     inject(DestroyRef).onDestroy(() => {
       subscription.unsubscribe();
