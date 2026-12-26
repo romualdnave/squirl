@@ -47,3 +47,34 @@ test('a bottom sheet closes when swiped down far enough, and goes back otherwise
   await expect(sheet).toBeHidden();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réglages du foyer');
 });
+
+test('the page behind a bottom sheet does not scroll', async ({ page }) => {
+  // Short enough for the settings to scroll.
+  await page.setViewportSize({ width: 412, height: 500 });
+  await newHousehold(page, 'Alex');
+  await openSettings(page);
+  const cdp = await page.context().newCDPSession(page);
+  const scrolled = () => page.evaluate(() => window.scrollY);
+
+  await page.getByRole('button', { name: 'Modifier : Nom du foyer' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Nom du foyer' });
+  await expect(sheet).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight),
+  ).toBeGreaterThan(50);
+  const before = await scrolled();
+
+  // Up, from the sheet and from the backdrop: nothing moves.
+  await swipe(cdp, page, sheet.getByRole('heading', { name: 'Nom du foyer' }), -150);
+  expect(await scrolled()).toBe(before);
+  await swipe(cdp, page, page.locator('sq-sheet .scrim'), -150);
+  expect(await scrolled()).toBe(before);
+  await expect(sheet).toBeVisible();
+
+  // Down: the sheet closes, the page is where it was and scrolls again.
+  await swipe(cdp, page, sheet.getByRole('heading', { name: 'Nom du foyer' }), 220);
+  await expect(sheet).toBeHidden();
+  expect(await scrolled()).toBe(before);
+  await swipe(cdp, page, page.getByRole('heading', { level: 1 }), -150);
+  await expect.poll(scrolled).toBeGreaterThan(before);
+});
