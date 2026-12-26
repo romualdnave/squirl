@@ -2,15 +2,19 @@ import { Pipe, PipeTransform, inject } from '@angular/core';
 import { I18n } from '../core/i18n/i18n';
 import { formatCents } from '../core/money';
 
-/** `{{ cents | money }}` → "1 234,56"; `{{ cents | money: 'eur' }}` → "1 234,56 €". */
+/**
+ * `{{ cents | money }}` → "1 234,56"; `{{ cents | money: 'eur' }}` → "1 234,56 €";
+ * `{{ cents | money: 'round' }}` → "1 235 €".
+ */
 @Pipe({ name: 'money', pure: false })
 export class MoneyPipe implements PipeTransform {
   private readonly i18n = inject(I18n);
 
-  transform(cents: number, style: 'plain' | 'eur' | 'signed' = 'plain'): string {
+  transform(cents: number, style: 'plain' | 'eur' | 'signed' | 'round' = 'plain'): string {
     return formatCents(cents, this.i18n.locale(), {
       currency: style !== 'plain',
       sign: style === 'signed',
+      round: style === 'round',
     });
   }
 }

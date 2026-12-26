@@ -19,23 +19,22 @@ const formatters = new Map<string, Intl.NumberFormat>();
 export function formatCents(
   cents: number,
   locale: string,
-  options: { currency?: boolean; sign?: boolean } = {},
+  options: { currency?: boolean; sign?: boolean; round?: boolean } = {},
 ): string {
-  const key = `${locale}|${options.currency ? 1 : 0}|${options.sign ? 1 : 0}`;
+  const key = `${locale}|${options.currency ? 1 : 0}|${options.sign ? 1 : 0}|${options.round ? 1 : 0}`;
   let formatter = formatters.get(key);
   if (!formatter) {
     formatter = new Intl.NumberFormat(locale, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: options.round ? 0 : 2,
+      maximumFractionDigits: options.round ? 0 : 2,
       ...(options.currency ? { style: 'currency', currency: 'EUR' } : {}),
       ...(options.sign ? { signDisplay: 'exceptZero' } : {}),
     });
     formatters.set(key, formatter);
   }
-  return formatter
-    .format(cents / 100)
-    .replace(/[  ]/g, ' ')
-    .replace(/-/g, '−'); // a real minus sign
+  // `|| 0` turns the -0 a few negative cents round to into 0.
+  const euros = options.round ? Math.round(cents / 100) || 0 : cents / 100;
+  return formatter.format(euros).replace(/[  ]/g, ' ').replace(/-/g, '−'); // a real minus sign
 }
 
 /**
