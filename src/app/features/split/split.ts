@@ -406,6 +406,7 @@ const modeKeys: Record<SplitMode, MessageKey> = {
       display: flex;
       flex-direction: column;
       gap: 4px;
+      min-width: 0;
     }
     .income {
       display: flex;
@@ -423,8 +424,24 @@ const modeKeys: Record<SplitMode, MessageKey> = {
       padding-block: 6px;
       text-align: right;
     }
+    /* Shrinks on a narrow phone, so that the coefficient stays inside the card. */
     .income .euro {
-      width: 140px;
+      flex: 0 1 140px;
+    }
+    .income .euro::after {
+      right: 10px;
+    }
+    .income .euro > input {
+      padding-left: 8px;
+      padding-right: 26px;
+    }
+    .income .euro:lang(en)::after {
+      right: auto;
+      left: 10px;
+    }
+    .income .euro:lang(en) > input {
+      padding-left: 24px;
+      padding-right: 8px;
     }
     .income input.percent {
       width: 90px;
