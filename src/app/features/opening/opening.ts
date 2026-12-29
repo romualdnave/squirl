@@ -153,9 +153,7 @@ export class Opening {
       case 'history':
         return this.i18n.t('treasury.title');
       case 'categories':
-        return this.i18n.t(
-          /[?&]from=/.test(this.url()) ? 'categories.backToMonth' : 'settings.title',
-        );
+        return this.i18n.t('settings.title');
     }
     return this.i18n.t('month.back');
   });

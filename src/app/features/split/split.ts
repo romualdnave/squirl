@@ -132,16 +132,18 @@ const modeKeys: Record<SplitMode, MessageKey> = {
               @if (data.splitMode === 'prorata') {
                 <span class="income">
                   <label [for]="'income-' + i">{{ 'split.income' | t }}</label>
-                  <input
-                    [id]="'income-' + i"
-                    class="amount"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    [attr.aria-label]="'split.incomeOf' | t: { name: member.displayName }"
-                    [value]="incomeText(member.userId)"
-                    [disabled]="data.locked || busy()"
-                    (change)="setIncome(member.userId, $any($event.target).value)"
-                  />
+                  <span class="euro">
+                    <input
+                      [id]="'income-' + i"
+                      class="amount"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      [attr.aria-label]="'split.incomeOf' | t: { name: member.displayName }"
+                      [value]="incomeText(member.userId)"
+                      [disabled]="data.locked || busy()"
+                      (change)="setIncome(member.userId, $any($event.target).value)"
+                    />
+                  </span>
                 </span>
                 @if (previousOf(member.userId); as previous) {
                   @if (!data.locked) {
@@ -418,12 +420,15 @@ const modeKeys: Record<SplitMode, MessageKey> = {
     }
     .income input {
       margin: 0;
-      width: 120px;
-      padding: 6px 10px;
+      padding-block: 6px;
       text-align: right;
+    }
+    .income .euro {
+      width: 140px;
     }
     .income input.percent {
       width: 90px;
+      padding-inline: 10px;
     }
     .previous {
       align-self: flex-start;

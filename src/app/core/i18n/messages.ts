@@ -118,8 +118,6 @@ export const fr = {
   'notif.unsupportedTry': 'Sinon, essayez avec Chrome, Edge, Firefox ou Safari à jour.',
   'notif.unavailable':
     'Les notifications ne sont pas disponibles pour le moment. Réessayez dans quelques minutes.',
-  'categories.backToMonth': 'Retour au mois',
-  'categories.organize': 'Organiser les catégories',
   'categories.blurb': 'Elles rangent les lignes de tous les mois. Elles ne changent aucun calcul.',
   'categories.pastNotice':
     'Renommer, déplacer ou supprimer une catégorie modifie aussi les mois passés, verrouillés compris.',
@@ -318,7 +316,7 @@ export const fr = {
   'month.back': 'Foyer',
   'month.budget': 'Budget',
   'month.paid': 'Payé',
-  'month.delta': 'Delta',
+  'month.delta': 'Restant',
   'month.receiptsIncluded': 'dont rentrées −{amount}',
   'month.filterAll': 'Tout',
   'month.filterTodo': 'À payer',
@@ -382,11 +380,17 @@ export const fr = {
   'payment.kind': 'Sens du paiement',
   'payment.label': 'Libellé',
   'payment.amount': 'Montant',
+  'payment.date': 'Date du paiement',
   'payment.add': 'Ajouter le paiement',
   'payment.addRefund': 'Ajouter le remboursement',
   'payment.refundHint':
     'Pour une dépense de cette ligne. De l’argent sans lien avec une ligne est une rentrée du mois.',
-  'payment.delete': 'Supprimer le paiement',
+  'payment.dateShort': 'Date',
+  'payment.byShort': 'Saisi par',
+  'payment.edit': 'Modifier le paiement',
+  'payment.outside':
+    'Cette date n’est pas dans le mois du budget ({month}). Le paiement y reste compté.',
+  'payment.locked': 'Ce mois est verrouillé, le paiement ne peut plus être modifié.',
   'payment.markPaid': 'Marquer payé · {amount}',
   'payment.markAllPaid': 'Tout marquer payé · {amount}',
 
@@ -511,7 +515,7 @@ export const fr = {
   'treasury.card': 'Trésorerie commune',
   'treasury.subtitle': 'Excédents cumulés sur le compte commun',
   'treasury.lastCarry': 'reportés de {month} le {date}',
-  'treasury.nextCarry': 'Le delta de {month} sera reporté le {date}.',
+  'treasury.nextCarry': 'Le restant de {month} sera reporté le {date}.',
   'treasury.history': 'Historique',
   'treasury.surplus': 'Excédent de {month}',
   'treasury.overrun': 'Dépassement de {month}',
@@ -545,7 +549,7 @@ export const fr = {
   'treasury.lockedMove': 'Ce mouvement est daté d’un mois clos : il n’est plus modifiable.',
   'month.treasury': 'Trésorerie',
   'month.treasuryNote':
-    'Hors budget : n’entre pas dans le delta du mois, déjà compté dans la trésorerie.',
+    'Hors budget : n’entre pas dans le restant du mois, déjà compté dans la trésorerie.',
   'month.carried': 'Reporté en trésorerie le {date}.',
 
   'error.generic': "Quelque chose s'est mal passé. Réessayez.",
@@ -686,8 +690,6 @@ export const en: Messages = {
     'Opened from another app (Gmail, WhatsApp…)? Open Squirl in your browser.',
   'notif.unsupportedTry': 'Otherwise, try an up-to-date Chrome, Edge, Firefox or Safari.',
   'notif.unavailable': 'Notifications are not available right now. Try again in a few minutes.',
-  'categories.backToMonth': 'Back to the month',
-  'categories.organize': 'Organise the categories',
   'categories.blurb': 'They group the lines of every month. They change no calculation.',
   'categories.pastNotice':
     'Renaming, moving or deleting a category also changes past months, locked ones included.',
@@ -883,7 +885,7 @@ export const en: Messages = {
   'month.back': 'Household',
   'month.budget': 'Budget',
   'month.paid': 'Paid',
-  'month.delta': 'Delta',
+  'month.delta': 'Left',
   'month.receiptsIncluded': 'including income −{amount}',
   'month.filterAll': 'All',
   'month.filterTodo': 'To pay',
@@ -947,11 +949,17 @@ export const en: Messages = {
   'payment.kind': 'Payment direction',
   'payment.label': 'Label',
   'payment.amount': 'Amount',
+  'payment.date': 'Payment date',
   'payment.add': 'Add the payment',
   'payment.addRefund': 'Add the refund',
   'payment.refundHint':
     'For an expense of this line. Money unrelated to a line is an income of the month.',
-  'payment.delete': 'Delete the payment',
+  'payment.dateShort': 'Date',
+  'payment.byShort': 'Entered by',
+  'payment.edit': 'Edit the payment',
+  'payment.outside':
+    'This date is not in the month of the budget ({month}). The payment still counts there.',
+  'payment.locked': 'This month is locked, the payment can no longer be changed.',
   'payment.markPaid': 'Mark as paid · {amount}',
   'payment.markAllPaid': 'Mark all as paid · {amount}',
 
@@ -1076,7 +1084,7 @@ export const en: Messages = {
   'treasury.card': 'Shared treasury',
   'treasury.subtitle': 'Surpluses saved on the shared account',
   'treasury.lastCarry': 'carried over from {month} on {date}',
-  'treasury.nextCarry': 'The {month} delta will be carried over on {date}.',
+  'treasury.nextCarry': 'What is left of {month} will be carried over on {date}.',
   'treasury.history': 'History',
   'treasury.surplus': '{month} surplus',
   'treasury.overrun': '{month} overrun',
@@ -1110,7 +1118,7 @@ export const en: Messages = {
   'treasury.lockedMove': 'This move is dated in a closed month: it can no longer be changed.',
   'month.treasury': 'Treasury',
   'month.treasuryNote':
-    'Outside the budget: not in the month’s delta, already counted in the treasury.',
+    'Outside the budget: not in what is left of the month, already counted in the treasury.',
   'month.carried': 'Carried over to the treasury on {date}.',
 
   'error.generic': 'Something went wrong. Please try again.',

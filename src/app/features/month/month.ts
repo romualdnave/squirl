@@ -1,8 +1,10 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  CategoryGroup,
   Filter,
   LineView,
+  Payment,
   buildLines,
   groupByCategory,
   matchesFilter,
@@ -35,12 +37,16 @@ import { LineRow } from './line-row';
 import { MonthComment } from './month-comment';
 import { MonthLock } from './month-lock';
 import { MonthSkeleton } from './month-skeleton';
+import { PaymentDetail } from './payment-detail';
+import { PaymentForm } from './payment-form';
 import { ReceiptForm } from './receipt-form';
 
 type Panel =
   | { kind: 'new' }
   | { kind: 'detail'; lineId: string }
   | { kind: 'edit'; lineId: string }
+  | { kind: 'payment'; lineId: string; paymentId: string }
+  | { kind: 'editPayment'; lineId: string; paymentId: string }
   | { kind: 'newSub'; parentId: string }
   | { kind: 'receipt'; receiptId: string | null };
 
@@ -55,6 +61,8 @@ type Panel =
     LineRow,
     LineDetail,
     LineForm,
+    PaymentDetail,
+    PaymentForm,
     ReceiptForm,
     MonthComment,
     MonthLock,
@@ -89,6 +97,8 @@ export class Month {
   protected readonly failed = signal<MessageKey | null>(null);
   protected readonly filter = signal<Filter>('all');
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
+  /** The categories folded during this visit: all are open on arrival. */
+  private readonly folded = signal<ReadonlySet<string>>(new Set());
   protected readonly panel = signal<Panel | null>(null);
   /** Treasury moves dated in this month: shown, outside the budget. */
   protected readonly moves = signal<Move[]>([]);
@@ -137,11 +147,7 @@ export class Month {
   protected readonly current = computed<LineView | null>(() => {
     const panel = this.panel();
     const id =
-      panel?.kind === 'detail' || panel?.kind === 'edit'
-        ? panel.lineId
-        : panel?.kind === 'newSub'
-          ? panel.parentId
-          : null;
+      panel && 'lineId' in panel ? panel.lineId : panel?.kind === 'newSub' ? panel.parentId : null;
     if (!id) {
       return null;
     }
@@ -155,6 +161,13 @@ export class Month {
   protected readonly parentOfCurrent = computed(() => {
     const parentId = this.current()?.line.parentId;
     return parentId ? (this.views().find((v) => v.line.id === parentId) ?? null) : null;
+  });
+  /** The payment a panel is about, as last read. */
+  protected readonly payment = computed<Payment | null>(() => {
+    const panel = this.panel();
+    return panel?.kind === 'payment' || panel?.kind === 'editPayment'
+      ? (this.current()?.payments.find((p) => p.id === panel.paymentId) ?? null)
+      : null;
   });
   protected readonly receipt = computed(() => {
     const panel = this.panel();
@@ -180,6 +193,7 @@ export class Month {
       this.key();
       untracked(() => {
         this.data.set(undefined);
+        this.folded.set(new Set());
         void this.load();
       });
     });
@@ -200,7 +214,12 @@ export class Month {
         if (target.parentId) {
           untracked(() => this.expanded.update((ids) => new Set(ids).add(target.parentId!)));
         }
-        untracked(() => this.filter.set('all'));
+        // A sub-line shows in its parent's category.
+        const shown = data.lines.find((l) => l.id === (target.parentId ?? line)) ?? target;
+        untracked(() => {
+          this.filter.set('all');
+          this.setFolded(shown.categoryId, false);
+        });
         return `[data-line-id="${CSS.escape(line)}"]`;
       }
       if (receipt && data.receipts.some((r) => r.id === receipt)) {
@@ -314,6 +333,33 @@ export class Month {
     this.panel.set(null);
   }
 
+  /** Filters always show their lines, whatever is folded. */
+  protected isFolded(group: CategoryGroup): boolean {
+    return this.filter() === 'all' && this.folded().has(group.category?.id ?? 'none');
+  }
+
+  protected fold(group: CategoryGroup): void {
+    this.setFolded(group.category?.id ?? null, !this.isFolded(group));
+  }
+
+  private setFolded(categoryId: string | null, folded: boolean): void {
+    const id = categoryId ?? 'none';
+    if (this.folded().has(id) !== folded) {
+      const next = new Set(this.folded());
+      if (folded) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      this.folded.set(next);
+    }
+  }
+
+  /** Its label, else "Expense" or "Refund". */
+  protected paymentName(payment: Payment): string {
+    return payment.label || this.i18n.t(payment.amount < 0 ? 'payment.refund' : 'payment.expense');
+  }
+
   protected toggle(id: string): void {
     const next = new Set(this.expanded());
     if (next.has(id)) {
@@ -340,7 +386,9 @@ export class Month {
         ? panel.parentId
         : panel?.kind === 'edit'
           ? (this.current()?.line.parentId ?? panel.lineId)
-          : null;
+          : panel?.kind === 'payment' || panel?.kind === 'editPayment'
+            ? panel.lineId
+            : null;
     await this.load();
     const stillThere = back && this.data()?.lines.some((l) => l.id === back);
     this.panel.set(stillThere ? { kind: 'detail', lineId: back } : null);

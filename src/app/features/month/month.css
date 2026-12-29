@@ -6,7 +6,9 @@
 }
 .figures {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* Each figure takes the room its amount needs, down to small phones. */
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
 }
 .figures > div {
   display: flex;
@@ -19,10 +21,12 @@
   border-left: 0;
 }
 .figures b {
-  font-size: 19px;
+  font-size: clamp(15px, 4.4vw, 17px);
+  line-height: 28.5px;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.figures .pen {
+.figures .good {
   color: var(--pen-dark);
 }
 .figures .bad {
@@ -38,6 +42,7 @@
 .filters {
   display: flex;
   gap: 8px;
+  justify-content: safe center;
   margin: 16px 0 4px;
   overflow-x: auto;
 }
@@ -79,6 +84,43 @@
   text-transform: none;
   font-size: 13px;
   font-weight: 600;
+}
+.group .heading {
+  align-items: center;
+  min-height: 44px;
+  margin: 8px 4px 0;
+}
+.group .category {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.category svg {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+.category[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.category .count {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+.category .num {
+  margin-left: auto;
 }
 .children {
   list-style: none;
@@ -163,8 +205,10 @@
   color: var(--muted);
   font-size: 12px;
 }
-.add-receipt {
+.btn.add-receipt {
   width: 100%;
+  min-height: 48px;
+  margin: 0;
   padding: 12px 16px;
 }
 .paid-sum {
@@ -197,7 +241,7 @@
   gap: 10px;
   padding: 12px 16px;
 }
-.move .t {
+.move .sign {
   width: 24px;
   height: 24px;
   border-radius: 8px;
@@ -206,7 +250,10 @@
   display: grid;
   place-items: center;
   font-weight: 700;
-  font-size: 13px;
+}
+.move .sign.in {
+  background: var(--pen-soft);
+  color: var(--pen-dark);
 }
 .move small {
   display: block;

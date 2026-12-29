@@ -52,14 +52,16 @@ interface Commented {
                 <i>{{ item.line.comment }}</i>
               </div>
               @if (item.budget !== null) {
-                <input
-                  class="amount"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  [attr.aria-label]="'prepare.budgetOf' | t: { line: item.line.label }"
-                  [value]="item.budget"
-                  (input)="setBudget(i, $any($event.target).value)"
-                />
+                <span class="euro">
+                  <input
+                    class="amount"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [attr.aria-label]="'prepare.budgetOf' | t: { line: item.line.label }"
+                    [value]="item.budget"
+                    (input)="setBudget(i, $any($event.target).value)"
+                  />
+                </span>
               }
             </li>
           }
@@ -76,7 +78,7 @@ interface Commented {
                 <i class="sk" style="height: 13px; margin: 5px 0 6px" [style.width.px]="width"></i>
                 <i class="sk" style="width: 170px; height: 11px; margin: 7px 0 6px"></i>
               </span>
-              <i class="sk" style="width: 110px; height: 48px; border-radius: 12px"></i>
+              <i class="sk" style="width: 126px; height: 48px; border-radius: 12px"></i>
             </div>
           }
         </div>
@@ -121,11 +123,12 @@ interface Commented {
       color: var(--muted);
       font-size: 14px;
     }
-    .item input {
-      width: 110px;
-      margin: 0;
-      text-align: right;
+    .item .euro {
+      width: 126px;
       flex: none;
+    }
+    .item input {
+      margin: 0;
     }
   `,
 })
