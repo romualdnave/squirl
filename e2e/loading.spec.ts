@@ -84,6 +84,7 @@ test('each screen opens on its own placeholders', async ({ page }) => {
     [month, currentMonthFr(true), page.getByTestId('month-stats')],
     [`${month}/split`, 'Répartition', page.getByTestId('split-budget')],
     ['/#/treasury', 'Trésorerie', page.getByTestId('treasury-balance')],
+    ['/#/treasury/history', 'Historique', page.getByTestId('treasury-history')],
     ['/#/months', 'Tous les mois', page.locator('[data-month]')],
     ['/#/categories', 'Catégories', page.getByTestId('categories')],
   ] as const) {

@@ -92,3 +92,63 @@ test('every month is reached from "Tous les mois", under the current month, and 
   await page.getByTestId('month-back').click();
   await expect(page.getByTestId('household-name')).toHaveText('Foyer Alex');
 });
+
+test('"Tous les mois" can be searched and reversed, and stays so on the way back from a month', async ({
+  page,
+}) => {
+  await newHousehold(page, 'Alex');
+  // Eight months, up to the current one.
+  const keys = Array.from({ length: 8 }, (_, i) => monthKeyFromNow(-i));
+  for (const key of [...keys].reverse()) {
+    await api(page, 'rpc/prepare_month', { method: 'POST', body: { p_month: `${key}-01` } });
+  }
+  await page.reload();
+  await page.getByTestId('all-months-link').click();
+
+  const listed = () =>
+    page
+      .locator('a[data-month]')
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-month')));
+  const count = page.getByTestId('months-count');
+  await expect(count).toHaveText('8 mois');
+  expect(await listed()).toEqual(keys);
+
+  // Oldest first, then the only month of that name, typed without accents.
+  await page.getByRole('button', { name: /Plus récents en haut/ }).click();
+  await expect(page.getByRole('button', { name: /Plus anciens en haut/ })).toBeVisible();
+  expect(await listed()).toEqual([...keys].reverse());
+
+  const wanted = keys[3];
+  const search = page.getByRole('searchbox', { name: 'Rechercher un mois ou une année' });
+  await search.fill(inSentence(wanted).normalize('NFD').replace(/\p{M}/gu, ''));
+  await expect(count).toHaveText('1 mois sur 8');
+  expect(await listed()).toEqual([wanted]);
+
+  // Kept on the way back from the month.
+  await page.locator(`a[data-month="${wanted}"]`).click();
+  await page.getByTestId('month-back').click();
+  await expect(count).toHaveText('1 mois sur 8');
+  await expect(search).not.toHaveValue('');
+
+  // Nothing found: the search can be cleared, the order stays.
+  await search.fill('juin 1999');
+  await expect(page.getByTestId('months-none')).toContainText('Aucun mois pour « juin 1999 »');
+  await page.getByTestId('months-none').getByRole('button').click();
+  await expect(count).toHaveText('8 mois');
+  expect(await listed()).toEqual([...keys].reverse());
+
+  // A new visit from the home starts afresh.
+  await page.getByRole('link', { name: 'Foyer' }).click();
+  await page.getByTestId('all-months-link').click();
+  await expect(count).toHaveText('8 mois');
+  expect(await listed()).toEqual(keys);
+
+  // Opening the app on the list keeps its place for the search: nothing moves.
+  const firstCard = async () => (await page.locator('.card.rows').first().boundingBox())!.y;
+  const loaded = await firstCard();
+  await page.route('**/rest/v1/**', () => {});
+  await page.reload();
+  await expect(page.getByTestId('skeleton')).toBeVisible();
+  await expect(page.getByPlaceholder('Mois ou année')).toBeVisible();
+  expect(Math.abs((await firstCard()) - loaded)).toBeLessThanOrEqual(1);
+});
