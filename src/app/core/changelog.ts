@@ -28,6 +28,9 @@ export const releases: readonly Release[] = [
       items: [
         'Quand vous glissez le doigt sur un panneau ouvert en bas de l’écran, la page derrière ne défile plus.',
         'Dans la trésorerie, le graphique affiche le solde à la fin de chaque mois au-dessus de sa barre, et les barres ont enfin la bonne hauteur : deux soldes différents pouvaient sembler égaux.',
+        'Sur iPhone, le champ « Date » ne dépasse plus de l’écran quand vous ajoutez un apport, un retrait ou une rentrée.',
+        'La trésorerie affiche ses trois dernières opérations. Le reste est dans « Tout l’historique », où vous pouvez rechercher une opération et afficher les plus anciennes en haut.',
+        'Un seul bouton ajoute une opération en trésorerie : vous choisissez « Retrait » ou « Apport » dans le panneau, et vous pouvez en changer après coup.',
         'Dans « Tous les mois », à partir de sept mois, vous pouvez rechercher un mois ou une année et afficher les plus anciens en haut.',
       ],
     },
@@ -36,6 +39,9 @@ export const releases: readonly Release[] = [
       items: [
         'When you slide your finger on a panel open at the bottom of the screen, the page behind no longer scrolls.',
         'In the treasury, the chart shows the balance at the end of each month above its bar, and the bars now have the right height: two different balances could look equal.',
+        'On iPhone, the “Date” field no longer runs off the screen when you add a deposit, a withdrawal or money received.',
+        'The treasury shows its three latest entries. The rest is in “Full history”, where you can search for an entry and show the oldest first.',
+        'A single button adds an entry to the treasury: you choose “Withdrawal” or “Deposit” in the panel, and can change it later.',
         'In “All months”, from seven months on, you can search for a month or a year and show the oldest first.',
       ],
     },

@@ -3,6 +3,7 @@ import { monthName } from '../../budget/month-key';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { MonthsView } from '../../core/months-view';
+import { ScreenShapes } from '../../core/screen-shapes';
 import { LoadError } from '../../ui/load-error';
 import { CategoriesSkeleton } from '../categories/categories-skeleton';
 import { AllMonthsSkeleton } from '../household/all-months-skeleton';
@@ -10,6 +11,8 @@ import { HomeSkeleton } from '../household/home-skeleton';
 import { MonthsTools } from '../household/months-tools';
 import { MonthSkeleton } from '../month/month-skeleton';
 import { SplitSkeleton } from '../split/split-skeleton';
+import { HistorySkeleton } from '../treasury/history-skeleton';
+import { HistoryTools, expectsManyEntries } from '../treasury/history-tools';
 import { TreasurySkeleton } from '../treasury/treasury-skeleton';
 import { screenOf } from './screen-of';
 
@@ -27,6 +30,8 @@ import { screenOf } from './screen-of';
     MonthSkeleton,
     SplitSkeleton,
     TreasurySkeleton,
+    HistoryTools,
+    HistorySkeleton,
     AllMonthsSkeleton,
     MonthsTools,
     CategoriesSkeleton,
@@ -68,6 +73,12 @@ import { screenOf } from './screen-of';
         @case ('treasury') {
           <sq-treasury-skeleton />
         }
+        @case ('history') {
+          @if (manyEntries) {
+            <sq-history-tools inert />
+          }
+          <sq-history-skeleton />
+        }
         @case ('months') {
           <p class="muted intro" aria-hidden="true">{{ 'months.intro' | t }}</p>
           @if (manyMonths) {
@@ -106,6 +117,9 @@ export class Opening {
   /** Whether "Tous les mois" is expected to open with its search. */
   protected readonly manyMonths = inject(MonthsView).expectsMany();
 
+  /** Whether the treasury's history is expected to open with its search. */
+  protected readonly manyEntries = expectsManyEntries(inject(ScreenShapes));
+
   protected readonly screen = computed(() => screenOf(this.url()));
   /** The month of a month's screens. */
   protected readonly key = computed(() => {
@@ -122,6 +136,8 @@ export class Opening {
         return this.i18n.t('split.title');
       case 'treasury':
         return this.i18n.t('treasury.title');
+      case 'history':
+        return this.i18n.t('treasury.history');
       case 'months':
         return this.i18n.t('months.title');
       case 'categories':
@@ -134,6 +150,8 @@ export class Opening {
     switch (this.screen()?.name) {
       case 'split':
         return this.month();
+      case 'history':
+        return this.i18n.t('treasury.title');
       case 'categories':
         return this.i18n.t(
           /[?&]from=/.test(this.url()) ? 'categories.backToMonth' : 'settings.title',

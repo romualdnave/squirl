@@ -71,6 +71,11 @@ export const routes: Routes = [
     canActivate: [withHousehold],
   },
   {
+    path: 'treasury/history',
+    loadComponent: () => import('./features/treasury/history').then((m) => m.TreasuryHistory),
+    canActivate: [withHousehold],
+  },
+  {
     path: 'profile',
     loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
     canActivate: [signedIn],
