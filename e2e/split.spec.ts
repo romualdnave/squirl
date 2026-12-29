@@ -73,6 +73,17 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
   await expect(samCard.getByTestId('coefficient')).toHaveText(amount('43,53 %'));
   await expect(alex.getByTestId('share')).toHaveText(amount('1 462,02 €'));
   await expect(samCard.getByTestId('share')).toHaveText(amount('1 126,98 €'));
+  // The coefficient ends where the share does, even on a narrow phone.
+  const desktop = page.viewportSize()!;
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const right = async (id: string) => {
+      const box = (await alex.getByTestId(id).boundingBox())!;
+      return Math.round(box.x + box.width);
+    };
+    expect(await right('coefficient')).toBe(await right('share'));
+  }
+  await page.setViewportSize(desktop);
 
   await page.getByRole('button', { name: '50/50' }).click();
   await expect(alex.getByTestId('coefficient')).toHaveText(amount('50,00 %'));

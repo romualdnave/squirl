@@ -21,6 +21,22 @@ export interface Release {
  */
 export const releases: readonly Release[] = [
   {
+    version: '1.3.1',
+    date: '2026-12-29',
+    fr: {
+      title: 'Une répartition bien alignée',
+      items: [
+        'Dans la répartition, le pourcentage de chacun reste dans sa carte, aligné avec sa part. Il débordait vers le bord de l’écran depuis la 1.3.0.',
+      ],
+    },
+    en: {
+      title: 'A split that lines up',
+      items: [
+        'In the split, each person’s percentage stays inside its card, in line with their share. Since 1.3.0 it had been running towards the edge of the screen.',
+      ],
+    },
+  },
+  {
     version: '1.3.0',
     date: '2026-12-29',
     fr: {
