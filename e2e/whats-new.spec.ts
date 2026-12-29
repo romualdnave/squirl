@@ -52,7 +52,7 @@ test('what’s new shows the releases and remembers they were read', async ({ pa
   // Every release, the latest first, each unread.
   const latest = page.locator('[data-version="1.3.0"]');
   await expect(latest.getByRole('heading')).toHaveText(
-    'Des panneaux qui se ferment sans faire bouger l’écran',
+    'Un mois plus lisible, une trésorerie plus simple',
   );
   await expect(latest).toContainText('Nouveau');
   const release = page.locator('[data-version="1.0.0"]');
