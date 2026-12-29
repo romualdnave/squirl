@@ -17,6 +17,33 @@ export interface PushKeys {
 
 const encoder = new TextEncoder();
 
+/**
+ * The browsers' push services: Google (Chrome, Edge on Android, Samsung
+ * Internet), Apple, Mozilla and Microsoft. The database refuses any other
+ * address too (push_subscriptions_endpoint_service).
+ */
+const services =
+  /^(fcm\.googleapis\.com|jmt17\.google\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/;
+
+/** Whether an address is one of a browser's push service, over https. */
+export function isPushService(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint);
+    return (
+      url.protocol === 'https:' &&
+      !url.port &&
+      !url.username &&
+      !url.password &&
+      services.test(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** How long a push service may take to answer, in milliseconds. */
+export const sendTimeout = 10_000;
+
 export function toBase64Url(bytes: Uint8Array): string {
   let binary = '';
   for (const byte of bytes) {
@@ -163,7 +190,8 @@ export async function encrypt(
 
 /**
  * Sends a payload to a device and returns the push service's status: 201 when
- * accepted, 404 or 410 when the subscription no longer exists.
+ * accepted, 404 or 410 when the subscription no longer exists. Redirections are
+ * not followed.
  */
 export async function sendPush(
   subscription: Subscription,
@@ -172,9 +200,14 @@ export async function sendPush(
   subject: string,
   options: { ttl?: number; urgency?: 'normal' | 'high' } = {},
 ): Promise<number> {
+  if (!isPushService(subscription.endpoint)) {
+    throw new Error('not a push service');
+  }
   const body = await encrypt(encoder.encode(payload), subscription);
   const response = await fetch(subscription.endpoint, {
     method: 'POST',
+    redirect: 'manual',
+    signal: AbortSignal.timeout(sendTimeout),
     headers: {
       Authorization: await vapidAuthorization(subscription.endpoint, keys, subject),
       'Content-Encoding': 'aes128gcm',

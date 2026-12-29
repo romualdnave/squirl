@@ -7,11 +7,14 @@ const KEY = 'squirl.invite';
 
 /**
  * Extracts a code from what the user pasted: the code itself or an invitation
- * link. Codes are three words and four digits ("acorn-maple-fern-4172"); the
- * shorter ones sent before ("acorn-maple-417") still work until they expire.
+ * link. Codes are five words and four digits
+ * ("acorn-maple-fern-oak-ivy-4172"); the shorter ones sent before
+ * ("acorn-maple-fern-4172") still work until they expire.
  */
 export function readInviteCode(input: string): string | null {
-  const match = /(?:^|[/\s])([a-z]+-[a-z]+(?:-[a-z]+-\d{4}|-\d{3}))\s*$/i.exec(input.trim());
+  const match = /(?:^|[/\s])([a-z]+(?:-[a-z]+){2}(?:(?:-[a-z]+){2})?-\d{4})\s*$/i.exec(
+    input.trim(),
+  );
   return match ? match[1].toLowerCase() : null;
 }
 

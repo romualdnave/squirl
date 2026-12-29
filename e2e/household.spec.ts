@@ -40,7 +40,7 @@ test('a couple sets up their household through an invitation', async ({ page, br
   await expect(page.getByTestId('invite-card')).toContainText('Inviter votre conjoint');
   await expect(page.getByTestId('invite-expiry')).toContainText('Valable jusqu’au');
   const link = (await page.getByTestId('invite-link').textContent())!.trim();
-  expect(link).toMatch(/#\/join\/[a-z]+-[a-z]+-[a-z]+-\d{4}$/);
+  expect(link).toMatch(/#\/join\/[a-z]+(-[a-z]+){4}-\d{4}$/);
 
   // Sam opens the link on another device, without an account.
   const samContext = await browser.newContext({ locale: 'fr-FR' });

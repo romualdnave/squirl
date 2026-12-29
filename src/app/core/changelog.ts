@@ -21,6 +21,28 @@ export interface Release {
  */
 export const releases: readonly Release[] = [
   {
+    version: '1.3.2',
+    date: '2026-12-29',
+    fr: {
+      title: 'Une application plus sûre',
+      items: [
+        'Les notifications sont plus fiables : un problème dans un foyer ne peut plus retarder celles des autres.',
+        'Les codes d’invitation sont plus longs, donc plus difficiles à deviner. Un code déjà envoyé reste valable jusqu’à son expiration.',
+        'Se déconnecter sans réseau déconnecte bien cet appareil.',
+        'Un montant est limité à 1 000 000 €.',
+      ],
+    },
+    en: {
+      title: 'A safer app',
+      items: [
+        'Notifications are more reliable: a problem in one household can no longer delay the others’.',
+        'Invitation codes are longer, so harder to guess. A code already sent stays valid until it expires.',
+        'Signing out without a network connection does sign this device out.',
+        'An amount is limited to €1,000,000.',
+      ],
+    },
+  },
+  {
     version: '1.3.1',
     date: '2026-12-29',
     fr: {

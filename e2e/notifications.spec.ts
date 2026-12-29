@@ -35,7 +35,7 @@ async function fakePush(page: Page, answer: NotificationPermission = 'granted'):
       pushManager: {
         getSubscription: async () => subscription(),
         subscribe: async () => {
-          state.endpoint = `https://push.example.test/${crypto.randomUUID()}`;
+          state.endpoint = `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`;
           save();
           return subscription();
         },

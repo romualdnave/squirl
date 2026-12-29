@@ -128,3 +128,17 @@ test('the profile is one tap away from every screen but itself and those it open
     await expect(page.getByTestId('profile-name')).toHaveText('Alex');
   }
 });
+
+test('signing out offline still signs this device out', async ({ page }) => {
+  await newHousehold(page, 'Alex');
+  await page.getByTestId('profile-link').click();
+  await page.route('**/auth/v1/logout**', (route) => route.abort('internetdisconnected'));
+  await page.getByRole('button', { name: 'Se déconnecter' }).click();
+  await expect(page).toHaveURL(/signin/);
+
+  await page.reload();
+  await expect(page).toHaveURL(/signin/);
+  expect(
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.endsWith('-auth-token'))),
+  ).toEqual([]);
+});

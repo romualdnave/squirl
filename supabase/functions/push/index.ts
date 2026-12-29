@@ -3,23 +3,9 @@
 // (see the push_secret migration). It takes the notifications due, writes them
 // in each recipient's language and sends them to their devices. Calling it
 // more often only sends sooner: it takes no input.
-import { compose, langOf, payload, type Notification } from '../_shared/texts.ts';
 import { generateKeys, sendPush, type PushKeys } from '../_shared/webpush.ts';
+import { deliver, type Batch } from './deliver.ts';
 import { handle } from './handler.ts';
-
-interface Device {
-  id: string;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-}
-
-interface Batch {
-  user_id: string;
-  lang: string;
-  subscriptions: Device[];
-  notifications: Notification[];
-}
 
 // A contact for the push services, required by Apple's.
 const subject = Deno.env.get('PUSH_SUBJECT') ?? 'https://romualdnave.github.io/squirl/';
@@ -67,34 +53,13 @@ async function keys(): Promise<PushKeys> {
 async function send(): Promise<Record<string, unknown>> {
   const pushKeys = await keys();
   const batches = await rpc<Batch[]>('push_claim');
-
-  let sent = 0;
-  const gone = new Set<string>();
-  for (const batch of batches ?? []) {
-    for (const message of compose(batch.notifications, langOf(batch.lang))) {
-      const body = payload(message);
-      await Promise.all(
-        batch.subscriptions.map(async (device) => {
-          try {
-            const status = await sendPush(device, body, pushKeys, subject);
-            if (status === 404 || status === 410) {
-              gone.add(device.id);
-            } else if (status < 300) {
-              sent++;
-            } else {
-              console.error(`push service answered ${status}`);
-            }
-          } catch (failure) {
-            console.error('push failed', failure);
-          }
-        }),
-      );
-    }
+  const { sent, gone } = await deliver(batches ?? [], (device, body) =>
+    sendPush(device, body, pushKeys, subject),
+  );
+  if (gone.length > 0) {
+    await rpc('push_forget', { p_ids: gone });
   }
-  if (gone.size > 0) {
-    await rpc('push_forget', { p_ids: [...gone] });
-  }
-  return { sent, gone: gone.size };
+  return { sent, gone: gone.length };
 }
 
 Deno.serve((request) => handle(request, Deno.env.get('PUSH_SECRET'), send));

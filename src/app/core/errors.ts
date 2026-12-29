@@ -22,6 +22,8 @@ export function errorMessage(error: unknown): MessageKey {
       return 'error.alreadyRequested';
     case 'cannot_request':
       return 'error.cannotRequest';
+    case 'too_many_tests':
+      return 'error.rateLimit';
   }
   if (code === '23505' && message.includes('categories_name_unique')) {
     return 'error.categoryExists';

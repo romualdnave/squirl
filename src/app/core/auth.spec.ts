@@ -68,6 +68,19 @@ describe('Auth', () => {
     expect(auth.name()).toBe('Sam');
   });
 
+  it('signs out of this device when signing out everywhere fails', async () => {
+    const signOut = vi.fn(async (options?: { scope: string }) => ({
+      error: options?.scope === 'local' ? null : { name: 'AuthRetryableFetchError' },
+    }));
+    const auth = setup({ signOut });
+    await auth.whenReady();
+    auth.session.set({ user: { id: 'u', user_metadata: {} } } as never);
+
+    await auth.signOut();
+    expect(signOut).toHaveBeenLastCalledWith({ scope: 'local' });
+    expect(auth.session()).toBeNull();
+  });
+
   it('checks the current password and tells a wrong one apart', async () => {
     const session = { user: { id: 'u', email: 'sam@example.test', user_metadata: {} } };
     const signInWithPassword = vi.fn(async ({ password }: { password: string }) =>

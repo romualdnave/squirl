@@ -13,9 +13,9 @@ import { Sheet } from '../../ui/sheet';
 import { InviteBanner } from './invite-banner';
 
 /**
- * Where an invitation link leads: #/join/acorn-maple-fern-4172. Signed out, it
- * leads to creating an account or signing in; signed in, the person confirms
- * before joining. Either way they can decline it.
+ * Where an invitation link leads: #/join/acorn-maple-fern-oak-ivy-4172.
+ * Signed out, it leads to creating an account or signing in; signed in, the
+ * person confirms before joining. Either way they can decline it.
  */
 @Component({
   selector: 'sq-join',

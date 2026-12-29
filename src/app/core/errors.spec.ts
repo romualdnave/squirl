@@ -5,6 +5,7 @@ describe('errorMessage', () => {
     expect(errorMessage({ code: 'P0001', hint: 'already_member' })).toBe('error.alreadyMember');
     expect(errorMessage({ code: 'P0001', hint: 'household_full' })).toBe('error.householdFull');
     expect(errorMessage({ code: 'P0001', hint: 'invalid_invite' })).toBe('invite.invalid');
+    expect(errorMessage({ code: 'P0001', hint: 'too_many_tests' })).toBe('error.rateLimit');
   });
 
   it('reads the code of Auth errors', () => {

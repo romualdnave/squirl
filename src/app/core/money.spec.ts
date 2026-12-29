@@ -34,6 +34,15 @@ describe('parseAmount', () => {
   });
 });
 
+describe('parseAmount limits', () => {
+  it('accepts up to a million euros, either way', () => {
+    expect(parseAmount('1 000 000')).toBe(100_000_000);
+    expect(parseAmount('-1000000')).toBe(-100_000_000);
+    expect(parseAmount('1000000,01')).toBeNull();
+    expect(parseAmount('-1000000,01')).toBeNull();
+  });
+});
+
 describe('formatCents', () => {
   it('formats in French with a non-breaking space', () => {
     expect(formatCents(123456, 'fr-FR')).toBe('1 234,56');

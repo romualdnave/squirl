@@ -146,7 +146,13 @@ export class Auth {
   }
 
   async signOut(): Promise<void> {
-    await this.supabase.client.auth.signOut();
+    const auth = this.supabase.client.auth;
+    const { error } = await auth.signOut();
+    if (error) {
+      // Offline, signing out everywhere fails and keeps the session: at least
+      // leave this device.
+      await auth.signOut({ scope: 'local' });
+    }
     this.session.set(null);
   }
 }
