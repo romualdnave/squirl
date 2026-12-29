@@ -118,8 +118,6 @@ export const fr = {
   'notif.unsupportedTry': 'Sinon, essayez avec Chrome, Edge, Firefox ou Safari à jour.',
   'notif.unavailable':
     'Les notifications ne sont pas disponibles pour le moment. Réessayez dans quelques minutes.',
-  'categories.backToMonth': 'Retour au mois',
-  'categories.organize': 'Organiser les catégories',
   'categories.blurb': 'Elles rangent les lignes de tous les mois. Elles ne changent aucun calcul.',
   'categories.pastNotice':
     'Renommer, déplacer ou supprimer une catégorie modifie aussi les mois passés, verrouillés compris.',
@@ -308,7 +306,7 @@ export const fr = {
   'month.back': 'Foyer',
   'month.budget': 'Budget',
   'month.paid': 'Payé',
-  'month.delta': 'Delta',
+  'month.delta': 'Restant',
   'month.receiptsIncluded': 'dont rentrées −{amount}',
   'month.filterAll': 'Tout',
   'month.filterTodo': 'À payer',
@@ -521,7 +519,7 @@ export const fr = {
   'treasury.lockedMove': 'Ce mouvement est daté d’un mois clos : il n’est plus modifiable.',
   'month.treasury': 'Trésorerie',
   'month.treasuryNote':
-    'Hors budget : n’entre pas dans le delta du mois, déjà compté dans la trésorerie.',
+    'Hors budget : n’entre pas dans le restant du mois, déjà compté dans la trésorerie.',
   'month.carried': 'Reporté en trésorerie le {date}.',
 
   'error.generic': "Quelque chose s'est mal passé. Réessayez.",
@@ -662,8 +660,6 @@ export const en: Messages = {
     'Opened from another app (Gmail, WhatsApp…)? Open Squirl in your browser.',
   'notif.unsupportedTry': 'Otherwise, try an up-to-date Chrome, Edge, Firefox or Safari.',
   'notif.unavailable': 'Notifications are not available right now. Try again in a few minutes.',
-  'categories.backToMonth': 'Back to the month',
-  'categories.organize': 'Organise the categories',
   'categories.blurb': 'They group the lines of every month. They change no calculation.',
   'categories.pastNotice':
     'Renaming, moving or deleting a category also changes past months, locked ones included.',
@@ -849,7 +845,7 @@ export const en: Messages = {
   'month.back': 'Household',
   'month.budget': 'Budget',
   'month.paid': 'Paid',
-  'month.delta': 'Delta',
+  'month.delta': 'Left',
   'month.receiptsIncluded': 'including income −{amount}',
   'month.filterAll': 'All',
   'month.filterTodo': 'To pay',
@@ -1062,7 +1058,7 @@ export const en: Messages = {
   'treasury.lockedMove': 'This move is dated in a closed month: it can no longer be changed.',
   'month.treasury': 'Treasury',
   'month.treasuryNote':
-    'Outside the budget: not in the month’s delta, already counted in the treasury.',
+    'Outside the budget: not in what is left of the month, already counted in the treasury.',
   'month.carried': 'Carried over to the treasury on {date}.',
 
   'error.generic': 'Something went wrong. Please try again.',

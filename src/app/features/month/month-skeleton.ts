@@ -75,7 +75,8 @@ import { Skeleton } from '../../ui/skeleton';
     }
     .figures {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, auto);
+      justify-content: space-between;
     }
     .figures > div {
       display: flex;
@@ -95,6 +96,7 @@ import { Skeleton } from '../../ui/skeleton';
     .filters {
       display: flex;
       gap: 8px;
+      justify-content: safe center;
       margin: 16px 0 4px;
       overflow: hidden;
     }
@@ -122,14 +124,14 @@ import { Skeleton } from '../../ui/skeleton';
       display: flex;
       align-items: center;
       justify-content: space-between;
-      height: 17px;
-      margin: 18px 4px 6px;
+      height: 44px;
+      margin: 8px 4px 0;
     }
     .row {
       display: flex;
       justify-content: space-between;
       gap: 12px;
-      height: 84.5px;
+      height: 75px;
       padding: 12px 14px;
     }
     .row + .row {

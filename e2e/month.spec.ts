@@ -69,8 +69,8 @@ test('a month is built with lines, sub-lines and comments', async ({ page }) => 
   await addLine(page, { label: 'Eau', budget: '70,99-16' });
 
   // 1 050 + 400 + 1 406,50 / 12 + 54,99
-  await expect(page.getByTestId('month-budget')).toHaveText(amount('1 622,20'));
-  await expect(page.getByTestId('month-paid')).toHaveText(amount('0,00'));
+  await expect(page.getByTestId('month-budget')).toHaveText(amount('1 622,20 €'));
+  await expect(page.getByTestId('month-paid')).toHaveText(amount('0,00 €'));
   await expect(page.locator('.group:not(.receipts-block) h3')).toHaveText([
     /Logement\s*1\s167,21/,
     /Vie courante\s*400,00/,
@@ -100,14 +100,14 @@ test('a month is built with lines, sub-lines and comments', async ({ page }) => 
   await sheet.getByRole('button', { name: /^Ajouter à/ }).click();
 
   sheet = page.getByRole('dialog', { name: 'Échéances de prêts' });
-  await expect(sheet.getByTestId('line-budget')).toHaveText(amount('892,00'));
+  await expect(sheet.getByTestId('line-budget')).toHaveText(amount('892,00 €'));
   await expect(sheet.locator('li')).toHaveText([
     /Prêt principal/,
     /Assurances emprunteur.*Deux contrats/,
   ]);
   await sheet.getByRole('button', { name: 'Fermer' }).click();
 
-  await expect(page.getByTestId('month-budget')).toHaveText(amount('1 464,20'));
+  await expect(page.getByTestId('month-budget')).toHaveText(amount('1 464,20 €'));
   await expect(row(page, 'Échéances de prêts')).toContainText('2 postes');
   await page.getByRole('button', { name: 'Afficher les postes' }).click();
   await expect(row(page, 'Prêt principal')).toBeVisible();
@@ -122,7 +122,7 @@ test('a month is built with lines, sub-lines and comments', async ({ page }) => 
   await sheet.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('dialog', { name: 'Échéances de prêts' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('month-budget')).toHaveText(amount('1 474,20'));
+  await expect(page.getByTestId('month-budget')).toHaveText(amount('1 474,20 €'));
 
   // A line is renamed, then another one deleted.
   await row(page, 'Courses').click();
@@ -147,7 +147,7 @@ test('a month is built with lines, sub-lines and comments', async ({ page }) => 
   await sheet.getByRole('button', { name: 'Supprimer' }).click();
   await sheet.getByRole('button', { name: 'Confirmer la suppression' }).click();
   await expect(row(page, 'Eau')).toHaveCount(0);
-  await expect(page.getByTestId('month-budget')).toHaveText(amount('1 419,21'));
+  await expect(page.getByTestId('month-budget')).toHaveText(amount('1 419,21 €'));
 
   // The household home shows the month.
   await page.getByRole('link', { name: 'Foyer' }).click();
@@ -170,4 +170,58 @@ test('an amount that is not one is refused', async ({ page }) => {
   await sheet.getByLabel('Budget').fill('douze');
   await sheet.getByRole('button', { name: /^Ajouter à / }).click();
   await expect(sheet.getByRole('alert')).toHaveText('Montant invalide.');
+});
+
+test('a category folds during a visit, and filters still show its lines', async ({ page }) => {
+  await newHousehold(page, 'Noa');
+  await page.getByRole('button', { name: `Commencer ${currentMonthFr()}` }).click();
+  await addLine(page, { label: 'Loyer', category: 'Logement', budget: '1000' });
+  await addLine(page, {
+    label: 'Courses',
+    kind: 'Enveloppe',
+    category: 'Vie courante',
+    budget: '400',
+  });
+
+  const housing = page.getByRole('button', { name: /^Logement/ });
+  await expect(housing).toHaveAttribute('aria-expanded', 'true');
+  await housing.click();
+  await expect(housing).toHaveAttribute('aria-expanded', 'false');
+  await expect(housing).toHaveText(/1 ligne\s*1\s000,00\s€/);
+  await expect(row(page, 'Loyer')).toHaveCount(0);
+  await expect(row(page, 'Courses')).toBeVisible();
+  await expect(page.getByTestId('month-budget')).toHaveText(amount('1 400,00 €'));
+
+  await page.getByRole('button', { name: /^À payer/ }).click();
+  await expect(row(page, 'Loyer')).toBeVisible();
+  await page.getByRole('button', { name: /^Tout/ }).click();
+  await expect(row(page, 'Loyer')).toHaveCount(0);
+
+  // Every category is open again on the next visit.
+  await page.getByTestId('month-back').click();
+  await page.getByTestId('current-month').click();
+  await expect(row(page, 'Loyer')).toBeVisible();
+});
+
+test('what is left is green, black, then red', async ({ page }) => {
+  await newHousehold(page, 'Noa');
+  await page.getByRole('button', { name: `Commencer ${currentMonthFr()}` }).click();
+  await addLine(page, { label: 'Loyer', budget: '100' });
+  const left = page.getByTestId('month-delta');
+  const pay = async (value: string) => {
+    await row(page, 'Loyer').click();
+    const sheet = page.getByRole('dialog', { name: 'Loyer' });
+    await sheet.getByLabel('Montant').fill(value);
+    await sheet.getByRole('button', { name: 'Ajouter le paiement' }).click();
+    await expect(sheet.getByLabel('Montant')).toHaveValue('');
+    await page.keyboard.press('Escape');
+  };
+  await expect(left).toHaveText(amount('100,00 €'));
+  await expect(left).toHaveCSS('color', 'rgb(31, 94, 58)');
+  await pay('100');
+  await expect(left).toHaveText(amount('0,00 €'));
+  await expect(left).toHaveCSS('color', 'rgb(30, 28, 24)');
+  await pay('20');
+  await expect(left).toHaveText(amount('−20,00 €'));
+  await expect(left).toHaveCSS('color', 'rgb(163, 52, 31)');
 });

@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  CategoryGroup,
   Filter,
   LineView,
   buildLines,
@@ -89,6 +90,8 @@ export class Month {
   protected readonly failed = signal<MessageKey | null>(null);
   protected readonly filter = signal<Filter>('all');
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
+  /** The categories folded during this visit: all are open on arrival. */
+  private readonly folded = signal<ReadonlySet<string>>(new Set());
   protected readonly panel = signal<Panel | null>(null);
   /** Treasury moves dated in this month: shown, outside the budget. */
   protected readonly moves = signal<Move[]>([]);
@@ -180,6 +183,7 @@ export class Month {
       this.key();
       untracked(() => {
         this.data.set(undefined);
+        this.folded.set(new Set());
         void this.load();
       });
     });
@@ -200,7 +204,12 @@ export class Month {
         if (target.parentId) {
           untracked(() => this.expanded.update((ids) => new Set(ids).add(target.parentId!)));
         }
-        untracked(() => this.filter.set('all'));
+        // A sub-line shows in its parent's category.
+        const shown = data.lines.find((l) => l.id === (target.parentId ?? line)) ?? target;
+        untracked(() => {
+          this.filter.set('all');
+          this.setFolded(shown.categoryId, false);
+        });
         return `[data-line-id="${CSS.escape(line)}"]`;
       }
       if (receipt && data.receipts.some((r) => r.id === receipt)) {
@@ -312,6 +321,28 @@ export class Month {
   protected async reloadAndClose(): Promise<void> {
     await this.load();
     this.panel.set(null);
+  }
+
+  /** Filters always show their lines, whatever is folded. */
+  protected isFolded(group: CategoryGroup): boolean {
+    return this.filter() === 'all' && this.folded().has(group.category?.id ?? 'none');
+  }
+
+  protected fold(group: CategoryGroup): void {
+    this.setFolded(group.category?.id ?? null, !this.isFolded(group));
+  }
+
+  private setFolded(categoryId: string | null, folded: boolean): void {
+    const id = categoryId ?? 'none';
+    if (this.folded().has(id) !== folded) {
+      const next = new Set(this.folded());
+      if (folded) {
+        next.add(id);
+      } else {
+        next.delete(id);
+      }
+      this.folded.set(next);
+    }
   }
 
   protected toggle(id: string): void {

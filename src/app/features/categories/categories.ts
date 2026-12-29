@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -48,7 +48,7 @@ const typingPause = 400;
   ],
   template: `
     <nav class="topbar">
-      <a [routerLink]="backLink()" class="back">
+      <a routerLink="/household" class="back">
         <svg
           width="20"
           height="20"
@@ -62,7 +62,7 @@ const typingPause = 400;
         >
           <path d="M15 6l-6 6 6 6" />
         </svg>
-        {{ (from() ? 'categories.backToMonth' : 'settings.title') | t }}
+        {{ 'settings.title' | t }}
       </a>
     </nav>
     <h1>{{ 'categories.title' | t }}</h1>
@@ -371,12 +371,6 @@ export class CategoriesPage {
   private readonly households = inject(Households);
   private readonly i18n = inject(I18n);
   private readonly shapes = inject(ScreenShapes);
-
-  /** The month the user came from (query parameter), to go back to it. */
-  readonly from = input<string>();
-  protected readonly backLink = computed(() =>
-    this.from() ? ['/month', this.from()] : ['/household'],
-  );
 
   protected readonly items = signal<CategoryItem[] | null>(null);
   protected readonly panel = signal<Panel | null>(null);

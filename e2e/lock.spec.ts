@@ -65,7 +65,7 @@ test('a month is prepared from its comments; a closed month is locked', async ({
   await sheet.getByRole('button', { name: `Préparer ${currentMonthFr()}` }).click();
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(currentMonthFr(true));
-  await expect(page.getByTestId('month-budget')).toHaveText(/^1\s095,00$/);
+  await expect(page.getByTestId('month-budget')).toHaveText(/^1\s095,00\s€$/);
   await expect(page.locator('li[data-line="Cadeau"]')).toHaveCount(0);
   await expect(page.getByTestId('month-comment')).toHaveCount(0);
 

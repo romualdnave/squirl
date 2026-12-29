@@ -169,6 +169,41 @@ input.code {
   text-align: center;
 }
 
+/* An amount field shows its currency: <span class="euro"><input class="amount" /></span>. */
+.euro {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.euro::after {
+  content: '€';
+  content: '€' / '';
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.euro > input.amount {
+  width: 100%;
+  padding-right: 32px;
+  text-align: right;
+}
+
+.euro:lang(en)::after {
+  right: auto;
+  left: 14px;
+}
+
+.euro:lang(en) > input.amount {
+  padding-right: 14px;
+  padding-left: 30px;
+  text-align: left;
+}
+
 /* Buttons */
 .btn {
   display: flex;

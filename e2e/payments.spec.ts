@@ -51,8 +51,8 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
   await pay(page, 'Courses', 'Marché', '31,50');
   await pay(page, 'Courses', 'Supermarché', '90+6,20');
   await pay(page, 'Courses', 'Article retourné', '10,50', true);
-  await expect(sheet.getByTestId('line-paid')).toHaveText(amount('262,40'));
-  await expect(sheet.getByTestId('line-left')).toHaveText(amount('137,60'));
+  await expect(sheet.getByTestId('line-paid')).toHaveText(amount('262,40 €'));
+  await expect(sheet.getByTestId('line-left')).toHaveText(amount('137,60 €'));
   const refund = sheet.getByTestId('payments').locator('li', { hasText: 'Article retourné' });
   await expect(refund).toContainText('Remboursement');
   await expect(refund).toContainText(/−10,50/);
@@ -62,7 +62,7 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
     .locator('li', { hasText: /Marché/ })
     .getByRole('button', { name: 'Supprimer le paiement' })
     .click();
-  await expect(sheet.getByTestId('line-paid')).toHaveText(amount('230,90'));
+  await expect(sheet.getByTestId('line-paid')).toHaveText(amount('230,90 €'));
   await expect(sheet.getByTestId('payments').locator('li')).toHaveCount(3);
 
   // A wrong amount is refused.
@@ -76,7 +76,7 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
   await row(page, 'Électricité').click();
   sheet = page.getByRole('dialog', { name: 'Électricité' });
   await sheet.getByRole('button', { name: 'Marquer payé · 80,00 €' }).click();
-  await expect(sheet.getByTestId('line-paid')).toHaveText(amount('80,00'));
+  await expect(sheet.getByTestId('line-paid')).toHaveText(amount('80,00 €'));
   await expect(sheet.getByRole('button', { name: /Marquer payé/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(row(page, 'Électricité')).toContainText('Payé');
@@ -106,12 +106,12 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
     .click();
   sheet = page.getByRole('dialog', { name: 'Prêts' });
   await sheet.getByRole('button', { name: 'Tout marquer payé · 870,00 €' }).click();
-  await expect(sheet.getByTestId('line-paid')).toHaveText(amount('908,40'));
+  await expect(sheet.getByTestId('line-paid')).toHaveText(amount('908,40 €'));
   await expect(sheet.getByRole('button', { name: /Tout marquer payé/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   // 230,90 + 80 + 908,40
-  await expect(page.getByTestId('month-paid')).toHaveText(amount('1 219,30'));
+  await expect(page.getByTestId('month-paid')).toHaveText(amount('1 219,30 €'));
 
   // An income lowers what the month paid, without touching any line.
   await page.getByRole('button', { name: '+ Ajouter une rentrée' }).click();
@@ -121,7 +121,7 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
   await expect(sheet.getByLabel('Date')).not.toHaveValue('');
   await sheet.getByRole('button', { name: 'Ajouter la rentrée' }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.getByTestId('month-paid')).toHaveText(amount('1 174,30'));
+  await expect(page.getByTestId('month-paid')).toHaveText(amount('1 174,30 €'));
   await expect(page.getByTestId('month-stats')).toContainText(/dont rentrées −45,00\s€/);
 
   await page.locator('li[data-receipt="Remboursement mutuelle"]').getByRole('button').click();
@@ -133,7 +133,7 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
   await expect(sum).toContainText(/Payé des lignes\s*1\s219,30\s€/);
   await expect(sum).toContainText(/Rentrées\s*−35,00\s€/);
   await expect(sum).toContainText(/Payé du mois\s*1\s184,30\s€/);
-  await expect(page.getByTestId('month-delta')).toHaveText(amount('187,70'));
+  await expect(page.getByTestId('month-delta')).toHaveText(amount('187,70 €'));
 
   // The month comment.
   await page.getByRole('button', { name: '+ Ajouter un commentaire du mois' }).click();
@@ -143,7 +143,7 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
 
   // Everything is still there after a reload.
   await page.reload();
-  await expect(page.getByTestId('month-paid')).toHaveText(amount('1 184,30'));
+  await expect(page.getByTestId('month-paid')).toHaveText(amount('1 184,30 €'));
   await expect(page.getByTestId('month-comment')).toContainText('Noël chez nous');
   await expect(row(page, 'Prêts')).toContainText('2 postes');
 
@@ -152,6 +152,6 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
   sheet = page.getByRole('dialog', { name: 'Modifier la rentrée' });
   await sheet.getByRole('button', { name: 'Supprimer' }).click();
   await sheet.getByRole('button', { name: 'Confirmer la suppression' }).click();
-  await expect(page.getByTestId('month-paid')).toHaveText(amount('1 219,30'));
+  await expect(page.getByTestId('month-paid')).toHaveText(amount('1 219,30 €'));
   await expect(page.getByTestId('paid-sum')).toHaveCount(0);
 });

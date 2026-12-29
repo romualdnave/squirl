@@ -56,13 +56,17 @@
       </div>
       <div>
         <span class="eyebrow">{{ 'month.paid' | t }}</span>
-        <b class="pen appear" data-testid="month-paid">{{ totals().paid | money }}</b>
+        <b class="appear" data-testid="month-paid">{{ totals().paid | money }}</b>
       </div>
       <div>
         <span class="eyebrow">{{ 'month.delta' | t }}</span>
-        <b class="appear" [class.bad]="totals().delta < 0" data-testid="month-delta">{{
-          totals().delta | money
-        }}</b>
+        <b
+          class="appear"
+          [class.good]="totals().delta > 0"
+          [class.bad]="totals().delta < 0"
+          data-testid="month-delta"
+          >{{ totals().delta | money }}</b
+        >
       </div>
     </div>
     <div class="bar"><i [style.width.%]="progress()"></i></div>
@@ -90,35 +94,71 @@
   <div class="appear">
     @for (group of groups(); track group.category?.id ?? 'none') {
       <section class="group">
-        <h3>
-          <span>{{ group.category?.name ?? ('month.noCategory' | t) }}</span>
-          <span class="num">{{ group.budget | money: 'eur' }}</span>
-        </h3>
-        <ul class="card rows">
-          @for (view of group.lines; track view.line.id) {
-            <li [attr.data-line]="view.line.label" [attr.data-line-id]="view.line.id">
-              <sq-line-row
-                [view]="view"
-                [expanded]="expanded().has(view.line.id)"
-                (toggle)="toggle(view.line.id)"
-                (open)="open({ kind: 'detail', lineId: view.line.id })"
-              />
-              @if (expanded().has(view.line.id)) {
-                <ul class="children">
-                  @for (child of view.children; track child.line.id) {
-                    <li [attr.data-line]="child.line.label" [attr.data-line-id]="child.line.id">
-                      <sq-line-row
-                        [view]="child"
-                        [sub]="true"
-                        (open)="open({ kind: 'detail', lineId: child.line.id })"
-                      />
-                    </li>
-                  }
-                </ul>
+        <h3 class="heading">
+          @if (filter() === 'all') {
+            <button
+              type="button"
+              class="category"
+              [attr.aria-expanded]="!isFolded(group)"
+              (click)="fold(group)"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+              <span>{{ group.category?.name ?? ('month.noCategory' | t) }}</span>
+              @if (isFolded(group)) {
+                <span class="count"
+                  >·
+                  {{
+                    (group.lines.length === 1 ? 'categories.linesOne' : 'categories.linesMany')
+                      | t: { count: group.lines.length }
+                  }}</span
+                >
               }
-            </li>
+              <span class="num">{{ group.budget | money: 'eur' }}</span>
+            </button>
+          } @else {
+            <span>{{ group.category?.name ?? ('month.noCategory' | t) }}</span>
+            <span class="num">{{ group.budget | money: 'eur' }}</span>
           }
-        </ul>
+        </h3>
+        @if (!isFolded(group)) {
+          <ul class="card rows">
+            @for (view of group.lines; track view.line.id) {
+              <li [attr.data-line]="view.line.label" [attr.data-line-id]="view.line.id">
+                <sq-line-row
+                  [view]="view"
+                  [expanded]="expanded().has(view.line.id)"
+                  (toggle)="toggle(view.line.id)"
+                  (open)="open({ kind: 'detail', lineId: view.line.id })"
+                />
+                @if (expanded().has(view.line.id)) {
+                  <ul class="children">
+                    @for (child of view.children; track child.line.id) {
+                      <li [attr.data-line]="child.line.label" [attr.data-line-id]="child.line.id">
+                        <sq-line-row
+                          [view]="child"
+                          [sub]="true"
+                          (open)="open({ kind: 'detail', lineId: child.line.id })"
+                        />
+                      </li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+        }
       </section>
     } @empty {
       <p class="muted empty">
@@ -184,10 +224,6 @@
     </section>
   }
 
-  <a class="btn link" routerLink="/categories" [queryParams]="{ from: key() }">{{
-    'categories.organize' | t
-  }}</a>
-
   @if (moves().length) {
     <section class="treasury-block" data-testid="month-treasury">
       <h3>
@@ -197,7 +233,9 @@
       <ul class="card rows">
         @for (move of moves(); track move.id) {
           <li class="move">
-            <span class="t" aria-hidden="true">T</span>
+            <span class="sign" [class.in]="move.direction === 'in'" aria-hidden="true">{{
+              move.direction === 'out' ? '−' : '+'
+            }}</span>
             <span class="what">
               {{ move.label }}
               <small

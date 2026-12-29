@@ -22,13 +22,15 @@ import { FieldError } from '../../ui/field-error';
       <div class="pair">
         <div>
           <label for="receipt-amount">{{ 'receipt.amount' | t }}</label>
-          <input
-            id="receipt-amount"
-            class="amount"
-            formControlName="amount"
-            inputmode="decimal"
-            autocomplete="off"
-          />
+          <span class="euro">
+            <input
+              id="receipt-amount"
+              class="amount"
+              formControlName="amount"
+              inputmode="decimal"
+              autocomplete="off"
+            />
+          </span>
           <sq-field-error [control]="form.controls.amount" [submitted]="submitted()" />
         </div>
         <div>

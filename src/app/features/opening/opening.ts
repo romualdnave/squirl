@@ -126,9 +126,7 @@ export class Opening {
       case 'split':
         return this.month();
       case 'categories':
-        return this.i18n.t(
-          /[?&]from=/.test(this.url()) ? 'categories.backToMonth' : 'settings.title',
-        );
+        return this.i18n.t('settings.title');
     }
     return this.i18n.t('month.back');
   });
