@@ -73,7 +73,9 @@ test('the treasury adds up closed months and moves', async ({ page }) => {
   await expect(card).toContainText(
     new RegExp(`\\+56,20\\s€\\s*reportés d\\S* ?\\S+ le 6 ${lastMonth}`),
   );
-  await expect(card).toContainText(`Le delta ${ofMonth(thisMonth)} sera reporté le 6 ${nextMonth}`);
+  await expect(card).toContainText(
+    `Le restant ${ofMonth(thisMonth)} sera reporté le 6 ${nextMonth}`,
+  );
 
   await card.click();
   await expect(page.getByRole('heading', { name: 'Trésorerie', exact: true })).toBeVisible();
