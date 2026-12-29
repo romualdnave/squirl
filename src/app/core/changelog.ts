@@ -29,6 +29,7 @@ export const releases: readonly Release[] = [
         'Quand vous glissez le doigt sur un panneau ouvert en bas de l’écran, la page derrière ne défile plus.',
         'Dans la trésorerie, le graphique affiche le solde à la fin de chaque mois au-dessus de sa barre, et les barres ont enfin la bonne hauteur : deux soldes différents pouvaient sembler égaux.',
         'Sur iPhone, le champ « Date » ne dépasse plus de l’écran quand vous ajoutez un apport, un retrait ou une rentrée.',
+        'Dans « Tous les mois », à partir de sept mois, vous pouvez rechercher un mois ou une année et afficher les plus anciens en haut.',
       ],
     },
     en: {
@@ -37,6 +38,7 @@ export const releases: readonly Release[] = [
         'When you slide your finger on a panel open at the bottom of the screen, the page behind no longer scrolls.',
         'In the treasury, the chart shows the balance at the end of each month above its bar, and the bars now have the right height: two different balances could look equal.',
         'On iPhone, the “Date” field no longer runs off the screen when you add a deposit, a withdrawal or money received.',
+        'In “All months”, from seven months on, you can search for a month or a year and show the oldest first.',
       ],
     },
   },
