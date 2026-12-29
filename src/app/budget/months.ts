@@ -302,6 +302,25 @@ export class Months {
     );
   }
 
+  /** Corrects a payment. Fails when it is gone or its month got locked meanwhile. */
+  async updatePayment(
+    id: string,
+    payment: { amount: number; label: string; paidOn: string },
+  ): Promise<void> {
+    await call(
+      this.db
+        .from('payments')
+        .update({
+          amount: toEuros(payment.amount),
+          label: payment.label.trim() || null,
+          paid_on: payment.paidOn,
+        })
+        .eq('id', id)
+        .select('id')
+        .single(),
+    );
+  }
+
   async deletePayment(id: string): Promise<void> {
     await call(this.db.from('payments').delete().eq('id', id));
   }

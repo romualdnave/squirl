@@ -1,6 +1,8 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { LineView, Payment, today } from '../../budget/budget';
+import { monthName } from '../../budget/month-key';
 import { Months } from '../../budget/months';
 import { errorMessage } from '../../core/errors';
 import { Households } from '../../core/households';
@@ -8,7 +10,9 @@ import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { formatCents, parseAmount } from '../../core/money';
 import { amountValidator } from '../../ui/amount';
+import { dayMonth } from '../../ui/dates';
 import { MoneyPipe } from '../../ui/money.pipe';
+import { PaymentKind } from './payment-kind';
 
 /**
  * The payments of a line without sub-lines, or of a sub-line, newest first,
@@ -16,39 +20,44 @@ import { MoneyPipe } from '../../ui/money.pipe';
  */
 @Component({
   selector: 'sq-payments',
-  imports: [ReactiveFormsModule, TranslatePipe, MoneyPipe],
+  imports: [ReactiveFormsModule, TranslatePipe, MoneyPipe, PaymentKind],
   template: `
     <p class="eyebrow section-label">{{ 'payment.list' | t }}</p>
     @if (view().payments.length) {
       <ul class="card rows" data-testid="payments">
         @for (payment of view().payments; track payment.id) {
-          <li class="payment" [class.refund]="payment.amount < 0">
-            <span class="date">
-              <b>{{ day(payment.paidOn) }}</b>
-              <small>{{ month(payment.paidOn) }}</small>
-            </span>
-            <span class="what">
-              {{
-                payment.label || ((payment.amount < 0 ? 'payment.refund' : 'payment.expense') | t)
-              }}
-              @if (note(payment); as note) {
-                <small>{{ note }}</small>
-              }
-            </span>
-            <span class="num"
-              >{{ payment.amount < 0 ? '−' : '' }}{{ abs(payment.amount) | money }}</span
-            >
-            @if (!locked()) {
-              <button
-                type="button"
-                class="remove"
-                [attr.aria-label]="'payment.delete' | t"
-                (click)="remove(payment.id)"
-                [disabled]="busy()"
+          <li [class.refund]="payment.amount < 0">
+            <button type="button" class="payment" (click)="opened.emit(payment.id)">
+              <span class="date">
+                <b>{{ day(payment.paidOn) }}</b>
+                <small>{{ month(payment.paidOn) }}</small>
+              </span>
+              <span class="what">
+                {{
+                  payment.label || ((payment.amount < 0 ? 'payment.refund' : 'payment.expense') | t)
+                }}
+                @if (note(payment); as note) {
+                  <small>{{ note }}</small>
+                }
+              </span>
+              <span class="num"
+                >{{ payment.amount < 0 ? '−' : '' }}{{ abs(payment.amount) | money: 'eur' }}</span
               >
-                ×
-              </button>
-            }
+              <svg
+                class="chevron"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
           </li>
         }
       </ul>
@@ -58,23 +67,32 @@ import { MoneyPipe } from '../../ui/money.pipe';
 
     @if (!locked()) {
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <div class="toggle" role="group" [attr.aria-label]="'payment.kind' | t">
-          <button
-            type="button"
-            [class.on]="!refund()"
-            [attr.aria-pressed]="!refund()"
-            (click)="refund.set(false)"
-          >
-            {{ 'payment.expense' | t }}
-          </button>
-          <button
-            type="button"
-            [class.on]="refund()"
-            [attr.aria-pressed]="refund()"
-            (click)="refund.set(true)"
-          >
-            {{ 'payment.refund' | t }}
-          </button>
+        <div class="top">
+          <sq-payment-kind [(refund)]="refund" />
+          <label class="date-chip" [class.other]="paidOn() !== today()">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="16" rx="3" />
+              <path d="M3 10h18M8 3v4M16 3v4" />
+            </svg>
+            <span data-testid="payment-date">{{ dayMonth(paidOn(), locale()) }}</span>
+            <input
+              #date
+              type="date"
+              formControlName="paidOn"
+              [attr.aria-label]="'payment.date' | t"
+              (click)="openPicker(date)"
+            />
+          </label>
         </div>
         <div class="entry">
           <input
@@ -84,15 +102,16 @@ import { MoneyPipe } from '../../ui/money.pipe';
             autocomplete="off"
             maxlength="80"
           />
-          <input
-            class="amount"
-            [class.minus]="refund()"
-            formControlName="amount"
-            [attr.aria-label]="'payment.amount' | t"
-            [placeholder]="zero()"
-            inputmode="decimal"
-            autocomplete="off"
-          />
+          <span class="euro">
+            <input
+              class="amount"
+              [class.minus]="refund()"
+              formControlName="amount"
+              [attr.aria-label]="'payment.amount' | t"
+              [placeholder]="zero()"
+              inputmode="decimal"
+              autocomplete="off"
+          /></span>
           <button
             class="btn primary add"
             type="submit"
@@ -102,6 +121,9 @@ import { MoneyPipe } from '../../ui/money.pipe';
             +
           </button>
         </div>
+        @if (outside()) {
+          <p class="notice warn">{{ 'payment.outside' | t: { month: monthLabel() } }}</p>
+        }
         @if (refund()) {
           <p class="hint">{{ 'payment.refundHint' | t }}</p>
         }
@@ -120,7 +142,15 @@ import { MoneyPipe } from '../../ui/money.pipe';
       grid-template-columns: 40px 1fr auto auto;
       align-items: center;
       gap: 10px;
-      padding: 8px 4px 8px 10px;
+      width: 100%;
+      min-height: 56px;
+      padding: 8px 12px 8px 10px;
+      border: 0;
+      background: none;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
     }
     .date {
       display: flex;
@@ -144,38 +174,53 @@ import { MoneyPipe } from '../../ui/money.pipe';
     .refund .num {
       color: var(--pen);
     }
-    .remove {
-      border: 0;
-      background: none;
+    .chevron {
       color: var(--muted);
-      font-size: 20px;
-      width: 32px;
-      height: 32px;
-      cursor: pointer;
     }
     form {
       margin-top: 14px;
     }
-    .toggle {
-      display: inline-flex;
-      background: var(--line);
-      border-radius: 12px;
-      padding: 3px;
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
       margin-bottom: 8px;
     }
-    .toggle button {
-      border: 0;
-      background: none;
-      border-radius: 9px;
-      padding: 6px 14px;
-      font: inherit;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .toggle button.on {
+    .date-chip {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      margin: 0;
+      padding: 6px 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
       background: var(--card);
-      color: var(--ink);
-      font-weight: 600;
+      font-size: 15px;
+      white-space: nowrap;
+    }
+    .date-chip.other {
+      border-color: var(--pen);
+      background: var(--pen-soft);
+      color: var(--pen-dark);
+    }
+    .date-chip:focus-within {
+      outline: 2px solid var(--pen);
+      outline-offset: 1px;
+    }
+    /* The browser's own date field covers the chip, unseen: a touch opens its picker. */
+    .date-chip input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      padding: 0;
+      opacity: 0;
+      cursor: pointer;
     }
     .entry {
       display: grid;
@@ -192,6 +237,7 @@ import { MoneyPipe } from '../../ui/money.pipe';
       color: var(--pen);
     }
     .add {
+      margin: 0;
       padding: 0;
       font-size: 22px;
       min-height: 48px;
@@ -201,13 +247,17 @@ import { MoneyPipe } from '../../ui/money.pipe';
 export class Payments {
   private readonly months = inject(Months);
   private readonly i18n = inject(I18n);
-  /** "0,00 €", as an empty amount field suggests it. */
-  protected readonly zero = computed(() => formatCents(0, this.i18n.locale(), { currency: true }));
+  /** "0,00", as an empty amount field suggests it. */
+  protected readonly zero = computed(() => formatCents(0, this.i18n.locale()));
   private readonly households = inject(Households);
 
   readonly view = input.required<LineView>();
   readonly locked = input(false);
+  /** The month of the budget: "2026-12". */
+  readonly monthKey = input.required<string>();
   readonly changed = output<void>();
+  /** A payment was touched, to be shown on its own: its id. */
+  readonly opened = output<string>();
 
   protected readonly refund = signal(false);
   protected readonly busy = signal(false);
@@ -215,7 +265,23 @@ export class Payments {
   protected readonly form = inject(NonNullableFormBuilder).group({
     label: [''],
     amount: ['', [amountValidator({ required: true, min: 1, locale: this.i18n.locale })]],
+    paidOn: [today()],
   });
+  private readonly pickedOn = toSignal(this.form.controls.paidOn.valueChanges, {
+    initialValue: today(),
+  });
+  /** The date of the payment to add; a cleared field means today. */
+  protected readonly paidOn = computed(() => this.pickedOn() || today());
+  /** A date picked outside the month of the budget: accepted, with a reminder. */
+  protected readonly outside = computed(
+    () => this.paidOn() !== today() && !this.paidOn().startsWith(this.monthKey()),
+  );
+  protected readonly monthLabel = computed(() =>
+    monthName(this.monthKey(), this.i18n.locale(), true),
+  );
+  protected readonly today = today;
+  protected readonly dayMonth = dayMonth;
+  protected readonly locale = this.i18n.locale;
 
   private readonly dayFormat = computed(
     () => new Intl.DateTimeFormat(this.i18n.locale(), { day: 'numeric' }),
@@ -251,6 +317,15 @@ export class Payments {
       .replace('.', '');
   }
 
+  /** On a computer, a click on a date field only opens its picker on the icon, hidden here. */
+  protected openPicker(field: HTMLInputElement): void {
+    try {
+      field.showPicker?.();
+    } catch {
+      // The field stays usable from the keyboard.
+    }
+  }
+
   async submit(): Promise<void> {
     if (this.busy()) {
       return;
@@ -267,16 +342,12 @@ export class Payments {
           lineId: this.view().line.id,
           amount: this.refund() ? -cents : cents,
           label,
-          paidOn: today(),
+          paidOn: this.paidOn(),
         },
       ]);
-      this.form.reset();
+      this.form.reset({ paidOn: today() });
       this.refund.set(false);
     });
-  }
-
-  async remove(id: string): Promise<void> {
-    await this.run(() => this.months.deletePayment(id));
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

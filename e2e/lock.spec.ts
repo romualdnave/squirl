@@ -12,11 +12,13 @@ test('a month is prepared from its comments; a closed month is locked', async ({
     method: 'POST',
     body: { p_month: `${previous}-01` },
   });
+  const rent = crypto.randomUUID();
   await api(page, 'lines', {
     method: 'POST',
     admin: true,
     body: [
       {
+        id: rent,
         month_id: previousId,
         label: 'Loyer',
         kind: 'charge',
@@ -26,6 +28,7 @@ test('a month is prepared from its comments; a closed month is locked', async ({
         comment: null,
       },
       {
+        id: crypto.randomUUID(),
         month_id: previousId,
         label: 'Électricité',
         kind: 'charge',
@@ -35,6 +38,7 @@ test('a month is prepared from its comments; a closed month is locked', async ({
         comment: 'Passer à 95 € le mois prochain',
       },
       {
+        id: crypto.randomUUID(),
         month_id: previousId,
         label: 'Cadeau',
         kind: 'envelope',
@@ -44,6 +48,11 @@ test('a month is prepared from its comments; a closed month is locked', async ({
         comment: 'Une seule fois',
       },
     ],
+  });
+  await api(page, 'payments', {
+    method: 'POST',
+    admin: true,
+    body: { line_id: rent, amount: 1000, label: 'Virement', paid_on: `${previous}-05` },
   });
   await api(page, `months?id=eq.${previousId}`, {
     method: 'PATCH',
@@ -73,6 +82,14 @@ test('a month is prepared from its comments; a closed month is locked', async ({
   await page.goto(`/#/month/${previous}`);
   await expect(page.getByTestId('locked')).toContainText('Mois clos');
   await expect(page.getByRole('button', { name: 'Ajouter une ligne' })).toHaveCount(0);
+  // A payment can be looked at, not changed.
+  await page.locator('li[data-line="Loyer"]').click();
+  await page.getByRole('dialog', { name: 'Loyer' }).getByText('Virement').click();
+  const payment = page.getByRole('dialog', { name: 'Virement' });
+  await expect(payment).toContainText('Ce mois est verrouillé');
+  await expect(payment.getByRole('button', { name: 'Modifier le paiement' })).toHaveCount(0);
+  await expect(payment.getByRole('button', { name: 'Supprimer' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Déverrouiller', exact: true }).click();
   await page.getByLabel('Motif (facultatif)').fill('Facture oubliée');
   await page.getByRole('button', { name: 'Déverrouiller jusqu’à minuit' }).click();

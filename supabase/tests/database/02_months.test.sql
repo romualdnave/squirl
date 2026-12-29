@@ -1,6 +1,6 @@
 -- Months: preparation, lock, unlock, totals and treasury.
 begin;
-select plan(43);
+select plan(46);
 
 -- Deferred integrity checks fire at the end of each statement in this test.
 set constraints all immediate;
@@ -62,6 +62,12 @@ insert into public.payments (line_id, amount, paid_on) values
   ('10000000-0000-0000-0000-000000000002', -15, :'prev'),
   ('10000000-0000-0000-0000-000000000003', 30, :'prev');
 insert into public.receipts (month_id, label, amount, received_on) values (:'prev_id', 'Health refund', 20, :'prev');
+
+-- A member corrects the date of a payment.
+select results_eq(
+  format($$ update public.payments set paid_on = %L::date + 12 where line_id = '10000000-0000-0000-0000-000000000003' returning paid_on $$, :'prev'),
+  format($$ values (%L::date + 12) $$, :'prev'), 'the date of a payment can be corrected in an open month'
+);
 
 -- Integrity rules.
 select throws_ok(
@@ -158,6 +164,10 @@ select is_empty(
   'lines of a locked month cannot change'
 );
 select is_empty(
+  $$ update public.payments set paid_on = paid_on - 1 where line_id = '10000000-0000-0000-0000-000000000002' returning id $$,
+  'payments of a locked month cannot be corrected'
+);
+select is_empty(
   $$ delete from public.payments p using public.lines l where l.id = p.line_id and l.label = 'Gift' returning p.id $$,
   'payments of a locked month cannot be removed'
 );
@@ -208,6 +218,10 @@ select results_eq(
 select lives_ok(
   $$ insert into public.payments (line_id, amount) values ('10000000-0000-0000-0000-000000000002', 10) $$,
   'an unlocked month accepts payments'
+);
+select isnt_empty(
+  $$ update public.payments set paid_on = paid_on where line_id = '10000000-0000-0000-0000-000000000002' returning id $$,
+  'payments of an unlocked month can be corrected again'
 );
 
 -- Sam sees the unlock too and benefits from it.
