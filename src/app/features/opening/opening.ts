@@ -2,10 +2,12 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { monthName } from '../../budget/month-key';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
+import { MonthsView } from '../../core/months-view';
 import { LoadError } from '../../ui/load-error';
 import { CategoriesSkeleton } from '../categories/categories-skeleton';
 import { AllMonthsSkeleton } from '../household/all-months-skeleton';
 import { HomeSkeleton } from '../household/home-skeleton';
+import { MonthsTools } from '../household/months-tools';
 import { MonthSkeleton } from '../month/month-skeleton';
 import { SplitSkeleton } from '../split/split-skeleton';
 import { TreasurySkeleton } from '../treasury/treasury-skeleton';
@@ -26,6 +28,7 @@ import { screenOf } from './screen-of';
     SplitSkeleton,
     TreasurySkeleton,
     AllMonthsSkeleton,
+    MonthsTools,
     CategoriesSkeleton,
   ],
   template: `
@@ -67,6 +70,9 @@ import { screenOf } from './screen-of';
         }
         @case ('months') {
           <p class="muted intro" aria-hidden="true">{{ 'months.intro' | t }}</p>
+          @if (manyMonths) {
+            <sq-months-tools inert />
+          }
           <sq-all-months-skeleton />
         }
         @case ('categories') {
@@ -96,6 +102,9 @@ export class Opening {
   /** Why it could not open, if it failed. */
   readonly error = input<MessageKey | null>(null);
   readonly retry = output<void>();
+
+  /** Whether "Tous les mois" is expected to open with its search. */
+  protected readonly manyMonths = inject(MonthsView).expectsMany();
 
   protected readonly screen = computed(() => screenOf(this.url()));
   /** The month of a month's screens. */
