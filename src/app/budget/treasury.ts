@@ -72,6 +72,11 @@ export function treasuryHistory(
   return entries;
 }
 
+/** The day the history starts, if any entry has one: it ends with the oldest. */
+export function oldestDate(entries: readonly TreasuryEntry[]): string | null {
+  return entries.filter((e) => e.date !== null).at(-1)?.date ?? null;
+}
+
 export function balanceOf(entries: TreasuryEntry[]): number {
   return entries.reduce((sum, e) => sum + e.amount, 0);
 }

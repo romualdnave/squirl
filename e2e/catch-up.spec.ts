@@ -89,7 +89,8 @@ test('a negative treasury is offered a deposit, or put off', async ({ page }) =>
   await expect(offer).toContainText('Ramener la trésorerie à 0');
 
   await offer.getByRole('button', { name: /^Faire un apport de 45,20\s€$/ }).click();
-  const sheet = page.getByRole('dialog', { name: 'Apport' });
+  const sheet = page.getByRole('dialog', { name: 'Nouvelle opération' });
+  await expect(sheet.getByRole('radio', { name: /Apport/ })).toBeChecked();
   await expect(sheet.getByLabel('Libellé')).toHaveValue(`Rattrapage ${ofMonth(monthFr(key))}`);
   await expect(sheet.getByLabel('Montant')).toHaveValue('45,20');
   await page.keyboard.press('Escape');
