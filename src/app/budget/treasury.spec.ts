@@ -1,4 +1,4 @@
-import { Move, balanceOf, balancesAt, carryDate, treasuryHistory } from './treasury';
+import { Move, balanceOf, balancesAt, carryDate, oldestDate, treasuryHistory } from './treasury';
 
 function move(id: string, direction: 'in' | 'out', amount: number, occurredOn: string): Move {
   return { id, direction, label: id, amount, occurredOn, source: 'app', createdBy: null };
@@ -50,6 +50,16 @@ describe('treasury', () => {
       'move',
       'move',
     ]);
+  });
+
+  it('tells the day it starts, an undated opening balance aside', () => {
+    expect(oldestDate(treasuryHistory({ amount: 100000, monthKey: null }, months, moves))).toBe(
+      '2026-10-06',
+    );
+    expect(oldestDate(treasuryHistory({ amount: 20000, monthKey: '2026-11' }, months, moves))).toBe(
+      '2026-11-01',
+    );
+    expect(oldestDate(treasuryHistory({ amount: 0, monthKey: null }, [], []))).toBeNull();
   });
 
   it('gives the balance at the end of each month', () => {

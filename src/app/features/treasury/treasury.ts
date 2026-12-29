@@ -8,6 +8,7 @@ import {
   Opening,
   TreasuryEntry,
   balancesAt,
+  oldestDate,
   treasuryHistory,
 } from '../../budget/treasury';
 import { TreasuryStore } from '../../budget/treasury-store';
@@ -17,21 +18,35 @@ import { reloadOnChange } from '../../core/live';
 import { ScreenShapes } from '../../core/screen-shapes';
 import { errorMessage } from '../../core/errors';
 import { MessageKey } from '../../core/i18n/messages';
-import { dayMonth } from '../../ui/dates';
 import { LoadError } from '../../ui/load-error';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { Sheet } from '../../ui/sheet';
+import { EntryList } from './entry-list';
+import { HistoryLink } from './history-link';
 import { MoveForm } from './move-form';
 import { TreasurySkeleton } from './treasury-skeleton';
+
+/** How many entries show here; the others are in the history. */
+const latestCount = 3;
 
 type Panel =
   | { kind: 'new'; direction: Direction; prefill?: { label: string; amount: number } }
   | { kind: 'edit'; move: Move };
 
-/** The shared treasury: its balance, recent balances and history; withdrawals and deposits. */
+/** The shared treasury: its balance, recent balances and latest entries; withdrawals and deposits. */
 @Component({
   selector: 'sq-treasury',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, Sheet, MoveForm, TreasurySkeleton, LoadError],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    MoneyPipe,
+    Sheet,
+    EntryList,
+    HistoryLink,
+    MoveForm,
+    TreasurySkeleton,
+    LoadError,
+  ],
   template: `
     <nav class="topbar">
       <a routerLink="/home" class="back">
@@ -61,10 +76,11 @@ type Panel =
       </p>
       <p class="muted">{{ 'treasury.subtitle' | t }}</p>
 
-      <div class="bars appear" aria-hidden="true">
+      <div class="bars appear" role="list" data-testid="treasury-bars">
         @for (bar of bars(); track bar.key; let last = $last) {
-          <div class="bar-col">
-            <i [class.now]="last" [class.neg]="bar.value < 0" [style.height.%]="bar.height"></i>
+          <div class="bar-col" role="listitem">
+            <span class="value" [class.bad]="bar.value < 0">{{ bar.value | money: 'round' }}</span>
+            <i [class.now]="last" [class.neg]="bar.value < 0" [style.--share]="bar.share"></i>
             <small>{{ bar.label }}</small>
           </div>
         }
@@ -117,90 +133,35 @@ type Panel =
         </p>
       }
 
-      <p class="eyebrow section-label">{{ 'treasury.history' | t }}</p>
-      <ul class="card rows appear" data-testid="treasury-history">
-        @for (entry of history; track $index) {
-          <li>
-            @switch (entry.kind) {
-              @case ('carry') {
-                <a class="entry" [routerLink]="['/month', entry.monthKey]">
-                  <span class="what">
-                    {{
-                      (entry.amount < 0 ? 'treasury.overrun' : 'treasury.surplus')
-                        | t: { month: monthOf(entry.monthKey) }
-                    }}
-                    <small>{{ 'treasury.carry' | t }} · {{ date(entry.date) }}</small>
-                  </span>
-                  <b [class.good]="entry.amount > 0" [class.bad]="entry.amount < 0">{{
-                    entry.amount | money: 'signed'
-                  }}</b>
-                </a>
-              }
-              @case ('move') {
-                <button
-                  type="button"
-                  class="entry"
-                  [disabled]="isLocked(entry.move)"
-                  (click)="panel.set({ kind: 'edit', move: entry.move })"
-                >
-                  <span class="what">
-                    {{ entry.move.label }}
-                    <small>
-                      {{
-                        (entry.move.direction === 'out'
-                          ? 'treasury.withdrawal'
-                          : 'treasury.deposit'
-                        ) | t
-                      }}
-                      · {{ date(entry.date) }}
-                      @if (nameOf(entry.move.createdBy); as name) {
-                        · {{ name }}
-                      }
-                    </small>
-                  </span>
-                  <b [class.good]="entry.amount > 0" [class.bad]="entry.amount < 0">{{
-                    entry.amount | money: 'signed'
-                  }}</b>
-                </button>
-              }
-              @case ('opening') {
-                <div class="entry">
-                  <span class="what">
-                    {{ 'treasury.opening' | t }}
-                    @if (entry.date) {
-                      <small>{{ date(entry.date) }}</small>
-                    }
-                  </span>
-                  <b>{{ entry.amount | money }}</b>
-                </div>
-              }
-            }
-          </li>
-        }
-      </ul>
+      <p class="eyebrow section-label">{{ 'treasury.latest' | t }}</p>
+      <sq-entry-list
+        [entries]="latest()"
+        [lockedKeys]="lockedKeys()"
+        [joined]="more()"
+        (edit)="panel.set({ kind: 'edit', move: $event })"
+      />
+      @if (more()) {
+        <sq-history-link [summary]="summary()" />
+      }
 
       <div class="dock">
-        <button
-          class="btn secondary"
-          type="button"
-          (click)="panel.set({ kind: 'new', direction: 'in' })"
-        >
-          {{ 'treasury.deposit' | t }}
-        </button>
         <button
           class="btn primary"
           type="button"
           (click)="panel.set({ kind: 'new', direction: 'out' })"
         >
-          {{ 'treasury.withdrawal' | t }}
+          + {{ 'treasury.addMove' | t }}
         </button>
       </div>
 
       @if (panel(); as panel) {
-        <sq-sheet [heading]="heading(panel) | t" (closed)="this.panel.set(null)">
+        <sq-sheet
+          [heading]="(panel.kind === 'edit' ? 'treasury.editMove' : 'treasury.newMove') | t"
+          (closed)="this.panel.set(null)"
+        >
           <sq-move-form
             [householdId]="householdId()"
-            [direction]="panel.kind === 'new' ? panel.direction : panel.move.direction"
+            [direction]="panel.kind === 'new' ? panel.direction : 'out'"
             [move]="panel.kind === 'edit' ? panel.move : null"
             [balance]="balance()"
             [lockedKeys]="lockedKeys()"
@@ -247,7 +208,7 @@ type Panel =
       display: flex;
       align-items: flex-end;
       gap: 10px;
-      height: 120px;
+      height: 150px;
       margin: 20px 0 8px;
     }
     .bar-col {
@@ -261,6 +222,9 @@ type Panel =
     }
     .bar-col i {
       display: block;
+      flex: none;
+      /* A share of what the amount and the month (18px and a 6px gap each) leave. */
+      height: calc((100% - 48px) * var(--share));
       min-height: 4px;
       border-radius: 6px 6px 2px 2px;
       background: var(--pen-soft);
@@ -271,42 +235,18 @@ type Panel =
     .bar-col i.neg {
       background: var(--danger-soft);
     }
+    .bar-col .value,
     .bar-col small {
       text-align: center;
       color: var(--muted);
       font-size: 12px;
+      line-height: 18px;
+      white-space: nowrap;
     }
-    .entry {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
-      border: 0;
-      background: none;
-      font: inherit;
-      color: inherit;
-      text-align: left;
-      text-decoration: none;
-      cursor: pointer;
-    }
-    div.entry,
-    button.entry:disabled {
-      cursor: default;
-    }
-    .what small {
-      display: block;
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .entry b {
+    .bar-col .value {
       font-variant-numeric: tabular-nums;
     }
-    .good {
-      color: var(--pen-dark);
-    }
-    .bad {
+    .bar-col .value.bad {
       color: var(--danger);
     }
     .dock {
@@ -321,9 +261,8 @@ type Panel =
       background: linear-gradient(to top, var(--paper) 70%, transparent);
     }
     .dock .btn {
-      flex: 1;
       margin: 0;
-      max-width: 260px;
+      max-width: 520px;
     }
     .dock {
       justify-content: center;
@@ -380,6 +319,19 @@ export class Treasury implements OnInit {
   protected readonly history = computed<TreasuryEntry[] | null>(() =>
     this.loaded() ? treasuryHistory(this.opening(), this.summaries(), this.moves()) : null,
   );
+  protected readonly latest = computed(() => (this.history() ?? []).slice(0, latestCount));
+  protected readonly more = computed(() => (this.history()?.length ?? 0) > latestCount);
+  /** "18 opérations, depuis octobre 2025". */
+  protected readonly summary = computed(() => {
+    const all = this.history() ?? [];
+    const oldest = oldestDate(all);
+    return oldest
+      ? this.i18n.t('treasury.allCount', {
+          count: all.length,
+          month: monthName(oldest.slice(0, 7), this.i18n.locale(), true),
+        })
+      : '';
+  });
   /** The balance at the end of each of the last five months, the current one last. */
   protected readonly bars = computed(() => {
     const now = monthKey(new Date());
@@ -391,7 +343,8 @@ export class Treasury implements OnInit {
       return {
         key,
         value: values[i],
-        height: (Math.abs(values[i]) / top) * 100,
+        /** Its height, from 0 to 1: the furthest from zero fills the chart. */
+        share: Math.abs(values[i]) / top,
         label: new Intl.DateTimeFormat(this.i18n.locale(), { month: 'short' }).format(
           new Date(year, month - 1, 1),
         ),
@@ -496,33 +449,8 @@ export class Treasury implements OnInit {
     }
   }
 
-  protected heading(panel: Panel) {
-    if (panel.kind === 'edit') {
-      return panel.move.direction === 'out' ? 'treasury.editWithdrawal' : 'treasury.editDeposit';
-    }
-    return panel.direction === 'out' ? 'treasury.withdrawal' : 'treasury.deposit';
-  }
-
   protected async changed(): Promise<void> {
     this.panel.set(null);
     await this.load();
-  }
-
-  protected monthOf(key: string): string {
-    return monthName(key, this.i18n.locale(), true).replace(/\s\d{4}$/, (year) =>
-      key.slice(0, 4) === monthKey(new Date()).slice(0, 4) ? '' : year,
-    );
-  }
-
-  protected date(date: string): string {
-    return dayMonth(date, this.i18n.locale());
-  }
-
-  protected isLocked(move: Move): boolean {
-    return this.lockedKeys().includes(move.occurredOn.slice(0, 7));
-  }
-
-  protected nameOf(userId: string | null): string | null {
-    return this.households.current()?.members.find((m) => m.userId === userId)?.displayName ?? null;
   }
 }

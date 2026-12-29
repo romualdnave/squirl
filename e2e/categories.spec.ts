@@ -108,11 +108,7 @@ test('categories are added, reordered, renamed and deleted, warning about past m
   await expect(names(page)).not.toContainText(['Enfants']);
   await expect(page.locator('li[data-category="Vie courante"]')).toContainText('4 lignes');
 
-  // The month groups its lines accordingly, and links back to the categories.
+  // The month groups its lines accordingly.
   await page.goto(`/#/month/${closedMonth()}`);
   await expect(page.locator('.group h3').first()).toContainText('Vie courante');
-  await page.getByRole('link', { name: 'Organiser les catégories' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Catégories');
-  await page.getByRole('link', { name: 'Retour au mois' }).click();
-  await expect(page).toHaveURL(new RegExp(`/month/${closedMonth()}$`));
 });

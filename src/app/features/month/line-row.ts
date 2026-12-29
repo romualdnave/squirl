@@ -35,16 +35,8 @@ import { StatusPill } from '../../ui/status-pill';
         </button>
       }
       <button type="button" class="main" (click)="open.emit()">
-        <span class="text">
-          <span class="label">{{ view().line.label }}</span>
-          @if (!sub()) {
-            <span class="meta">{{ kindKey() | t }}{{ count() ? ' · ' + count() : '' }}</span>
-          }
-          @if (view().line.comment) {
-            <em class="comment">{{ view().line.comment }}</em>
-          }
-        </span>
-        <span class="side">
+        <span class="line">
+          <span class="title">{{ view().line.label }}</span>
           <span class="amount">
             @switch (view().status) {
               @case ('todo') {
@@ -72,6 +64,13 @@ import { StatusPill } from '../../ui/status-pill';
               }
             }
           </span>
+        </span>
+        <span class="line">
+          @if (!sub()) {
+            <span class="meta">{{ kindKey() | t }}{{ count() ? ' · ' + count() : '' }}</span>
+          } @else {
+            <em class="comment">{{ view().line.comment }}</em>
+          }
           <span class="status">
             @if (view().childOver && view().status !== 'over') {
               <span class="alert" title="!">!</span>
@@ -79,6 +78,9 @@ import { StatusPill } from '../../ui/status-pill';
             <sq-status [status]="view().status" [delta]="view().delta" />
           </span>
         </span>
+        @if (!sub() && view().line.comment) {
+          <em class="comment">{{ view().line.comment }}</em>
+        }
       </button>
     </div>
   `,
@@ -107,11 +109,12 @@ import { StatusPill } from '../../ui/status-pill';
     .fold.open svg {
       transform: rotate(90deg);
     }
+    /* Two rows: the title and the amounts, then the subtitle and what is left. */
     .main {
       flex: 1;
       display: flex;
-      justify-content: space-between;
-      gap: 12px;
+      flex-direction: column;
+      gap: 2px;
       padding: 12px 14px;
       border: 0;
       background: none;
@@ -121,44 +124,50 @@ import { StatusPill } from '../../ui/status-pill';
       cursor: pointer;
       min-width: 0;
     }
+    .line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .line:first-child {
+      align-items: baseline;
+    }
+    .line > :first-child {
+      min-width: 0;
+    }
     .sub .main {
       padding: 9px 14px 9px 18px;
     }
-    .text {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .label {
-      font-weight: 600;
-    }
-    .sub .label {
-      font-weight: 500;
+    .title,
+    .amount {
       font-size: 15px;
+      line-height: 24px;
     }
-    .meta {
+    .title {
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    .sub .title {
+      font-weight: 500;
+    }
+    .meta,
+    .comment {
       color: var(--muted);
       font-size: 13px;
     }
     .comment {
-      color: var(--muted);
-      font-size: 13px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .side {
-      flex: none;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      gap: 4px;
-    }
     .amount {
+      flex: none;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
     .status {
+      flex: none;
       display: flex;
       align-items: center;
       gap: 6px;

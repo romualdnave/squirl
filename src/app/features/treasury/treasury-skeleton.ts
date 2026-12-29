@@ -1,12 +1,14 @@
 import { Component, inject } from '@angular/core';
 import { TranslatePipe } from '../../core/i18n/i18n';
-import { ScreenShapes, times } from '../../core/screen-shapes';
+import { ScreenShapes } from '../../core/screen-shapes';
 import { Skeleton } from '../../ui/skeleton';
+import { EntryRowsSkeleton } from './entry-rows-skeleton';
+import { HistoryLink } from './history-link';
 
-/** The treasury while it loads: its balance, recent balances and history. */
+/** The treasury while it loads: its balance, recent balances and latest entries. */
 @Component({
   selector: 'sq-treasury-skeleton',
-  imports: [TranslatePipe, Skeleton],
+  imports: [TranslatePipe, Skeleton, EntryRowsSkeleton, HistoryLink],
   template: `
     <sq-skeleton>
       <div class="balance">
@@ -16,6 +18,7 @@ import { Skeleton } from '../../ui/skeleton';
       <div class="bars">
         @for (height of heights; track $index) {
           <div class="bar-col">
+            <span class="month"><i class="sk" style="width: 38px; height: 8px"></i></span>
             <i class="sk value" [style.height.px]="height"></i>
             <span class="month"><i class="sk" style="width: 24px; height: 8px"></i></span>
           </div>
@@ -35,18 +38,11 @@ import { Skeleton } from '../../ui/skeleton';
           <div class="line"><i class="sk" style="width: 50%; height: 12px"></i></div>
         </div>
       }
-      <p class="eyebrow section-label">{{ 'treasury.history' | t }}</p>
-      <div class="card rows">
-        @for (i of entries; track i) {
-          <div class="entry">
-            <span>
-              <span class="line"><i class="sk label" [style.width.px]="widths[i % 3]"></i></span>
-              <span class="line note"><i class="sk" style="width: 112px; height: 9px"></i></span>
-            </span>
-            <i class="sk" style="width: 74px; height: 13px"></i>
-          </div>
-        }
-      </div>
+      <p class="eyebrow section-label">{{ 'treasury.latest' | t }}</p>
+      <sq-entry-rows-skeleton [count]="entries" [joined]="more" />
+      @if (more) {
+        <sq-history-link inert />
+      }
     </sq-skeleton>
   `,
   styles: `
@@ -68,7 +64,7 @@ import { Skeleton } from '../../ui/skeleton';
       display: flex;
       align-items: flex-end;
       gap: 10px;
-      height: 120px;
+      height: 150px;
       margin: 20px 0 8px;
     }
     .bar-col {
@@ -96,27 +92,11 @@ import { Skeleton } from '../../ui/skeleton';
     .banner {
       margin: 16px 0;
     }
-    .entry {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
-    }
-    .entry + .entry {
-      border-top: 1px solid var(--line-soft);
-    }
-    .label {
-      height: 13px;
-    }
-    .note {
-      height: 19.5px;
-    }
   `,
 })
 export class TreasurySkeleton {
   protected readonly shape = inject(ScreenShapes).get('treasury');
-  protected readonly entries = times(this.shape.entries);
+  protected readonly entries = Math.min(this.shape.entries, 3);
+  protected readonly more = this.shape.entries > 3;
   protected readonly heights = [44, 62, 52, 78, 70];
-  protected readonly widths = [168, 124, 146];
 }

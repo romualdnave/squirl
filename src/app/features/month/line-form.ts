@@ -50,13 +50,15 @@ const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
         <p class="hint">{{ 'line.budgetFromSubLines' | t }}</p>
       } @else {
         <label for="line-budget">{{ 'line.budget' | t }}</label>
-        <input
-          id="line-budget"
-          class="amount"
-          formControlName="budget"
-          inputmode="decimal"
-          autocomplete="off"
-        />
+        <span class="euro">
+          <input
+            id="line-budget"
+            class="amount"
+            formControlName="budget"
+            inputmode="decimal"
+            autocomplete="off"
+          />
+        </span>
         <sq-field-error [control]="form.controls.budget" [submitted]="submitted()" />
         @if (!isSub() && form.controls.kind.value === 'pot') {
           <label class="check">

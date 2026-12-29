@@ -38,6 +38,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* The page stays still behind an open bottom sheet (see ui/sheet.ts). */
+html:has(sq-sheet) {
+  overflow: hidden;
+}
+
 h1,
 h2,
 h3 {
@@ -102,6 +107,17 @@ input {
   width: 100%;
 }
 
+/* iOS gives date fields a width of their own: without this they overflow their column. */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+}
+
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 input:focus-visible {
   outline: 2px solid var(--pen);
   outline-offset: 1px;
@@ -142,6 +158,12 @@ input.code {
   margin: 14px 0 0;
 }
 
+.notice.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 14px;
+}
+
 .banner {
   background: var(--pen-soft);
   color: var(--pen-dark);
@@ -162,6 +184,41 @@ input.code {
 
 .switch.centered {
   text-align: center;
+}
+
+/* An amount field shows its currency: <span class="euro"><input class="amount" /></span>. */
+.euro {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.euro::after {
+  content: '€';
+  content: '€' / '';
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.euro > input.amount {
+  width: 100%;
+  padding-right: 32px;
+  text-align: right;
+}
+
+.euro:lang(en)::after {
+  right: auto;
+  left: 14px;
+}
+
+.euro:lang(en) > input.amount {
+  padding-right: 14px;
+  padding-left: 30px;
+  text-align: left;
 }
 
 /* Buttons */
