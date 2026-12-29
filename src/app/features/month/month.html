@@ -302,11 +302,48 @@
           <sq-line-detail
             [view]="view"
             [locked]="locked()"
+            [monthKey]="key()"
             (edit)="open({ kind: 'edit', lineId: view.line.id })"
             (addSub)="open({ kind: 'newSub', parentId: view.line.id })"
             (openSub)="open({ kind: 'detail', lineId: $event.line.id })"
+            (openPayment)="open({ kind: 'payment', lineId: view.line.id, paymentId: $event })"
             (changed)="refresh()"
           />
+        </sq-sheet>
+      }
+    }
+    @case ('payment') {
+      @if (payment(); as payment) {
+        <sq-sheet [heading]="paymentName(payment)" (closed)="close()">
+          <button
+            sheet-before
+            type="button"
+            class="crumb"
+            (click)="open({ kind: 'detail', lineId: payment.lineId })"
+          >
+            ‹ {{ current()?.line?.label }}
+          </button>
+          <sq-payment-detail
+            [payment]="payment"
+            [locked]="locked()"
+            (edit)="open({ kind: 'editPayment', lineId: payment.lineId, paymentId: payment.id })"
+            (removed)="changed()"
+          />
+        </sq-sheet>
+      }
+    }
+    @case ('editPayment') {
+      @if (payment(); as payment) {
+        <sq-sheet [heading]="'payment.edit' | t" (closed)="close()">
+          <button
+            sheet-before
+            type="button"
+            class="crumb"
+            (click)="open({ kind: 'payment', lineId: payment.lineId, paymentId: payment.id })"
+          >
+            ‹ {{ paymentName(payment) }}
+          </button>
+          <sq-payment-form [payment]="payment" [monthKey]="key()" (changed)="changed()" />
         </sq-sheet>
       }
     }

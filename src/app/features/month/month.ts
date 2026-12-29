@@ -4,6 +4,7 @@ import {
   CategoryGroup,
   Filter,
   LineView,
+  Payment,
   buildLines,
   groupByCategory,
   matchesFilter,
@@ -36,12 +37,16 @@ import { LineRow } from './line-row';
 import { MonthComment } from './month-comment';
 import { MonthLock } from './month-lock';
 import { MonthSkeleton } from './month-skeleton';
+import { PaymentDetail } from './payment-detail';
+import { PaymentForm } from './payment-form';
 import { ReceiptForm } from './receipt-form';
 
 type Panel =
   | { kind: 'new' }
   | { kind: 'detail'; lineId: string }
   | { kind: 'edit'; lineId: string }
+  | { kind: 'payment'; lineId: string; paymentId: string }
+  | { kind: 'editPayment'; lineId: string; paymentId: string }
   | { kind: 'newSub'; parentId: string }
   | { kind: 'receipt'; receiptId: string | null };
 
@@ -56,6 +61,8 @@ type Panel =
     LineRow,
     LineDetail,
     LineForm,
+    PaymentDetail,
+    PaymentForm,
     ReceiptForm,
     MonthComment,
     MonthLock,
@@ -140,11 +147,7 @@ export class Month {
   protected readonly current = computed<LineView | null>(() => {
     const panel = this.panel();
     const id =
-      panel?.kind === 'detail' || panel?.kind === 'edit'
-        ? panel.lineId
-        : panel?.kind === 'newSub'
-          ? panel.parentId
-          : null;
+      panel && 'lineId' in panel ? panel.lineId : panel?.kind === 'newSub' ? panel.parentId : null;
     if (!id) {
       return null;
     }
@@ -158,6 +161,13 @@ export class Month {
   protected readonly parentOfCurrent = computed(() => {
     const parentId = this.current()?.line.parentId;
     return parentId ? (this.views().find((v) => v.line.id === parentId) ?? null) : null;
+  });
+  /** The payment a panel is about, as last read. */
+  protected readonly payment = computed<Payment | null>(() => {
+    const panel = this.panel();
+    return panel?.kind === 'payment' || panel?.kind === 'editPayment'
+      ? (this.current()?.payments.find((p) => p.id === panel.paymentId) ?? null)
+      : null;
   });
   protected readonly receipt = computed(() => {
     const panel = this.panel();
@@ -345,6 +355,11 @@ export class Month {
     }
   }
 
+  /** Its label, else "Expense" or "Refund". */
+  protected paymentName(payment: Payment): string {
+    return payment.label || this.i18n.t(payment.amount < 0 ? 'payment.refund' : 'payment.expense');
+  }
+
   protected toggle(id: string): void {
     const next = new Set(this.expanded());
     if (next.has(id)) {
@@ -371,7 +386,9 @@ export class Month {
         ? panel.parentId
         : panel?.kind === 'edit'
           ? (this.current()?.line.parentId ?? panel.lineId)
-          : null;
+          : panel?.kind === 'payment' || panel?.kind === 'editPayment'
+            ? panel.lineId
+            : null;
     await this.load();
     const stillThere = back && this.data()?.lines.some((l) => l.id === back);
     this.panel.set(stillThere ? { kind: 'detail', lineId: back } : null);

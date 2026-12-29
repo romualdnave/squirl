@@ -60,8 +60,11 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
   await sheet
     .getByTestId('payments')
     .locator('li', { hasText: /Marché/ })
-    .getByRole('button', { name: 'Supprimer le paiement' })
     .click();
+  const payment = page.getByRole('dialog', { name: 'Marché' });
+  await expect(payment.getByTestId('payment-amount')).toContainText(/31,50\s€/);
+  await payment.getByRole('button', { name: 'Supprimer' }).click();
+  await payment.getByRole('button', { name: 'Confirmer la suppression' }).click();
   await expect(sheet.getByTestId('line-paid')).toHaveText(amount('230,90 €'));
   await expect(sheet.getByTestId('payments').locator('li')).toHaveCount(3);
 
@@ -154,4 +157,60 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
   await sheet.getByRole('button', { name: 'Confirmer la suppression' }).click();
   await expect(page.getByTestId('month-paid')).toHaveText(amount('1 219,30 €'));
   await expect(page.getByTestId('paid-sum')).toHaveCount(0);
+});
+
+test('a payment entered later carries the date it was paid on', async ({ page }) => {
+  await newHousehold(page, 'Noa');
+  await page.getByRole('button', { name: `Commencer ${currentMonthFr()}` }).click();
+  await addLine(page, 'Courses', 'Enveloppe', '400');
+  await row(page, 'Courses').click();
+  const sheet = page.getByRole('dialog', { name: 'Courses' });
+  const rows = sheet.getByTestId('payments').locator('li');
+
+  await pay(page, 'Courses', 'Drive', '20');
+  // Last month's 13th is before today, whatever the day the test runs.
+  const now = new Date();
+  const paid = new Date(now.getFullYear(), now.getMonth() - 1, 13);
+  const date = `${paid.getFullYear()}-${String(paid.getMonth() + 1).padStart(2, '0')}-13`;
+  await sheet.getByLabel('Date du paiement').fill(date);
+  await expect(sheet.getByTestId('payment-date')).toHaveText(/^13 /);
+  await pay(page, 'Courses', 'Boulangerie', '5,13');
+  await expect(rows.nth(0)).toContainText('Drive');
+  await expect(rows.nth(1)).toContainText('Boulangerie');
+  await expect(rows.nth(1).locator('.date')).toContainText('13');
+  // The next entry is dated today again.
+  await expect(sheet.getByLabel('Date du paiement')).not.toHaveValue(date);
+});
+
+test('a payment is shown, then corrected', async ({ page }) => {
+  await newHousehold(page, 'Noa');
+  await page.getByRole('button', { name: `Commencer ${currentMonthFr()}` }).click();
+  await addLine(page, 'Courses', 'Enveloppe', '400');
+  await row(page, 'Courses').click();
+  const sheet = page.getByRole('dialog', { name: 'Courses' });
+  const rows = sheet.getByTestId('payments').locator('li');
+  await pay(page, 'Courses', 'Drive', '20');
+  await pay(page, 'Courses', 'Boulangerie', '5,31');
+
+  await rows.filter({ hasText: 'Boulangerie' }).click();
+  await page
+    .getByRole('dialog', { name: 'Boulangerie' })
+    .getByRole('button', { name: 'Modifier le paiement' })
+    .click();
+  const form = page.getByRole('dialog', { name: 'Modifier le paiement' });
+  await expect(form.getByLabel('Montant')).toHaveValue('5,31');
+  await form.getByLabel('Montant').fill('5,13');
+  // Last month's 13th: outside the month of the budget, so with a reminder.
+  const now = new Date();
+  const paid = new Date(now.getFullYear(), now.getMonth() - 1, 13);
+  await form
+    .getByLabel('Date')
+    .fill(`${paid.getFullYear()}-${String(paid.getMonth() + 1).padStart(2, '0')}-13`);
+  await expect(form.getByText('n’est pas dans le mois du budget')).toBeVisible();
+  await form.getByRole('button', { name: 'Enregistrer' }).click();
+
+  // Back on the line, sorted by date, with the new amount counted.
+  await expect(rows.nth(1)).toContainText('Boulangerie');
+  await expect(rows.nth(1).locator('.date')).toContainText('13');
+  await expect(sheet.getByTestId('line-paid')).toHaveText(amount('25,13 €'));
 });

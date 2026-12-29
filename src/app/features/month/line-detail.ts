@@ -66,7 +66,13 @@ import { Payments } from './payments';
       }
     } @else {
       @if (view().children.length === 0) {
-        <sq-payments [view]="view()" [locked]="locked()" (changed)="changed.emit()" />
+        <sq-payments
+          [view]="view()"
+          [locked]="locked()"
+          [monthKey]="monthKey()"
+          (changed)="changed.emit()"
+          (opened)="openPayment.emit($event)"
+        />
       }
 
       @if (!locked()) {
@@ -154,9 +160,13 @@ import { Payments } from './payments';
 export class LineDetail {
   readonly view = input.required<LineView>();
   readonly locked = input(false);
+  /** The month of the budget: "2026-12". */
+  readonly monthKey = input.required<string>();
   readonly edit = output<void>();
   readonly addSub = output<void>();
   readonly openSub = output<LineView>();
+  /** A payment of the line was touched: its id. */
+  readonly openPayment = output<string>();
   readonly changed = output<void>();
 
   private readonly months = inject(Months);

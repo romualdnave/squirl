@@ -35,6 +35,7 @@ export const releases: readonly Release[] = [
         'La trésorerie affiche ses trois dernières opérations. Le reste est dans « Tout l’historique », où vous pouvez rechercher une opération et afficher les plus anciennes en haut.',
         'Un seul bouton ajoute une opération en trésorerie : vous choisissez « Retrait » ou « Apport » dans le panneau, et vous pouvez en changer après coup.',
         'Dans « Tous les mois », à partir de sept mois, vous pouvez rechercher un mois ou une année et afficher les plus anciens en haut.',
+        'Touchez un paiement pour voir son détail, puis le modifier : date, libellé, montant, dépense ou remboursement. Une dépense saisie après coup peut aussi recevoir sa vraie date dès l’ajout.',
       ],
     },
     en: {
@@ -49,6 +50,7 @@ export const releases: readonly Release[] = [
         'The treasury shows its three latest entries. The rest is in “Full history”, where you can search for an entry and show the oldest first.',
         'A single button adds an entry to the treasury: you choose “Withdrawal” or “Deposit” in the panel, and can change it later.',
         'In “All months”, from seven months on, you can search for a month or a year and show the oldest first.',
+        'Tap a payment to see its details, then change it: date, label, amount, expense or refund. An expense entered later can also get its real date as you add it.',
       ],
     },
   },

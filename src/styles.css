@@ -158,6 +158,12 @@ input.code {
   margin: 14px 0 0;
 }
 
+.notice.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 14px;
+}
+
 .banner {
   background: var(--pen-soft);
   color: var(--pen-dark);

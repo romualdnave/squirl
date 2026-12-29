@@ -380,11 +380,17 @@ export const fr = {
   'payment.kind': 'Sens du paiement',
   'payment.label': 'Libellé',
   'payment.amount': 'Montant',
+  'payment.date': 'Date du paiement',
   'payment.add': 'Ajouter le paiement',
   'payment.addRefund': 'Ajouter le remboursement',
   'payment.refundHint':
     'Pour une dépense de cette ligne. De l’argent sans lien avec une ligne est une rentrée du mois.',
-  'payment.delete': 'Supprimer le paiement',
+  'payment.dateShort': 'Date',
+  'payment.byShort': 'Saisi par',
+  'payment.edit': 'Modifier le paiement',
+  'payment.outside':
+    'Cette date n’est pas dans le mois du budget ({month}). Le paiement y reste compté.',
+  'payment.locked': 'Ce mois est verrouillé, le paiement ne peut plus être modifié.',
   'payment.markPaid': 'Marquer payé · {amount}',
   'payment.markAllPaid': 'Tout marquer payé · {amount}',
 
@@ -943,11 +949,17 @@ export const en: Messages = {
   'payment.kind': 'Payment direction',
   'payment.label': 'Label',
   'payment.amount': 'Amount',
+  'payment.date': 'Payment date',
   'payment.add': 'Add the payment',
   'payment.addRefund': 'Add the refund',
   'payment.refundHint':
     'For an expense of this line. Money unrelated to a line is an income of the month.',
-  'payment.delete': 'Delete the payment',
+  'payment.dateShort': 'Date',
+  'payment.byShort': 'Entered by',
+  'payment.edit': 'Edit the payment',
+  'payment.outside':
+    'This date is not in the month of the budget ({month}). The payment still counts there.',
+  'payment.locked': 'This month is locked, the payment can no longer be changed.',
   'payment.markPaid': 'Mark as paid · {amount}',
   'payment.markAllPaid': 'Mark all as paid · {amount}',
 
