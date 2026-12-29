@@ -4,6 +4,8 @@ import {
   encrypt,
   fromBase64Url,
   generateKeys,
+  isPushService,
+  sendPush,
   toBase64Url,
   vapidAuthorization,
 } from './webpush.ts';
@@ -78,6 +80,47 @@ test('a device can decrypt what was encrypted for it', async () => {
     auth,
   });
   assert.equal(await decrypt(body, device, auth), text);
+});
+
+test('sends only to the push services of the browsers', async (t) => {
+  for (const endpoint of [
+    'https://fcm.googleapis.com/fcm/send/abc',
+    'https://web.push.apple.com/abc',
+    'https://updates.push.services.mozilla.com/wpush/v2/abc',
+    'https://wns2-par02p.notify.windows.com/w/?token=abc',
+  ]) {
+    assert.ok(isPushService(endpoint), endpoint);
+  }
+  for (const endpoint of [
+    'http://fcm.googleapis.com/abc',
+    'https://fcm.googleapis.com:8443/abc',
+    'https://fcm.googleapis.com@example.test/abc',
+    'https://fcm.googleapis.com.example.test/abc',
+    'https://evilpush.apple.com/abc',
+    'https://localhost/abc',
+    'https://169.254.169.254/latest',
+    'nonsense',
+  ]) {
+    assert.ok(!isPushService(endpoint), endpoint);
+  }
+
+  const fetched = t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response(null, { status: 201 }),
+  );
+  const keys = await generateKeys();
+  const device = { p256dh: rfc.uaPublic, auth: rfc.authSecret };
+  await assert.rejects(
+    sendPush({ ...device, endpoint: 'https://localhost/abc' }, '{}', keys, 'https://example.test/'),
+  );
+  assert.equal(fetched.mock.callCount(), 0);
+
+  const endpoint = 'https://fcm.googleapis.com/fcm/send/abc';
+  assert.equal(await sendPush({ ...device, endpoint }, '{}', keys, 'https://example.test/'), 201);
+  const init = (fetched.mock.calls[0].arguments as unknown as [string, RequestInit])[1];
+  assert.equal(init.redirect, 'manual', 'redirections are not followed');
+  assert.ok(init.signal, 'the wait is limited');
 });
 
 test('signs a VAPID token for the push service', async () => {

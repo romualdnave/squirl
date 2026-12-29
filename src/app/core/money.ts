@@ -37,13 +37,17 @@ export function formatCents(
   return formatter.format(euros).replace(/[  ]/g, ' ').replace(/-/g, '−'); // a real minus sign
 }
 
+/** The largest amount the database accepts, in cents: a million euros. */
+const largest = 100_000_000;
+
 /**
  * Evaluates an amount typed by the user and returns it in cents, or null when
  * the input is not a valid amount. Accepts spaces as thousands separators, an
  * optional euro sign, and simple arithmetic: + - * / and parentheses, e.g.
  * "70,99-16" or "1406,5/12". A dot is always a decimal separator; a comma is
  * one too in French, and a thousands separator in English ("1,234.56").
- * The result is rounded to the nearest cent.
+ * The result is rounded to the nearest cent; beyond a million euros it is not
+ * valid, as in the database.
  */
 export function parseAmount(input: string, locale = 'fr-FR'): number | null {
   const english = locale.toLowerCase().startsWith('en');
@@ -116,7 +120,8 @@ export function parseAmount(input: string, locale = 'fr-FR'): number | null {
     if (pos !== source.length || !Number.isFinite(value)) {
       return null;
     }
-    return Math.round(value * 100);
+    const cents = Math.round(value * 100);
+    return Math.abs(cents) <= largest ? cents : null;
   } catch {
     return null;
   }

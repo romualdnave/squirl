@@ -17,11 +17,11 @@ select set_config('request.jwt.claims', json_build_object('sub', :alex)::text, t
 
 -- Devices
 select lives_ok(
-  $$ select public.save_push_subscription('https://push.example.test/alex-phone', 'BKey', 'auth1', 'Android · Chrome') $$,
+  $$ select public.save_push_subscription('https://fcm.googleapis.com/alex-phone', 'BKey', 'auth1', 'Android · Chrome') $$,
   'a member saves this device'
 );
 select lives_ok(
-  $$ select public.save_push_subscription('https://push.example.test/alex-phone', 'BKey2', 'auth2', 'Android · Chrome') $$,
+  $$ select public.save_push_subscription('https://fcm.googleapis.com/alex-phone', 'BKey2', 'auth2', 'Android · Chrome') $$,
   'saving the same device again updates it'
 );
 select results_eq(
@@ -30,27 +30,27 @@ select results_eq(
   'one row per device'
 );
 select throws_ok(
-  $$ insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example.test/x', 'k', 'a') $$,
+  $$ insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://fcm.googleapis.com/x', 'k', 'a') $$,
   '42501', null, 'devices are saved through the function only'
 );
 select throws_ok(
-  $$ select public.save_push_subscription('http://push.example.test/plain', 'k', 'a') $$,
+  $$ select public.save_push_subscription('http://fcm.googleapis.com/plain', 'k', 'a') $$,
   '23514', null, 'a push endpoint is https'
 );
 select lives_ok(
-  $$ select public.save_push_subscription('https://push.example.test/alex-laptop', 'BKey3', 'auth3') $$,
+  $$ select public.save_push_subscription('https://fcm.googleapis.com/alex-laptop', 'BKey3', 'auth3') $$,
   'a second device'
 );
 
 select set_config('request.jwt.claims', json_build_object('sub', :sam)::text, true);
 select is((select count(*)::int from public.push_subscriptions), 0, 'a member sees only their devices');
 select lives_ok(
-  $$ select public.save_push_subscription('https://push.example.test/alex-laptop', 'BKey4', 'auth4') $$,
+  $$ select public.save_push_subscription('https://fcm.googleapis.com/alex-laptop', 'BKey4', 'auth4') $$,
   'whoever signs in last on a device takes it'
 );
 select is((select count(*)::int from public.push_subscriptions), 1, 'the device is now Sam''s');
 select throws_ok(
-  $$ select public.send_test_notification('https://push.example.test/alex-phone') $$,
+  $$ select public.send_test_notification('https://fcm.googleapis.com/alex-phone') $$,
   'P0002', null, 'a test notification only goes to one''s own device'
 );
 
@@ -75,7 +75,7 @@ select is(public.push_public_key(), null, 'no public key before the sender has r
 
 select set_config('request.jwt.claims', json_build_object('sub', :alex)::text, true);
 select lives_ok(
-  $$ select public.send_test_notification('https://push.example.test/alex-phone') $$,
+  $$ select public.send_test_notification('https://fcm.googleapis.com/alex-phone') $$,
   'a member asks for a test notification on this device'
 );
 

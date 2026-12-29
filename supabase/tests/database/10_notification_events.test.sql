@@ -357,7 +357,7 @@ select is(
 
 delete from private.notifications;
 insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
-values (:sam, 'https://push.example.test/sam', 'k', 'a');
+values (:sam, 'https://fcm.googleapis.com/sam', 'k', 'a');
 insert into private.notifications (user_id, type, month, data) values
   (:sam, 'N4', :'next', jsonb_build_object('author', 'Alex', 'monthId', :'next_id')),
   (:sam, 'N6', :'next', '{"share": 97200}');

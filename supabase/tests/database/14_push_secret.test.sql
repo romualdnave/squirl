@@ -20,9 +20,9 @@ select throws_ok($$ select * from private.settings $$, '42501', null, 'members c
 select throws_ok($$ select private.push_now() $$, '42501', null, 'nor wake the sender up');
 
 -- A test notification, without the sender's address: nothing is called.
-select public.save_push_subscription('https://push.example.test/alex-phone', 'BKey', 'auth1', 'Android · Chrome');
+select public.save_push_subscription('https://fcm.googleapis.com/alex-phone', 'BKey', 'auth1', 'Android · Chrome');
 select lives_ok(
-  $$ select public.send_test_notification('https://push.example.test/alex-phone') $$,
+  $$ select public.send_test_notification('https://fcm.googleapis.com/alex-phone') $$,
   'a test notification is kept until the sender is known'
 );
 reset role;
@@ -31,7 +31,7 @@ select is_empty($$ select * from net.http_request_queue $$, 'no call without the
 -- With it, the test notification wakes the sender up at once, with the secret.
 insert into private.settings (key, value) values ('push_url', 'https://sender.example.test/push');
 set local role authenticated;
-select public.send_test_notification('https://push.example.test/alex-phone');
+select public.send_test_notification('https://fcm.googleapis.com/alex-phone');
 reset role;
 select results_eq(
   $$ select url, headers ->> 'x-push-secret' from net.http_request_queue $$,
