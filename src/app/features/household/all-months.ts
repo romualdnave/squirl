@@ -1,21 +1,25 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { monthKey, monthName } from '../../budget/month-key';
+import { matchesMonth } from '../../budget/month-search';
 import { MonthSummary, Months } from '../../budget/months';
 import { byYear } from '../../budget/years';
 import { errorMessage } from '../../core/errors';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { reloadOnChange } from '../../core/live';
+import { MonthReturn } from '../../core/month-return';
+import { MonthsView, manyMonths } from '../../core/months-view';
 import { ScreenShapes } from '../../core/screen-shapes';
 import { LoadError } from '../../ui/load-error';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { AllMonthsSkeleton } from './all-months-skeleton';
+import { MonthsTools } from './months-tools';
 
-/** Every month of the household, grouped by year, latest first. */
+/** Every month of the household, grouped by year, latest first unless reversed. */
 @Component({
   selector: 'sq-all-months',
-  imports: [RouterLink, TranslatePipe, MoneyPipe, AllMonthsSkeleton, LoadError],
+  imports: [RouterLink, TranslatePipe, MoneyPipe, AllMonthsSkeleton, LoadError, MonthsTools],
   template: `
     <nav class="topbar">
       <a routerLink="/home" class="back">
@@ -37,6 +41,10 @@ import { AllMonthsSkeleton } from './all-months-skeleton';
     </nav>
     <h1>{{ 'months.title' | t }}</h1>
     <p class="muted intro">{{ 'months.intro' | t }}</p>
+
+    @if (searchable()) {
+      <sq-months-tools [count]="count()" [noneFound]="noneFound()" />
+    }
 
     @if (failed(); as error) {
       <sq-load-error [error]="error" (retry)="load()" />
@@ -107,6 +115,16 @@ import { AllMonthsSkeleton } from './all-months-skeleton';
             }
           </ul>
         }
+      } @else if (noneFound()) {
+        <div class="none" role="status" data-testid="months-none">
+          <p>
+            <b>{{ 'months.none' | t: { search: view.search().trim() } }}</b>
+          </p>
+          <p class="muted">{{ range() }}</p>
+          <button class="btn link" type="button" (click)="view.search.set('')">
+            {{ 'search.clear' | t }}
+          </button>
+        </div>
       } @else {
         <p class="muted">{{ 'home.noMonth' | t }}</p>
       }
@@ -117,6 +135,17 @@ import { AllMonthsSkeleton } from './all-months-skeleton';
   styles: `
     .intro {
       margin: 0 4px;
+      font-size: 14px;
+    }
+    .none {
+      margin-top: 40px;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .none p {
+      margin: 0 0 4px;
+    }
+    .none .muted {
       font-size: 14px;
     }
     .months a {
@@ -174,15 +203,57 @@ export class AllMonths implements OnInit {
 
   protected readonly today = monthKey(new Date());
   private readonly summaries = signal<MonthSummary[] | null>(null);
-  protected readonly years = computed(() => {
+  protected readonly view = inject(MonthsView);
+  private readonly expected = this.view.expectsMany();
+  protected readonly searchable = computed(() => {
     const all = this.summaries();
-    return all ? byYear(all) : null;
+    return !this.failed() && (all ? all.length >= manyMonths : this.expected);
+  });
+  /** The months that answer the search, in the order chosen. */
+  private readonly found = computed(() => {
+    const all = this.summaries();
+    if (!all || !this.searchable()) {
+      return all;
+    }
+    const found = all.filter((m) => matchesMonth(this.name(m.key), this.view.search()));
+    return this.view.oldestFirst() ? found.reverse() : found;
+  });
+  protected readonly years = computed(() => {
+    const found = this.found();
+    return found ? byYear(found) : null;
+  });
+  protected readonly noneFound = computed(
+    () => !!this.summaries()?.length && this.found()?.length === 0,
+  );
+  /** "28 mois", or "2 mois sur 28" during a search. */
+  protected readonly count = computed(() => {
+    const total = this.summaries()?.length;
+    if (!total) {
+      return '';
+    }
+    return this.view.search().trim()
+      ? this.i18n.t('months.found', { count: this.found()?.length ?? 0, total })
+      : this.i18n.t('months.count', { count: total });
+  });
+  /** The first and last months, when a search finds none. */
+  protected readonly range = computed(() => {
+    const all = this.summaries() ?? [];
+    return all.length
+      ? this.i18n.t('months.range', {
+          from: monthName(all.at(-1)!.key, this.i18n.locale(), true),
+          to: monthName(all[0].key, this.i18n.locale(), true),
+        })
+      : '';
   });
 
   /** Why the months could not be loaded, when none shows yet. */
   protected readonly failed = signal<MessageKey | null>(null);
 
   constructor() {
+    // Kept on the way back from a month, not on a new visit from the home.
+    if (!inject(MonthReturn).fromList()) {
+      this.view.reset();
+    }
     reloadOnChange(() => this.load());
   }
 
