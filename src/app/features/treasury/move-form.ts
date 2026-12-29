@@ -28,13 +28,15 @@ import { MoneyPipe } from '../../ui/money.pipe';
       <div class="pair">
         <div>
           <label for="move-amount">{{ 'treasury.amount' | t }}</label>
-          <input
-            id="move-amount"
-            class="amount"
-            formControlName="amount"
-            inputmode="decimal"
-            autocomplete="off"
-          />
+          <span class="euro">
+            <input
+              id="move-amount"
+              class="amount"
+              formControlName="amount"
+              inputmode="decimal"
+              autocomplete="off"
+            />
+          </span>
           <sq-field-error [control]="form.controls.amount" [submitted]="submitted()" />
         </div>
         <div>
