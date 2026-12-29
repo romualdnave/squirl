@@ -21,8 +21,8 @@ export interface Release {
  */
 export const releases: readonly Release[] = [
   {
-    version: '1.2.2',
-    date: '2026-12-26',
+    version: '1.3.0',
+    date: '2026-12-29',
     fr: {
       title: 'Des panneaux qui se ferment sans faire bouger l’écran',
       items: [

@@ -44,13 +44,13 @@ test('what’s new shows the releases and remembers they were read', async ({ pa
 
   await page.getByRole('link', { name: 'Profil' }).click();
   const row = page.getByRole('link', { name: /Nouveautés/ });
-  await expect(row).toContainText('1.2.2');
+  await expect(row).toContainText('1.3.0');
   await expect(row.getByLabel('non lu')).toBeVisible();
   await row.click();
 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nouveautés');
   // Every release, the latest first, each unread.
-  const latest = page.locator('[data-version="1.2.2"]');
+  const latest = page.locator('[data-version="1.3.0"]');
   await expect(latest.getByRole('heading')).toHaveText(
     'Des panneaux qui se ferment sans faire bouger l’écran',
   );
