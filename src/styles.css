@@ -107,6 +107,17 @@ input {
   width: 100%;
 }
 
+/* iOS gives date fields a width of their own: without this they overflow their column. */
+input[type='date'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+}
+
+input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+
 input:focus-visible {
   outline: 2px solid var(--pen);
   outline-offset: 1px;
