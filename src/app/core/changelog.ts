@@ -21,6 +21,28 @@ export interface Release {
  */
 export const releases: readonly Release[] = [
   {
+    version: '1.5.0',
+    date: '2026-12-30',
+    fr: {
+      title: 'La trésorerie du mois prochain',
+      items: [
+        'À partir du 20, le graphique de la trésorerie montre en pointillé le solde prévu une fois le mois reporté. Ce qui reste à payer y est compté comme dépensé.',
+        'Dans une longue page, la flèche de retour et le profil restent à portée de main : la barre du haut se cache quand vous descendez et revient dès que vous remontez.',
+        'Sur iPhone, les boutons du bas, dans un mois et dans la trésorerie, devraient maintenant rester en place pendant le défilement.',
+        'Un nouvel écran s’ouvre toujours en haut de la page.',
+      ],
+    },
+    en: {
+      title: 'Next month’s treasury',
+      items: [
+        'From the 20th, the treasury chart shows, with a dashed bar, the balance expected once the month is carried over. What is left to pay is counted as spent.',
+        'On a long page, the way back and the profile stay within reach: the top bar hides as you scroll down and returns as soon as you scroll up.',
+        'On iPhone, the buttons at the bottom of a month and of the treasury should now stay in place while you scroll.',
+        'A new screen always opens at the top of the page.',
+      ],
+    },
+  },
+  {
     version: '1.4.0',
     date: '2026-12-30',
     fr: {
