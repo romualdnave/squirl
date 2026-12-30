@@ -238,12 +238,12 @@ type Panel =
     }
     .bar-col i.forecast,
     .legend i {
-      background: var(--card);
+      background: var(--paper);
       border: 2px dashed var(--pen);
     }
     .bar-col i.forecast.neg,
     .legend i.neg {
-      background: var(--card);
+      background: var(--paper);
       border-color: var(--danger);
     }
     .legend {
