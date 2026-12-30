@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { errorMessage } from '../core/errors';
-import { moved, nameTaken } from './categories';
+import { inOrder, moved, nameTaken } from './categories';
 
 describe('moved', () => {
   const ids = ['a', 'b', 'c'];
@@ -18,6 +18,23 @@ describe('moved', () => {
 
   it('returns a new array', () => {
     expect(moved(ids, 1, 1)).not.toBe(ids);
+  });
+});
+
+describe('inOrder', () => {
+  const categories = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  const ids = (order: string[]) => inOrder(categories, order).map((c) => c.id);
+
+  it('follows the member’s order', () => {
+    expect(ids(['c', 'a', 'b'])).toEqual(['c', 'a', 'b']);
+  });
+
+  it('keeps the household’s order until the member has one', () => {
+    expect(ids([])).toEqual(['a', 'b', 'c']);
+  });
+
+  it('puts categories added since last, and ignores deleted ones', () => {
+    expect(ids(['gone', 'c'])).toEqual(['c', 'a', 'b']);
   });
 });
 
