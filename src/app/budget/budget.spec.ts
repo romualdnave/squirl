@@ -141,7 +141,7 @@ describe('buildLines', () => {
 });
 
 describe('groupByCategory', () => {
-  it('follows the categories order, skips empty ones and lists lines without category last', () => {
+  it('follows the order given, skips empty ones and lists lines without category last', () => {
     const views = buildLines(
       [
         line('rent', 100000, { categoryId: 'home' }),
@@ -152,8 +152,8 @@ describe('groupByCategory', () => {
       [],
     );
     const groups = groupByCategory(views, [
-      { id: 'daily', name: 'Daily life', position: 1 },
-      { id: 'home', name: 'Housing', position: 0 },
+      { id: 'home', name: 'Housing', position: 1 },
+      { id: 'daily', name: 'Daily life', position: 0 },
       { id: 'kids', name: 'Children', position: 2 },
     ]);
     expect(groups.map((g) => [g.category?.name ?? null, g.budget])).toEqual([

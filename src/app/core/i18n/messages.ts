@@ -118,9 +118,10 @@ export const fr = {
   'notif.unsupportedTry': 'Sinon, essayez avec Chrome, Edge, Firefox ou Safari à jour.',
   'notif.unavailable':
     'Les notifications ne sont pas disponibles pour le moment. Réessayez dans quelques minutes.',
-  'categories.blurb': 'Elles rangent les lignes de tous les mois. Elles ne changent aucun calcul.',
+  'categories.blurb':
+    'Elles rangent les lignes de tous les mois, sans changer aucun calcul. Leur ordre est propre à chacun : déplacer une catégorie ne change que votre affichage.',
   'categories.pastNotice':
-    'Renommer, déplacer ou supprimer une catégorie modifie aussi les mois passés, verrouillés compris.',
+    'Renommer ou supprimer une catégorie modifie aussi les mois passés, verrouillés compris.',
   'categories.linesNone': 'Aucune ligne',
   'categories.linesOne': '1 ligne',
   'categories.linesMany': '{count} lignes',
@@ -693,9 +694,10 @@ export const en: Messages = {
     'Opened from another app (Gmail, WhatsApp…)? Open Squirl in your browser.',
   'notif.unsupportedTry': 'Otherwise, try an up-to-date Chrome, Edge, Firefox or Safari.',
   'notif.unavailable': 'Notifications are not available right now. Try again in a few minutes.',
-  'categories.blurb': 'They group the lines of every month. They change no calculation.',
+  'categories.blurb':
+    'They group the lines of every month and change no calculation. Their order is your own: moving a category only changes what you see.',
   'categories.pastNotice':
-    'Renaming, moving or deleting a category also changes past months, locked ones included.',
+    'Renaming or deleting a category also changes past months, locked ones included.',
   'categories.linesNone': 'No line',
   'categories.linesOne': '1 line',
   'categories.linesMany': '{count} lines',
