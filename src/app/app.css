@@ -42,11 +42,53 @@
 .wordmark span {
   transform: translateY(0.035em);
 }
-/* The inner screens' way back and title. The chevron's ink lines up with the
-   page margin, inside a 44px touch target. */
-.titled {
-  padding-bottom: 16px;
+/* The inner screens' header stays at the top of the screen (see ui/top-bar.ts).
+   It keeps its place in the page, --tall, while the bar in it slims down to
+   52px, so that nothing below moves. Below the docks and the sheets. Its own
+   layer keeps it from drifting with the page on iPhone, as a precaution. */
+.topbar {
+  --tall: 70px;
+  --lead: 18px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  will-change: transform;
+  display: block;
+  height: var(--tall);
+  margin: 0 -20px;
+  padding: 0;
+  pointer-events: none;
 }
+.topbar.titled {
+  --tall: 80px;
+  --lead: 8px;
+}
+.topbar .masthead {
+  height: calc(var(--tall) - (var(--tall) - 52px) * var(--shrink, 0));
+  padding: calc(var(--lead) * (1 - var(--shrink, 0))) 20px 0;
+  background: var(--paper);
+  box-shadow: 0 1px 0 rgb(207 200 185 / var(--shrink, 0));
+  pointer-events: auto;
+  transition: transform 200ms ease-out;
+}
+/* The keyboard still reaches it: it comes back with the focus. */
+.topbar.away .masthead:not(:has(:focus-visible)) {
+  transform: translateY(calc(-100% - 1px));
+}
+.topbar h1 {
+  transform: scale(calc(1 - 0.3 * var(--shrink, 0)));
+  transform-origin: left center;
+}
+.topbar sq-profile-avatar {
+  transform: scale(calc(1 - 0.2 * var(--shrink, 0)));
+  transform-origin: right center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar .masthead {
+    transition: none;
+  }
+}
+/* The chevron's ink lines up with the page margin, inside a 44px touch target. */
 .head {
   display: flex;
   align-items: center;
