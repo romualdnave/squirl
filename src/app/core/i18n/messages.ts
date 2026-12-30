@@ -519,7 +519,7 @@ export const fr = {
   'treasury.card': 'Trésorerie commune',
   'treasury.subtitle': 'Excédents cumulés sur le compte commun',
   'treasury.forecast':
-    'En pointillé, la trésorerie une fois {month} reporté, le {date}, si le budget est dépensé comme prévu.',
+    'Trésorerie une fois {month} reporté, le {date}, si le budget est dépensé comme prévu.',
   'treasury.lastCarry': 'reportés de {month} le {date}',
   'treasury.nextCarry': 'Le restant de {month} sera reporté le {date}.',
   'treasury.history': 'Historique',
@@ -1095,7 +1095,7 @@ export const en: Messages = {
   'treasury.card': 'Shared treasury',
   'treasury.subtitle': 'Surpluses saved on the shared account',
   'treasury.forecast':
-    'Dashed: the treasury once {month} is carried over, on {date}, if the budget is spent as planned.',
+    'Treasury once {month} is carried over, on {date}, if the budget is spent as planned.',
   'treasury.lastCarry': 'carried over from {month} on {date}',
   'treasury.nextCarry': 'What is left of {month} will be carried over on {date}.',
   'treasury.history': 'History',
