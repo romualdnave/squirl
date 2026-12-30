@@ -63,7 +63,29 @@ import { PushCardSkeleton } from './push-card-skeleton';
             </div>
           }
         </div>
-        <div class="card all-months">
+        @if (shape.next) {
+          <div class="card link-row">
+            <i class="sk" style="width: 22px; height: 22px"></i>
+            <span class="text">
+              <span class="line name"><i class="sk" style="width: 104px; height: 13px"></i></span>
+              <span class="line note"><i class="sk" style="width: 212px; height: 11px"></i></span>
+            </span>
+            <svg
+              class="chevron"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </div>
+        }
+        <div class="card link-row last">
           <svg
             class="calendar"
             width="22"
@@ -182,16 +204,22 @@ import { PushCardSkeleton } from './push-card-skeleton';
       height: 23.5px;
       border-radius: 99px;
     }
-    .all-months {
+    .link-row {
       display: flex;
       align-items: center;
       gap: 14px;
       min-height: 64px;
-      margin: 0 0 16px;
+      margin: 0;
       padding: 12px 16px;
       border-top: 0;
-      border-top-left-radius: 0;
-      border-top-right-radius: 0;
+      border-bottom-color: var(--line-soft);
+      border-radius: 0;
+    }
+    .link-row.last {
+      margin-bottom: 16px;
+      border-bottom-color: var(--line);
+      border-bottom-left-radius: var(--radius);
+      border-bottom-right-radius: var(--radius);
     }
     .calendar {
       flex: none;
