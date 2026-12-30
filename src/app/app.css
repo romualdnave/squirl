@@ -44,13 +44,15 @@
 }
 /* The inner screens' header stays at the top of the screen (see ui/top-bar.ts).
    It keeps its place in the page, --tall, while the bar in it slims down to
-   52px, so that nothing below moves. Below the docks and the sheets. */
+   52px, so that nothing below moves. Below the docks and the sheets. Its own
+   layer keeps it from drifting with the page on iPhone, as a precaution. */
 .topbar {
   --tall: 70px;
   --lead: 18px;
   position: sticky;
   top: 0;
   z-index: 5;
+  will-change: transform;
   display: block;
   height: var(--tall);
   margin: 0 -20px;
