@@ -392,6 +392,12 @@ label.check small {
   }
 }
 
+/* The buttons at the foot of a month and of the treasury. On iPhone, a fixed bar
+   without a layer of its own can scroll away with the page until it settles. */
+.dock {
+  will-change: transform;
+}
+
 /* The data that takes the place of placeholders. */
 .appear {
   animation: appear 0.25s ease-out;
