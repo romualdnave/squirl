@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { monthName } from '../../budget/month-key';
 import { matchesMonth } from '../../budget/month-search';
 import { Months } from '../../budget/months';
@@ -23,37 +22,8 @@ import { MoveForm } from './move-form';
 /** Every entry of the treasury, grouped by year, latest first unless reversed. */
 @Component({
   selector: 'sq-treasury-history',
-  imports: [
-    RouterLink,
-    TranslatePipe,
-    LoadError,
-    Sheet,
-    EntryList,
-    HistorySkeleton,
-    HistoryTools,
-    MoveForm,
-  ],
+  imports: [TranslatePipe, LoadError, Sheet, EntryList, HistorySkeleton, HistoryTools, MoveForm],
   template: `
-    <nav class="topbar">
-      <a routerLink="/treasury" class="back">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-        {{ 'treasury.title' | t }}
-      </a>
-    </nav>
-    <h1>{{ 'treasury.history' | t }}</h1>
-
     @if (searchable()) {
       <sq-history-tools
         [(search)]="search"

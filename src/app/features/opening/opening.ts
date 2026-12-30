@@ -1,6 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { monthName } from '../../budget/month-key';
-import { I18n, TranslatePipe } from '../../core/i18n/i18n';
+import { TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { MonthsView } from '../../core/months-view';
 import { ScreenShapes } from '../../core/screen-shapes';
@@ -40,26 +39,6 @@ import { screenOf } from './screen-of';
     @if (error(); as error) {
       <sq-load-error [error]="error" (retry)="retry.emit()" />
     } @else if (screen(); as screen) {
-      @if (screen.name !== 'home') {
-        <div class="topbar" aria-hidden="true">
-          <span class="back">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M15 6l-6 6 6 6" />
-            </svg>
-            {{ back() }}
-          </span>
-        </div>
-        <h1 aria-hidden="true">{{ title() }}</h1>
-      }
       @switch (screen.name) {
         @case ('home') {
           <sq-home-skeleton [opening]="true" />
@@ -106,8 +85,6 @@ import { screenOf } from './screen-of';
   `,
 })
 export class Opening {
-  private readonly i18n = inject(I18n);
-
   /** The address the app opens on. */
   readonly url = input.required<string>();
   /** Why it could not open, if it failed. */
@@ -125,36 +102,5 @@ export class Opening {
   protected readonly key = computed(() => {
     const screen = this.screen();
     return screen && 'key' in screen ? screen.key : '';
-  });
-  private readonly month = computed(() => monthName(this.key(), this.i18n.locale()));
-
-  protected readonly title = computed(() => {
-    switch (this.screen()?.name) {
-      case 'month':
-        return this.month();
-      case 'split':
-        return this.i18n.t('split.title');
-      case 'treasury':
-        return this.i18n.t('treasury.title');
-      case 'history':
-        return this.i18n.t('treasury.history');
-      case 'months':
-        return this.i18n.t('months.title');
-      case 'categories':
-        return this.i18n.t('categories.title');
-    }
-    return '';
-  });
-
-  protected readonly back = computed(() => {
-    switch (this.screen()?.name) {
-      case 'split':
-        return this.month();
-      case 'history':
-        return this.i18n.t('treasury.title');
-      case 'categories':
-        return this.i18n.t('settings.title');
-    }
-    return this.i18n.t('month.back');
   });
 }

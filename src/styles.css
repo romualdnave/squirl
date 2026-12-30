@@ -309,22 +309,6 @@ main > * {
   background: var(--pen);
 }
 
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 36px;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--pen);
-  font-weight: 600;
-  text-decoration: none;
-}
-
 select,
 textarea {
   font: inherit;

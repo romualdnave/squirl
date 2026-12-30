@@ -79,6 +79,33 @@ describe('App', () => {
     }
   });
 
+  it('gives the way back and the title in place of the brand on the inner screens', async () => {
+    render([], { id: 'u' });
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(App);
+    const page = fixture.nativeElement as HTMLElement;
+    const open = async (url: string) => {
+      await router.navigateByUrl(url);
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    await open('/whats-new');
+    expect(page.querySelector('.wordmark')).toBeNull();
+    expect(page.querySelector('.masthead h1')?.textContent).toBe('Nouveautés');
+    const back = page.querySelector('.masthead [data-testid=back]')!;
+    expect(back.getAttribute('href')).toBe('/profile');
+    expect(back.getAttribute('aria-label')).toBe('Retour : Profil');
+
+    // The profile shows its own title, the account's name.
+    await open('/profile');
+    expect(page.querySelector('.masthead [data-testid=back]')).not.toBeNull();
+    expect(page.querySelector('.masthead h1')).toBeNull();
+
+    await open('/home');
+    expect(page.querySelector('.masthead [data-testid=back]')).toBeNull();
+    expect(page.querySelector('.wordmark')?.textContent).toContain('Squirl');
+  });
+
   it('leaves the profile avatar out of the screens outside a session', async () => {
     render([]);
     const fixture = TestBed.createComponent(App);

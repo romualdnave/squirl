@@ -1,7 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { buildLines, monthTotals } from '../../budget/budget';
-import { monthName, monthOnly } from '../../budget/month-key';
+import { monthOnly } from '../../budget/month-key';
 import { MonthData, MonthIncome, Months } from '../../budget/months';
 import { PushRequest, RequestKind, requestFor } from '../../budget/requests';
 import { SharePayment, ShareState, ShareStatus, shareStatus } from '../../budget/shares';
@@ -41,37 +40,8 @@ const modeKeys: Record<SplitMode, MessageKey> = {
 /** How the month's budget is split between the members. */
 @Component({
   selector: 'sq-split',
-  imports: [
-    RouterLink,
-    TranslatePipe,
-    MoneyPipe,
-    Sheet,
-    PlanMember,
-    ShareConfirm,
-    SplitSkeleton,
-    LoadError,
-  ],
+  imports: [TranslatePipe, MoneyPipe, Sheet, PlanMember, ShareConfirm, SplitSkeleton, LoadError],
   template: `
-    <nav class="topbar">
-      <a [routerLink]="['/month', key()]" class="back">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-        {{ monthTitle() }}
-      </a>
-    </nav>
-    <h1>{{ 'split.title' | t }}</h1>
-
     @if (failed(); as error) {
       <sq-load-error [error]="error" (retry)="load()" />
     } @else if (data(); as data) {
@@ -567,7 +537,6 @@ export class Split {
   protected readonly marking = signal<ShareToMark | null>(null);
   protected readonly stateKey = (state: ShareState) => stateKeys[state];
 
-  protected readonly monthTitle = computed(() => monthName(this.key(), this.i18n.locale()));
   protected readonly monthLabel = computed(() => monthOnly(this.key(), this.i18n.locale()));
   protected readonly previousMonth = computed(() => {
     const key = this.previous()?.key;

@@ -198,7 +198,7 @@ test('a category folds during a visit, and filters still show its lines', async 
   await expect(row(page, 'Loyer')).toHaveCount(0);
 
   // Every category is open again on the next visit.
-  await page.getByTestId('month-back').click();
+  await page.getByTestId('back').click();
   await page.getByTestId('current-month').click();
   await expect(row(page, 'Loyer')).toBeVisible();
 });

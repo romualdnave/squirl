@@ -313,6 +313,7 @@ export const fr = {
   'order.oldest': 'Plus anciens en haut',
   'order.reverse': 'Inverser l’ordre',
 
+  'nav.back': 'Retour : {screen}',
   'month.back': 'Foyer',
   'month.budget': 'Budget',
   'month.paid': 'Payé',
@@ -883,6 +884,7 @@ export const en: Messages = {
   'order.oldest': 'Oldest first',
   'order.reverse': 'Reverse the order',
 
+  'nav.back': 'Back: {screen}',
   'month.back': 'Household',
   'month.budget': 'Budget',
   'month.paid': 'Paid',
