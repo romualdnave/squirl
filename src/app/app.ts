@@ -20,6 +20,7 @@ import { MissingConfig } from './features/setup/missing-config';
 import { LangMenu } from './ui/lang-menu';
 import { Logo } from './ui/logo';
 import { ProfileAvatar } from './ui/profile-avatar';
+import { TopBar } from './ui/top-bar';
 import { UpdateBanner } from './ui/update-banner';
 
 /** The profile, and the screens opened from it, which lead back to it. */
@@ -33,6 +34,7 @@ const profilePages = ['/profile', '/notifications', '/whats-new'];
     Logo,
     LangMenu,
     ProfileAvatar,
+    TopBar,
     MissingConfig,
     Opening,
     UpdateBanner,
@@ -40,7 +42,12 @@ const profilePages = ['/profile', '/notifications', '/whats-new'];
   ],
   host: { '[class.signed-out]': 'signedOut()' },
   template: `
-    <header class="brand" [class.titled]="head()?.title">
+    <header
+      class="brand"
+      [class.topbar]="head()"
+      [class.titled]="head()?.title"
+      [sqTopBar]="!!head()"
+    >
       <div class="masthead">
         @if (head(); as head) {
           <div class="head">

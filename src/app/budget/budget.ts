@@ -239,3 +239,16 @@ export function today(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
+
+/**
+ * What a month still open is expected to leave, in cents: whatever is left to
+ * pay is taken as spent, so only overruns, receipts and a catch-up count. Money
+ * saved shows once the month is carried over, never before.
+ */
+export function expectedDelta(lines: readonly LineView[], receipts: readonly Receipt[]): number {
+  const leaves = lines.flatMap((l) => (l.children.length > 0 ? l.children : [l]));
+  return (
+    leaves.reduce((sum, l) => sum + (l.status === 'catchup' ? l.delta : Math.min(0, l.delta)), 0) +
+    receipts.reduce((sum, r) => sum + r.amount, 0)
+  );
+}

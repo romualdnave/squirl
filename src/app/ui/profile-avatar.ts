@@ -41,6 +41,12 @@ import { WhatsNew } from '../core/whats-new';
       font: 700 16px var(--font-text);
       text-decoration: none;
     }
+    /* A 44px touch target, also when the header slims it down to 32px. */
+    .me::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
     .dot {
       position: absolute;
       top: 0;
