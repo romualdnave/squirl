@@ -34,6 +34,10 @@ function render(missing: string[], user: { id: string } | null = null) {
 }
 
 describe('App', () => {
+  // jsdom has no scrolling (see ui/top-bar.ts).
+  beforeEach(() => vi.stubGlobal('scrollTo', vi.fn()));
+  afterEach(() => vi.unstubAllGlobals());
+
   it('shows the brand, with the acorn as tall as the word', () => {
     const page = render([]);
     expect(page.querySelector('.wordmark')?.textContent).toContain('Squirl');
