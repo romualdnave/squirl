@@ -2,6 +2,7 @@ import {
   Line,
   Payment,
   buildLines,
+  expectedDelta,
   groupByCategory,
   isSettled,
   matchesFilter,
@@ -161,6 +162,31 @@ describe('groupByCategory', () => {
       ['Daily life', 40000],
       [null, 600],
     ]);
+  });
+});
+
+describe('expectedDelta', () => {
+  const receipt = { id: 'r', label: 'r', amount: 3500, receivedOn: '2026-12-04' };
+
+  it('takes what is left to pay as spent: only overruns and receipts count', () => {
+    const lines = buildLines(
+      [line('nanny', 38000), line('groceries', 60000), line('outings', 12000), line('extra', 0)],
+      [pay('groceries', 44000), pay('outings', 17000), pay('extra', 1000)],
+    );
+    expect(expectedDelta(lines, [receipt])).toBe(-5000 - 1000 + 3500);
+  });
+
+  it('counts an overrun on a sub-line, even when another still has room', () => {
+    const lines = buildLines(
+      [line('a', 0), line('a1', 5000, { parentId: 'a' }), line('a2', 5000, { parentId: 'a' })],
+      [pay('a1', 6000)],
+    );
+    expect(expectedDelta(lines, [])).toBe(-1000);
+  });
+
+  it('counts a catch-up in full: no payment is expected on it', () => {
+    const lines = buildLines([line('c', 24380, { kind: 'catchup' }), line('a', 100)], []);
+    expect(expectedDelta(lines, [])).toBe(24380);
   });
 });
 
