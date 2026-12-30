@@ -30,26 +30,6 @@ interface InviteNotice {
   imports: [RouterLink, TranslatePipe, Sheet, NameForm, PlanMember, Skeleton, LoadError],
   template: `
     @if (household(); as household) {
-      <nav class="topbar">
-        <a routerLink="/home" class="back">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-          {{ 'month.back' | t }}
-        </a>
-      </nav>
-      <h1>{{ 'settings.title' | t }}</h1>
-
       <p class="eyebrow section-label">{{ 'settings.name' | t }}</p>
       <ul class="card rows">
         <li>
@@ -307,9 +287,6 @@ interface InviteNotice {
     }
   `,
   styles: `
-    h1 {
-      margin-top: 8px;
-    }
     .rows li {
       display: flex;
       align-items: center;

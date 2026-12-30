@@ -40,6 +40,7 @@ export interface Receipt {
 export interface Category {
   id: string;
   name: string;
+  /** In the household's order; each member may have their own (see `Categories`). */
   position: number;
 }
 
@@ -196,11 +197,10 @@ export interface CategoryGroup {
   budget: number;
 }
 
-/** Groups lines by category, in the categories' order; empty groups are left out. */
+/** Groups lines by category, in the order the categories are given; empty groups are left out. */
 export function groupByCategory(views: LineView[], categories: Category[]): CategoryGroup[] {
   const known = new Set(categories.map((s) => s.id));
-  const groups: CategoryGroup[] = [...categories]
-    .sort((a, b) => a.position - b.position)
+  const groups: CategoryGroup[] = categories
     .map((category): { category: Category | null; lines: LineView[] } => ({
       category,
       lines: views.filter((v) => v.line.categoryId === category.id),

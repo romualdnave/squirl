@@ -118,9 +118,10 @@ export const fr = {
   'notif.unsupportedTry': 'Sinon, essayez avec Chrome, Edge, Firefox ou Safari à jour.',
   'notif.unavailable':
     'Les notifications ne sont pas disponibles pour le moment. Réessayez dans quelques minutes.',
-  'categories.blurb': 'Elles rangent les lignes de tous les mois. Elles ne changent aucun calcul.',
+  'categories.blurb':
+    'Elles rangent les lignes de tous les mois, sans changer aucun calcul. Leur ordre est propre à chacun : déplacer une catégorie ne change que votre affichage.',
   'categories.pastNotice':
-    'Renommer, déplacer ou supprimer une catégorie modifie aussi les mois passés, verrouillés compris.',
+    'Renommer ou supprimer une catégorie modifie aussi les mois passés, verrouillés compris.',
   'categories.linesNone': 'Aucune ligne',
   'categories.linesOne': '1 ligne',
   'categories.linesMany': '{count} lignes',
@@ -297,6 +298,8 @@ export const fr = {
   'home.overBudget': '{amount} de dépassement',
   'home.onBudget': 'Pile dans le budget',
   'home.prepare': 'Préparer {month}',
+  'home.prepareFrom': 'À partir du budget de {month}',
+  'home.nextPlanned': 'En préparation · {budget} prévus',
   'home.start': 'Commencer {month}',
   'home.noMonth': 'Aucun mois pour l’instant. Commencez par le mois en cours.',
 
@@ -313,6 +316,7 @@ export const fr = {
   'order.oldest': 'Plus anciens en haut',
   'order.reverse': 'Inverser l’ordre',
 
+  'nav.back': 'Retour : {screen}',
   'month.back': 'Foyer',
   'month.budget': 'Budget',
   'month.paid': 'Payé',
@@ -690,9 +694,10 @@ export const en: Messages = {
     'Opened from another app (Gmail, WhatsApp…)? Open Squirl in your browser.',
   'notif.unsupportedTry': 'Otherwise, try an up-to-date Chrome, Edge, Firefox or Safari.',
   'notif.unavailable': 'Notifications are not available right now. Try again in a few minutes.',
-  'categories.blurb': 'They group the lines of every month. They change no calculation.',
+  'categories.blurb':
+    'They group the lines of every month and change no calculation. Their order is your own: moving a category only changes what you see.',
   'categories.pastNotice':
-    'Renaming, moving or deleting a category also changes past months, locked ones included.',
+    'Renaming or deleting a category also changes past months, locked ones included.',
   'categories.linesNone': 'No line',
   'categories.linesOne': '1 line',
   'categories.linesMany': '{count} lines',
@@ -867,6 +872,8 @@ export const en: Messages = {
   'home.overBudget': '{amount} over budget',
   'home.onBudget': 'Exactly on budget',
   'home.prepare': 'Prepare {month}',
+  'home.prepareFrom': 'From the {month} budget',
+  'home.nextPlanned': 'Being prepared · {budget} planned',
   'home.start': 'Start {month}',
   'home.noMonth': 'No month yet. Start with the current one.',
 
@@ -883,6 +890,7 @@ export const en: Messages = {
   'order.oldest': 'Oldest first',
   'order.reverse': 'Reverse the order',
 
+  'nav.back': 'Back: {screen}',
   'month.back': 'Household',
   'month.budget': 'Budget',
   'month.paid': 'Paid',

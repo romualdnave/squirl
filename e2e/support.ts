@@ -86,7 +86,7 @@ export async function openSettings(page: Page): Promise<void> {
 
 /** Back from the household settings to the household home. */
 export async function backHome(page: Page): Promise<void> {
-  await page.getByRole('link', { name: 'Foyer', exact: true }).click();
+  await page.getByRole('link', { name: 'Retour : Foyer' }).click();
   await expect(page.getByTestId('household-name')).toBeVisible();
 }
 

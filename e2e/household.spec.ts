@@ -211,14 +211,14 @@ test('the profile leads back to the screen it was opened from', async ({ page })
   await page.goto('/#/signup');
   await signUp(page, 'Kim', uniqueEmail('kim'));
   const avatar = page.getByTestId('profile-link');
-  const back = page.getByTestId('profile-back');
+  const back = page.getByTestId('back');
 
   // From "Créer un foyer", even after a detour through a screen the profile opens.
   await page.getByRole('link', { name: 'Créer un foyer' }).click();
   await avatar.click();
   await page.getByRole('link', { name: /Nouveautés/ }).click();
   await page.getByRole('link', { name: 'Profil' }).click();
-  await expect(back).toHaveText('Créer un foyer');
+  await expect(back).toHaveAccessibleName('Retour : Créer un foyer');
   await back.click();
   await expect(page.getByRole('heading', { name: 'Créer un foyer' })).toBeVisible();
 
@@ -227,21 +227,21 @@ test('the profile leads back to the screen it was opened from', async ({ page })
   await expect(page.getByTestId('household-name')).toHaveText('Foyer Kim');
   await page.goto(page.url().replace(/#.*$/, `#/month/${monthKeyFromNow()}`));
   await avatar.click();
-  await expect(back).toHaveText(currentMonthFr(true));
+  await expect(back).toHaveAccessibleName(`Retour : ${currentMonthFr(true)}`);
   await back.click();
   await expect(page).toHaveURL(new RegExp(`#/month/${monthKeyFromNow()}$`));
 
   // From the household settings, which have the avatar.
   await page.goto(page.url().replace(/#.*$/, '#/household'));
   await avatar.click();
-  await expect(back).toHaveText('Réglages du foyer');
+  await expect(back).toHaveAccessibleName('Retour : Réglages du foyer');
   await back.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Réglages du foyer');
 
   // Opened first, it leads to the household.
   await avatar.click();
   await page.reload();
-  await expect(back).toHaveText('Foyer');
+  await expect(back).toHaveAccessibleName('Retour : Foyer');
   await back.click();
   await expect(page.getByTestId('household-name')).toHaveText('Foyer Kim');
 });
@@ -260,6 +260,20 @@ test('the household settings rename the household and lead to the categories', a
   ]);
   expect(Math.abs(title!.y + title!.height / 2 - (cog!.y + cog!.height / 2))).toBeLessThan(2);
   await openSettings(page);
+
+  // The way back, the title and the avatar share one line, without the logo.
+  await expect(page.locator('.wordmark')).toHaveCount(0);
+  const middles = await Promise.all(
+    [
+      page.getByTestId('back'),
+      page.getByRole('heading', { level: 1 }),
+      page.getByTestId('profile-link'),
+    ].map(async (item) => {
+      const box = (await item.boundingBox())!;
+      return box.y + box.height / 2;
+    }),
+  );
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(2);
 
   // Renamed from the settings: shown there and on the home.
   await page.getByRole('button', { name: 'Modifier : Nom du foyer' }).click();

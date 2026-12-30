@@ -71,25 +71,25 @@ test('every month is reached from "Tous les mois", under the current month, and 
 
   // The profile leads back to it, by its name.
   await page.getByRole('link', { name: 'Profil' }).click();
-  await expect(page.getByTestId('profile-back')).toHaveText(/Tous les mois/);
-  await page.getByTestId('profile-back').click();
+  await expect(page.getByTestId('back')).toHaveAccessibleName('Retour : Tous les mois');
+  await page.getByTestId('back').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tous les mois');
 
   // A month opened from it leads back to it, even after its split screen.
   await past.click();
   await expect(page.getByTestId('locked')).toContainText('Mois clos');
   await page.getByRole('link', { name: 'Répartition' }).click();
-  await page.locator('a.back').click();
-  await expect(page.getByTestId('month-back')).toHaveText(/Tous les mois/);
-  await page.getByTestId('month-back').click();
+  await page.getByTestId('back').click();
+  await expect(page.getByTestId('back')).toHaveAccessibleName('Retour : Tous les mois');
+  await page.getByTestId('back').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tous les mois');
 
   // "Foyer" leads back home, and a month opened from there leads back home.
   await page.getByRole('link', { name: 'Foyer' }).click();
   await expect(page.getByTestId('household-name')).toHaveText('Foyer Alex');
   await page.getByTestId('current-month').click();
-  await expect(page.getByTestId('month-back')).toHaveText(/Foyer/);
-  await page.getByTestId('month-back').click();
+  await expect(page.getByTestId('back')).toHaveAccessibleName('Retour : Foyer');
+  await page.getByTestId('back').click();
   await expect(page.getByTestId('household-name')).toHaveText('Foyer Alex');
 });
 
@@ -126,7 +126,7 @@ test('"Tous les mois" can be searched and reversed, and stays so on the way back
 
   // Kept on the way back from the month.
   await page.locator(`a[data-month="${wanted}"]`).click();
-  await page.getByTestId('month-back').click();
+  await page.getByTestId('back').click();
   await expect(count).toHaveText('1 mois sur 8');
   await expect(search).not.toHaveValue('');
 

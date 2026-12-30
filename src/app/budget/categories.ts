@@ -38,6 +38,19 @@ export function moved(ids: readonly string[], index: number, delta: -1 | 1): str
 }
 
 /**
+ * The categories (in the household's order) in the order a member chose. Those
+ * missing from it, added since, come last.
+ */
+export function inOrder<T extends { id: string }>(
+  categories: readonly T[],
+  ids: readonly string[],
+): T[] {
+  const rank = new Map(ids.map((id, index) => [id, index]));
+  const rankOf = (c: T) => rank.get(c.id) ?? ids.length;
+  return [...categories].sort((a, b) => rankOf(a) - rankOf(b));
+}
+
+/**
  * Whether another category has this name, compared as the database does (its
  * index `categories_name_unique`): ignoring case and outer spaces. `except` is
  * the category being renamed.
@@ -51,7 +64,7 @@ export function nameTaken(
   return categories.some((c) => c.id !== except && same(c.name) === same(name));
 }
 
-/** The household's categories, shared by every month. */
+/** The household's categories, shared by every month; their order is each member's own. */
 @Injectable({ providedIn: 'root' })
 export class Categories {
   private readonly supabase = inject(Supabase);
@@ -60,10 +73,20 @@ export class Categories {
     return this.supabase.client;
   }
 
-  /** The categories in order, each with its usage. */
+  /** The categories in the member's order. */
+  async ordered(): Promise<Category[]> {
+    const [categories, order] = await Promise.all([
+      call(this.db.from('categories').select('id, name, position').order('position')),
+      call(this.db.from('category_orders').select('category_ids').maybeSingle()),
+    ]);
+    const ids = (order as { category_ids: string[] } | null)?.category_ids ?? [];
+    return inOrder(categories as Category[], ids);
+  }
+
+  /** The categories in the member's order, each with its usage. */
   async list(): Promise<CategoryItem[]> {
     const [categories, usage] = await Promise.all([
-      call(this.db.from('categories').select('id, name, position').order('position')),
+      this.ordered(),
       call(this.db.rpc('category_usage')),
     ]);
     const byId = new Map(
@@ -72,7 +95,7 @@ export class Categories {
         { months: u.months, lockedMonths: u.locked_months, lines: u.lines },
       ]),
     );
-    return (categories as Category[]).map((c) => ({ ...c, usage: byId.get(c.id) ?? noUsage }));
+    return categories.map((c) => ({ ...c, usage: byId.get(c.id) ?? noUsage }));
   }
 
   /** Adds a category at the end of the list. */
@@ -86,9 +109,9 @@ export class Categories {
     await call(this.db.from('categories').update({ name: name.trim() }).eq('id', id));
   }
 
-  /** Saves the order of the categories, given by their ids. */
+  /** Saves the member's order of the categories, given by their ids. */
   async reorder(ids: string[]): Promise<void> {
-    await call(this.db.rpc('reorder_categories', { p_ids: ids }));
+    await call(this.db.rpc('save_category_order', { p_ids: ids }));
   }
 
   /** Deletes a category; its lines, in every month, move to `target` (null: no category). */

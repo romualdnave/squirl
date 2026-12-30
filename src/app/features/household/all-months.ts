@@ -21,25 +21,6 @@ import { MonthsTools } from './months-tools';
   selector: 'sq-all-months',
   imports: [RouterLink, TranslatePipe, MoneyPipe, AllMonthsSkeleton, LoadError, MonthsTools],
   template: `
-    <nav class="topbar">
-      <a routerLink="/home" class="back">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-        {{ 'month.back' | t }}
-      </a>
-    </nav>
-    <h1>{{ 'months.title' | t }}</h1>
     <p class="muted intro">{{ 'months.intro' | t }}</p>
 
     @if (searchable()) {

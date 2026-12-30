@@ -84,7 +84,7 @@ test('a household is prepared for the planned member, who takes the place on joi
   await page.getByRole('button', { name: 'Nouveau code' }).click();
   await expect(page.getByTestId('invite-link')).not.toHaveText(first);
   const link = (await page.getByTestId('invite-link').textContent())!.trim();
-  await page.getByRole('link', { name: 'Foyer', exact: true }).click();
+  await page.getByRole('link', { name: 'Retour : Foyer' }).click();
   await expect(page.getByTestId('household-reminder')).toContainText('Invitation valable jusqu’au');
   await page.getByTestId('settings-link').click();
 

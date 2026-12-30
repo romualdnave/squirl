@@ -3,6 +3,7 @@ import { call } from '../core/call';
 import { toCents, toEuros } from '../core/money';
 import { Supabase } from '../core/supabase';
 import { Kind, Line, Payment, PaymentDraft, Receipt, Category } from './budget';
+import { Categories } from './categories';
 import { dateToKey, keyToDate } from './month-key';
 import { PushRequest, RequestKind } from './requests';
 import { SharePayment } from './shares';
@@ -108,6 +109,7 @@ function toLine(row: LineRow): Line {
 @Injectable({ providedIn: 'root' })
 export class Months {
   private readonly supabase = inject(Supabase);
+  private readonly categories = inject(Categories);
 
   private get db() {
     return this.supabase.client;
@@ -183,7 +185,7 @@ export class Months {
           .order('received_on')
           .order('created_at'),
       ),
-      call(this.db.from('categories').select('id, name, position').order('position')),
+      this.categories.ordered(),
       call(
         this.db
           .from('month_unlocks')
@@ -232,7 +234,7 @@ export class Months {
         amount: toCents(r.amount),
         receivedOn: r.received_on,
       })),
-      categories: categories as Category[],
+      categories,
     };
   }
 

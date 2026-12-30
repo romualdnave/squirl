@@ -11,7 +11,7 @@ import {
   monthTotals,
   today,
 } from '../../budget/budget';
-import { addMonths, monthName, monthOnly } from '../../budget/month-key';
+import { addMonths, monthOnly } from '../../budget/month-key';
 import { Move, carryDate } from '../../budget/treasury';
 import { TreasuryStore } from '../../budget/treasury-store';
 import { dayMonth } from '../../ui/dates';
@@ -20,7 +20,6 @@ import { shareStatus } from '../../budget/shares';
 import { SplitMember, split } from '../../budget/split';
 import { Auth } from '../../core/auth';
 import { Households, splitMembers } from '../../core/households';
-import { MonthReturn } from '../../core/month-return';
 import { ShareConfirm, ShareToMark } from '../split/share-confirm';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { errorMessage } from '../../core/errors';
@@ -80,8 +79,6 @@ export class Month {
   private readonly auth = inject(Auth);
   private readonly households = inject(Households);
   private readonly shapes = inject(ScreenShapes);
-  /** Opened from "Tous les mois": the back link leads to the list. */
-  protected readonly fromList = inject(MonthReturn).fromList;
   /** On a closed month: the shares not (fully) paid, to mark paid. */
   protected readonly unpaid = signal<ShareToMark[]>([]);
   protected readonly marking = signal<ShareToMark | null>(null);
@@ -109,7 +106,6 @@ export class Month {
     dayMonth(carryDate(this.key()), this.i18n.locale(), true),
   );
 
-  protected readonly title = computed(() => monthName(this.key(), this.i18n.locale()));
   protected readonly monthLabel = computed(() => monthOnly(this.key(), this.i18n.locale()));
   protected readonly locked = computed(() => this.data()?.locked ?? false);
   protected readonly views = computed(() => {

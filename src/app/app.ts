@@ -5,6 +5,7 @@ import {
   NavigationError,
   NavigationStart,
   Router,
+  RouterLink,
   RouterOutlet,
 } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -12,6 +13,7 @@ import { Auth } from './core/auth';
 import { errorMessage } from './core/errors';
 import { TranslatePipe } from './core/i18n/i18n';
 import { MessageKey } from './core/i18n/messages';
+import { PageHead } from './core/page-head';
 import { Supabase } from './core/supabase';
 import { Opening } from './features/opening/opening';
 import { MissingConfig } from './features/setup/missing-config';
@@ -26,6 +28,7 @@ const profilePages = ['/profile', '/notifications', '/whats-new'];
 @Component({
   selector: 'app-root',
   imports: [
+    RouterLink,
     RouterOutlet,
     Logo,
     LangMenu,
@@ -37,9 +40,37 @@ const profilePages = ['/profile', '/notifications', '/whats-new'];
   ],
   host: { '[class.signed-out]': 'signedOut()' },
   template: `
-    <header class="brand">
+    <header class="brand" [class.titled]="head()?.title">
       <div class="masthead">
-        <span class="wordmark"><sq-logo [size]="22" /><span>Squirl</span></span>
+        @if (head(); as head) {
+          <div class="head">
+            <a
+              class="back"
+              [routerLink]="head.back.link"
+              [attr.aria-label]="'nav.back' | t: { screen: head.back.label }"
+              data-testid="back"
+            >
+              <svg
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M15 6l-6 6 6 6" />
+              </svg>
+            </a>
+            @if (head.title) {
+              <h1>{{ head.title }}</h1>
+            }
+          </div>
+        } @else {
+          <span class="wordmark"><sq-logo [size]="22" /><span>Squirl</span></span>
+        }
         @if (showAvatar()) {
           <sq-profile-avatar />
         } @else if (avatarPending()) {
@@ -71,6 +102,7 @@ export class App {
   protected readonly supabase = inject(Supabase);
   private readonly auth = inject(Auth);
   private readonly router = inject(Router);
+  private readonly pageHead = inject(PageHead);
 
   private readonly path = toSignal(
     this.router.events.pipe(
@@ -108,6 +140,10 @@ export class App {
 
   /** Screens shown outside a session carry the tagline and the language menu. */
   protected readonly signedOut = computed(() => !this.auth.user() && !this.opening());
+  /** On the inner screens, the way back and the title take the brand's place. */
+  protected readonly head = computed(() =>
+    this.signedOut() || this.openingError() ? null : this.pageHead.of(this.screen()),
+  );
   /**
    * Every signed-in screen opens the profile from the header, except the
    * profile and the screens reached from it.

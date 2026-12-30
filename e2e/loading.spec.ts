@@ -91,7 +91,7 @@ test('each screen opens on its own placeholders', async ({ page }) => {
     const release = await hold(page);
     await launch(page, address);
     await expect(page.getByTestId('skeleton')).toBeVisible();
-    await expect(page.locator('main h1')).toHaveText(title);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     release();
     await expect(loaded).toBeVisible();
     await expect(page.getByTestId('skeleton')).toHaveCount(0);
@@ -112,7 +112,7 @@ test('a launch that fails says so, and can be tried again', async ({ page }) => 
 
 test('a screen that fails to load says so, and can be tried again', async ({ page }) => {
   await withCurrentMonth(page);
-  await page.getByTestId('month-back').click();
+  await page.getByTestId('back').click();
   await expect(page.getByTestId('treasury-card')).toBeVisible();
   await page.route(data, (route) => route.fulfill({ status: 400, json: { message: 'down' } }));
   await page.getByTestId('all-months-link').click();
