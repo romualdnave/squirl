@@ -297,6 +297,8 @@ export const fr = {
   'home.overBudget': '{amount} de dépassement',
   'home.onBudget': 'Pile dans le budget',
   'home.prepare': 'Préparer {month}',
+  'home.prepareFrom': 'À partir du budget de {month}',
+  'home.nextPlanned': 'En préparation · {budget} prévus',
   'home.start': 'Commencer {month}',
   'home.noMonth': 'Aucun mois pour l’instant. Commencez par le mois en cours.',
 
@@ -867,6 +869,8 @@ export const en: Messages = {
   'home.overBudget': '{amount} over budget',
   'home.onBudget': 'Exactly on budget',
   'home.prepare': 'Prepare {month}',
+  'home.prepareFrom': 'From the {month} budget',
+  'home.nextPlanned': 'Being prepared · {budget} planned',
   'home.start': 'Start {month}',
   'home.noMonth': 'No month yet. Start with the current one.',
 

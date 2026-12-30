@@ -13,7 +13,9 @@ export const defaultShapes = {
     month: true,
     /** How many pills under the month: settled, to pay, over budget. */
     pills: 2,
-    /** The button that prepares a month. */
+    /** The next month under the current one, prepared or to prepare. */
+    next: false,
+    /** The button that prepares the current month. */
     prepare: false,
     lastCarry: true,
     nextCarry: true,

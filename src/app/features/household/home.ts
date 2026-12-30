@@ -146,9 +146,92 @@ import { PushCard } from './push-card';
             </div>
           }
         </a>
-        <a class="card all-months" routerLink="/months" data-testid="all-months-link">
+        @if (upcoming(); as next) {
+          <a class="card link-row" [routerLink]="['/month', next.key]" data-testid="next-month">
+            <svg
+              class="icon"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12.5 20h8" />
+              <path d="M16.4 3.9a2.1 2.1 0 0 1 3 3L7.5 18.8l-4 1 1-4z" />
+            </svg>
+            <span class="row-text">
+              <b class="appear">{{ name(next.key) }}</b>
+              <span class="muted appear">{{
+                'home.nextPlanned' | t: { budget: (next.budget | money: 'eur') }
+              }}</span>
+            </span>
+            <svg
+              class="chevron"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </a>
+        } @else if (nextToPrepare(); as key) {
+          <button
+            class="card link-row"
+            type="button"
+            (click)="prepare(key)"
+            data-testid="prepare-next-month"
+          >
+            <svg
+              class="icon"
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span class="row-text">
+              <b class="prepare-label appear">{{
+                'home.prepare' | t: { month: name(key, true) }
+              }}</b>
+              <span class="muted appear">{{
+                'home.prepareFrom' | t: { month: monthOnly(month.key) }
+              }}</span>
+            </span>
+            <svg
+              class="chevron"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        }
+        <a class="card link-row last" routerLink="/months" data-testid="all-months-link">
           <svg
-            class="calendar"
+            class="icon"
             width="22"
             height="22"
             viewBox="0 0 24 24"
@@ -162,7 +245,7 @@ import { PushCard } from './push-card';
             <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
             <path d="M3.5 10h17M8 3v4M16 3v4" />
           </svg>
-          <span class="all-text">
+          <span class="row-text">
             <b>{{ 'months.title' | t }}</b>
             <span class="muted appear">{{ monthsCount() }}</span>
           </span>
@@ -185,7 +268,7 @@ import { PushCard } from './push-card';
         <p class="muted">{{ 'home.noMonth' | t }}</p>
       }
 
-      @if (toPrepare(); as key) {
+      @if (currentToPrepare(); as key) {
         <button class="btn primary" type="button" (click)="prepare(key)" [disabled]="busy()">
           +
           {{
@@ -308,31 +391,47 @@ import { PushCard } from './push-card';
       color: inherit;
       text-decoration: none;
     }
-    .all-months {
+    /* The rows under the current month, in the same card. */
+    .link-row {
       display: flex;
       align-items: center;
       gap: 14px;
+      width: 100%;
       min-height: 64px;
-      margin: 0 0 16px;
+      margin: 0;
       padding: 12px 16px;
       border-top: 0;
-      border-top-left-radius: 0;
-      border-top-right-radius: 0;
+      border-bottom-color: var(--line-soft);
+      border-radius: 0;
       color: inherit;
+      font: inherit;
+      text-align: left;
       text-decoration: none;
     }
-    .calendar {
+    button.link-row {
+      cursor: pointer;
+    }
+    .link-row.last {
+      margin-bottom: 16px;
+      border-bottom-color: var(--line);
+      border-bottom-left-radius: var(--radius);
+      border-bottom-right-radius: var(--radius);
+    }
+    .prepare-label {
+      color: var(--pen-dark);
+    }
+    .icon {
       flex: none;
       color: var(--pen);
     }
-    .all-text {
+    .row-text {
       display: flex;
       flex-direction: column;
       flex: 1;
       min-width: 0;
       line-height: 1.35;
     }
-    .all-text .muted {
+    .row-text .muted {
       font-size: 14px;
     }
     .treasury {
@@ -435,13 +534,30 @@ export class Home implements OnInit {
       month: this.name(first.key, true),
     });
   });
-  protected readonly toPrepare = computed(() => {
+  private readonly toPrepare = computed(() => {
     const all = this.summaries();
     return all
       ? monthToPrepare(
           all.map((m) => m.key),
           new Date(),
         )
+      : null;
+  });
+  /** The current month, when it was not prepared: a button of its own. */
+  protected readonly currentToPrepare = computed(() => {
+    const key = this.toPrepare();
+    return key === this.today ? key : null;
+  });
+  /** The next month, once it can be prepared: a row under the current month. */
+  protected readonly nextToPrepare = computed(() => {
+    const key = this.toPrepare();
+    return key === this.today ? null : key;
+  });
+  /** The next month once prepared, in the same row. */
+  protected readonly upcoming = computed(() => {
+    const all = this.summaries() ?? [];
+    return this.featured()?.key === this.today
+      ? (all.filter((m) => m.key > this.today).at(-1) ?? null)
       : null;
   });
   private readonly treasuryStore = inject(TreasuryStore);
@@ -482,7 +598,8 @@ export class Home implements OnInit {
         push: !!this.other() && this.shapes.get('home').push,
         month: !!this.featured(),
         pills: totals ? 1 + (totals.todo ? 1 : 0) + (totals.over ? 1 : 0) : 0,
-        prepare: !!this.toPrepare(),
+        next: !!this.upcoming() || !!this.nextToPrepare(),
+        prepare: !!this.currentToPrepare(),
         lastCarry: !!this.lastCarry(),
         nextCarry: !!this.nextCarry(),
       });
