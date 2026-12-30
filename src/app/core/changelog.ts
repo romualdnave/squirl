@@ -21,6 +21,28 @@ export interface Release {
  */
 export const releases: readonly Release[] = [
   {
+    version: '1.4.0',
+    date: '2026-12-30',
+    fr: {
+      title: 'Le mois prochain à portée de main',
+      items: [
+        'Le mois en préparation s’ouvre directement depuis l’accueil, juste sous le mois en cours. À partir du 20, c’est aussi là que vous préparez le mois suivant.',
+        'Dans chaque écran, une flèche et le titre remplacent le logo en haut de la page : le retour est toujours au même endroit, et le contenu commence plus haut.',
+        'L’ordre des catégories est maintenant personnel : quand vous en déplacez une, l’ordre de l’autre membre du foyer ne change pas. Les catégories elles-mêmes restent communes.',
+        'Le profil ouvert depuis l’historique de la trésorerie ramène à l’historique, et non plus à l’accueil.',
+      ],
+    },
+    en: {
+      title: 'Next month within reach',
+      items: [
+        'The month being prepared opens straight from the home, just below the current month. From the 20th, that is also where you prepare the next one.',
+        'On each screen, an arrow and the title replace the logo at the top of the page: the way back is always in the same place, and the content starts higher.',
+        'The order of the categories is now your own: when you move one, the other member’s order does not change. The categories themselves are still shared.',
+        'The profile opened from the treasury’s history leads back to the history, no longer to the home.',
+      ],
+    },
+  },
+  {
     version: '1.3.2',
     date: '2026-12-29',
     fr: {
