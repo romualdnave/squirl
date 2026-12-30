@@ -6,7 +6,6 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { debounceTime, tap } from 'rxjs';
 import {
   CategoryItem,
@@ -37,35 +36,8 @@ const typingPause = 400;
  */
 @Component({
   selector: 'sq-categories',
-  imports: [
-    RouterLink,
-    ReactiveFormsModule,
-    TranslatePipe,
-    Sheet,
-    FieldError,
-    CategoriesSkeleton,
-    LoadError,
-  ],
+  imports: [ReactiveFormsModule, TranslatePipe, Sheet, FieldError, CategoriesSkeleton, LoadError],
   template: `
-    <nav class="topbar">
-      <a routerLink="/household" class="back">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-        {{ 'settings.title' | t }}
-      </a>
-    </nav>
-    <h1>{{ 'categories.title' | t }}</h1>
     <p class="muted">{{ 'categories.blurb' | t }}</p>
     <p class="banner warn past" role="note">{{ 'categories.pastNotice' | t }}</p>
 

@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { isUnread, releases } from '../../core/changelog';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { WhatsNew as Notes } from '../../core/whats-new';
@@ -7,27 +6,8 @@ import { WhatsNew as Notes } from '../../core/whats-new';
 /** The patch notes, newest first. Opening them marks them as read. */
 @Component({
   selector: 'sq-whats-new',
-  imports: [RouterLink, TranslatePipe],
+  imports: [TranslatePipe],
   template: `
-    <nav class="topbar">
-      <a routerLink="/profile" class="back">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-        {{ 'profile.title' | t }}
-      </a>
-    </nav>
-    <h1>{{ 'notes.title' | t }}</h1>
     <p class="muted">{{ 'notes.blurb' | t }}</p>
 
     @for (release of shown(); track release.version) {

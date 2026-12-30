@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { addMonths, monthKey, monthName, monthOnly } from '../../budget/month-key';
 import { MonthSummary, Months } from '../../budget/months';
 import {
@@ -37,7 +36,6 @@ type Panel =
 @Component({
   selector: 'sq-treasury',
   imports: [
-    RouterLink,
     TranslatePipe,
     MoneyPipe,
     Sheet,
@@ -48,26 +46,6 @@ type Panel =
     LoadError,
   ],
   template: `
-    <nav class="topbar">
-      <a routerLink="/home" class="back">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-        {{ 'month.back' | t }}
-      </a>
-    </nav>
-    <h1>{{ 'treasury.title' | t }}</h1>
-
     @if (failed(); as error) {
       <sq-load-error [error]="error" (retry)="load()" />
     } @else if (history(); as history) {

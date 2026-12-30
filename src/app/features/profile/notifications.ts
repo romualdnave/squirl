@@ -1,5 +1,4 @@
 import { Component, DOCUMENT, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/errors';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
@@ -13,28 +12,8 @@ import { Toggle } from '../../ui/toggle';
 /** Profile › Notifications: this device, a test, and the kinds of notifications. */
 @Component({
   selector: 'sq-notifications',
-  imports: [RouterLink, TranslatePipe, Toggle, Skeleton, LoadError],
+  imports: [TranslatePipe, Toggle, Skeleton, LoadError],
   template: `
-    <nav class="topbar">
-      <a routerLink="/profile" class="back">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M15 6l-6 6 6 6" />
-        </svg>
-        {{ 'profile.title' | t }}
-      </a>
-    </nav>
-    <h1>{{ 'notif.title' | t }}</h1>
-
     <span class="eyebrow section-label">{{ 'notif.device' | t }}</span>
     @if (!push.known()) {
       <sq-skeleton>
