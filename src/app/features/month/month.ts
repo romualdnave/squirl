@@ -31,7 +31,7 @@ import { MoneyPipe } from '../../ui/money.pipe';
 import { spotlightTarget } from '../../ui/spotlight';
 import { Sheet } from '../../ui/sheet';
 import { LineDetail } from './line-detail';
-import { LineForm } from './line-form';
+import { LineEntry, LineForm } from './line-form';
 import { LineRow } from './line-row';
 import { MonthComment } from './month-comment';
 import { MonthLock } from './month-lock';
@@ -46,10 +46,12 @@ type Panel =
   /** `draft`: the amount and date being entered when a payment was about to be added. */
   | { kind: 'detail'; lineId: string; draft?: SettleDraft }
   | { kind: 'addPayment'; lineId: string; draft: SettleDraft | null }
-  | { kind: 'edit'; lineId: string }
+  /** `entry`: what was typed, and not saved, when an item was about to be added. */
+  | { kind: 'edit'; lineId: string; entry?: LineEntry }
   | { kind: 'payment'; lineId: string; paymentId: string }
   | { kind: 'editPayment'; lineId: string; paymentId: string }
-  | { kind: 'newSub'; parentId: string }
+  /** `back`: the panel it was opened from. */
+  | { kind: 'newSub'; parentId: string; back: 'detail' | 'edit'; entry?: LineEntry }
   | { kind: 'receipt'; receiptId: string | null };
 
 /** A month's budget: totals, filters, and the lines by category. */
@@ -161,6 +163,15 @@ export class Month {
   protected readonly draft = computed<SettleDraft | null>(() => {
     const panel = this.panel();
     return panel?.kind === 'detail' || panel?.kind === 'addPayment' ? (panel.draft ?? null) : null;
+  });
+  /** What was typed in the form of the line before an item was about to be added. */
+  protected readonly entry = computed<LineEntry | null>(() => {
+    const panel = this.panel();
+    return panel?.kind === 'edit' || panel?.kind === 'newSub' ? (panel.entry ?? null) : null;
+  });
+  protected readonly fromEdit = computed(() => {
+    const panel = this.panel();
+    return panel?.kind === 'newSub' && panel.back === 'edit';
   });
   protected readonly parentOfCurrent = computed(() => {
     const parentId = this.current()?.line.parentId;
@@ -382,19 +393,31 @@ export class Month {
     this.panel.set(null);
   }
 
+  /** From the form of a new item, back to where it was opened. */
+  protected backFromSub(lineId: string): void {
+    this.open(
+      this.fromEdit()
+        ? { kind: 'edit', lineId, entry: this.entry() ?? undefined }
+        : { kind: 'detail', lineId },
+    );
+  }
+
+  /** An item was added: back to the line, or to its form when changes there are not saved yet. */
+  protected async subAdded(lineId: string): Promise<void> {
+    const entry = this.entry();
+    await this.load();
+    this.open(entry ? { kind: 'edit', lineId, entry } : { kind: 'detail', lineId });
+  }
+
   /** After a change: reload, then go back to the line's sheet when there is one. */
   protected async changed(): Promise<void> {
     const panel = this.panel();
     const back =
-      panel?.kind === 'newSub'
-        ? panel.parentId
-        : panel?.kind === 'edit'
-          ? (this.current()?.line.parentId ?? panel.lineId)
-          : panel?.kind === 'payment' ||
-              panel?.kind === 'editPayment' ||
-              panel?.kind === 'addPayment'
-            ? panel.lineId
-            : null;
+      panel?.kind === 'edit'
+        ? (this.current()?.line.parentId ?? panel.lineId)
+        : panel?.kind === 'payment' || panel?.kind === 'editPayment' || panel?.kind === 'addPayment'
+          ? panel.lineId
+          : null;
     await this.load();
     const stillThere = back && this.data()?.lines.some((l) => l.id === back);
     this.panel.set(stillThere ? { kind: 'detail', lineId: back } : null);

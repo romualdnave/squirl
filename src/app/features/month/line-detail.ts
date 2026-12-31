@@ -128,7 +128,7 @@ import { SettleDraft, SettleForm } from './settle-form';
         @if (error(); as error) {
           <p class="form-error" role="alert">{{ error | t }}</p>
         }
-        @if (!view().line.parentId) {
+        @if (view().children.length) {
           <button class="btn link" type="button" (click)="addSub.emit()">
             + {{ 'line.addSubLine' | t }}
           </button>

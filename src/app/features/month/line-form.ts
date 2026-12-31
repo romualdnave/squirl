@@ -10,6 +10,17 @@ import { amountText, amountValidator } from '../../ui/amount';
 import { FieldError } from '../../ui/field-error';
 import { richSelect } from '../../ui/select';
 
+/** What is typed in the form, kept while an item is being added. */
+export interface LineEntry {
+  label: string;
+  kind: Kind;
+  categoryId: string;
+  budget: string;
+  yearly: boolean;
+  comment: string;
+  recurring: boolean;
+}
+
 const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
 
 /**
@@ -80,6 +91,12 @@ const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
             {{ 'line.yearly' | t }}
           </label>
         }
+        @if (line() && !isSub()) {
+          <button class="btn link add-sub" type="button" (click)="openSub()" [disabled]="busy()">
+            + {{ 'line.addSubLine' | t }}
+          </button>
+          <p class="hint add-sub-hint">{{ 'line.addSubLineHint' | t }}</p>
+        }
       }
 
       <label for="line-comment">{{ 'line.comment' | t }}</label>
@@ -100,7 +117,13 @@ const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
         <p class="form-error" role="alert">{{ error | t }}</p>
       }
       <button class="btn primary" type="submit" [disabled]="busy()">
-        {{ line() ? ('line.save' | t) : ('line.add' | t: { month: monthLabel() }) }}
+        @if (line()) {
+          {{ 'line.save' | t }}
+        } @else if (parent()) {
+          {{ 'line.addItem' | t }}
+        } @else {
+          {{ 'line.add' | t: { month: monthLabel() } }}
+        }
       </button>
       @if (line()) {
         <button class="btn link danger" type="button" (click)="remove()" [disabled]="busy()">
@@ -117,6 +140,16 @@ const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
+    .btn.add-sub {
+      min-height: 48px;
+      margin-top: 4px;
+      color: var(--pen-dark);
+      font-size: 18px;
+    }
+    .add-sub-hint {
+      margin-top: 0;
+      text-align: center;
+    }
   `,
 })
 export class LineForm implements OnInit {
@@ -132,8 +165,12 @@ export class LineForm implements OnInit {
   /** The line a new sub-line goes under, if any. */
   readonly parent = input<LineView | null>(null);
   readonly nextPosition = input(0);
+  /** What was typed before an item was about to be added. */
+  readonly entry = input<LineEntry | null>(null);
 
   readonly changed = output<void>();
+  /** An item is to be added to the line, with what is typed here and not saved, if anything. */
+  readonly addSub = output<LineEntry | null>();
 
   protected readonly kinds = kinds;
   /** Whether the open list can explain each kind. */
@@ -167,6 +204,15 @@ export class LineForm implements OnInit {
         recurring: view.line.recurring,
       });
     }
+    const entry = this.entry();
+    if (entry) {
+      this.form.setValue(entry);
+      this.form.markAsDirty();
+    }
+  }
+
+  protected openSub(): void {
+    this.addSub.emit(this.form.dirty ? this.form.getRawValue() : null);
   }
 
   private draft(): LineDraft {
