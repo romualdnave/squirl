@@ -18,7 +18,7 @@ test('each member sees the other one’s changes without reloading', async ({ pa
   await page.getByRole('button', { name: 'Ajouter une ligne' }).click();
   const sheet = page.getByRole('dialog', { name: 'Nouvelle ligne' });
   await sheet.getByLabel('Libellé').fill('Électricité');
-  await sheet.getByText('Charge', { exact: true }).click();
+  await sheet.getByLabel('Type').selectOption('charge');
   await sheet.getByLabel('Budget').fill('80');
   await sheet.getByRole('button', { name: /^Ajouter à / }).click();
   await expect(sam.locator('li[data-line="Électricité"]')).toBeVisible();

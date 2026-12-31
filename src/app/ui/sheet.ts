@@ -1,5 +1,6 @@
 import { Component, HostListener, OnDestroy, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '../core/i18n/i18n';
+import { selectOpen } from './select';
 
 /** How far down, in pixels, a released sheet closes. */
 export const CLOSE_DISTANCE = 96;
@@ -27,7 +28,12 @@ function keyboardOpen(): boolean {
   selector: 'sq-sheet',
   imports: [TranslatePipe],
   template: `
-    <div class="scrim" (click)="closed.emit()" [style.opacity]="scrimOpacity()"></div>
+    <div
+      class="scrim"
+      (pointerdown)="onScrimDown()"
+      (click)="onScrimClick()"
+      [style.opacity]="scrimOpacity()"
+    ></div>
     <section
       class="sheet"
       role="dialog"
@@ -161,8 +167,13 @@ export class Sheet implements OnDestroy {
       this.touch = null;
       return;
     }
-    // A scrolled content scrolls back to its top before the sheet moves.
     const target = event.target as Element;
+    // An open list scrolls on its own, over the sheet.
+    if (target.closest('option')) {
+      this.touch = null;
+      return;
+    }
+    // A scrolled content scrolls back to its top before the sheet moves.
     const scrollers = [target.closest('textarea'), target.closest('.body')];
     if (scrollers.some((element) => element && element.scrollTop > 0)) {
       this.touch = null;
@@ -227,6 +238,23 @@ export class Sheet implements OnDestroy {
 
   @HostListener('document:keydown.escape')
   protected onEscape(): void {
-    this.closed.emit();
+    // With a list open, Escape closes the list only.
+    if (!selectOpen()) {
+      this.closed.emit();
+    }
+  }
+
+  /** Whether the touch on the backdrop is the one that closes an open list. */
+  private closesList = false;
+
+  protected onScrimDown(): void {
+    this.closesList = selectOpen();
+  }
+
+  protected onScrimClick(): void {
+    if (!this.closesList) {
+      this.closed.emit();
+    }
+    this.closesList = false;
   }
 }

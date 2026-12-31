@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { currentMonthFr, monthKeyFromNow, newHousehold } from './support';
+import { currentMonthFr, kinds, monthKeyFromNow, newHousehold } from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -23,7 +23,7 @@ async function addLine(
   const sheet = page.getByRole('dialog', { name: 'Nouvelle ligne' });
   await sheet.getByLabel('Libellé').fill(line.label);
   if (line.kind) {
-    await sheet.getByText(line.kind, { exact: true }).click();
+    await sheet.getByLabel('Type').selectOption(kinds[line.kind]);
   }
   if (line.category) {
     await sheet.getByLabel('Catégorie').selectOption({ label: line.category });

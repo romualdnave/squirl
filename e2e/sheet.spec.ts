@@ -1,5 +1,5 @@
 import { CDPSession, Locator, Page, expect, test } from '@playwright/test';
-import { newHousehold, openSettings } from './support';
+import { currentMonthFr, newHousehold, openSettings } from './support';
 
 test.use({ locale: 'fr-FR', hasTouch: true });
 
@@ -77,4 +77,54 @@ test('the page behind a bottom sheet does not scroll', async ({ page }) => {
   expect(await scrolled()).toBe(before);
   await swipe(cdp, page, page.getByRole('heading', { level: 1 }), -150);
   await expect.poll(scrolled).toBeGreaterThan(before);
+});
+
+test('the list of kinds explains each one, and closes without closing the sheet', async ({
+  page,
+}) => {
+  await newHousehold(page, 'Alex');
+  await page.getByRole('button', { name: `Commencer ${currentMonthFr()}` }).click();
+  await page.getByRole('button', { name: 'Ajouter une ligne' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Nouvelle ligne' });
+  const kind = sheet.getByLabel('Type');
+  const pot = kind.locator('option[value="pot"]');
+  await expect(kind).toHaveValue('charge');
+  await expect(sheet.locator('#line-kind-hint')).toHaveText('Un paiement attendu dans le mois');
+
+  // Open, the list explains every kind; the one chosen is then named in the field.
+  await kind.click();
+  await expect(pot).toBeVisible();
+  await expect(pot).toContainText('Provision pour une dépense annuelle');
+  await pot.click();
+  await expect(pot).toBeHidden();
+  await expect(kind).toHaveValue('pot');
+  await expect(kind.locator('button')).toHaveText('Cagnotte');
+  await expect(sheet.locator('#line-kind-hint')).toHaveText('Provision pour une dépense annuelle');
+  await expect(sheet.getByLabel('Montant annuel, divisé par 12')).toBeVisible();
+
+  // Escape closes the list, then the sheet.
+  await kind.click();
+  await expect(pot).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(pot).toBeHidden();
+  await expect(sheet).toBeVisible();
+
+  // A finger moving down an open list does not pull the sheet.
+  const cdp = await page.context().newCDPSession(page);
+  await kind.click();
+  await expect(pot).toBeVisible();
+  await swipe(cdp, page, kind.locator('option[value="charge"]'), 160);
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveCSS('transform', 'none');
+
+  // Touching the backdrop closes the list first, and keeps what was entered.
+  if (!(await pot.isVisible())) {
+    await kind.click();
+  }
+  await expect(pot).toBeVisible();
+  await page.touchscreen.tap(200, 10);
+  await expect(pot).toBeHidden();
+  await expect(sheet).toBeVisible();
+  await page.touchscreen.tap(200, 10);
+  await expect(sheet).toBeHidden();
 });
