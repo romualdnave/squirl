@@ -59,6 +59,8 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
   );
   await expect(page.getByTestId('split-incomplete')).toBeVisible();
 
+  await expect(page.getByText('Revenus saisis chaque mois.')).toBeVisible();
+
   // Incomes: typed for Alex, taken from the previous month for Sam, then corrected.
   const alex = await member(page, 'Alex');
   const samCard = await member(page, 'Sam');
@@ -89,10 +91,14 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
   await expect(alex.getByTestId('coefficient')).toHaveText(amount('50,00 %'));
   await expect(samCard.getByTestId('share')).toHaveText(amount('1 294,50 €'));
 
+  // Incomes play no part here: neither their fields nor their note show.
+  await expect(page.getByLabel('Revenu de Alex')).toHaveCount(0);
+  await expect(page.getByText('Revenus saisis chaque mois.')).toHaveCount(0);
+
   await page.getByRole('button', { name: 'Manuel' }).click();
-  await expect(page.getByTestId('split-incomplete')).toHaveText(
-    'Saisissez la part de l’un de vous.',
-  );
+  // Nothing is paid: it applies at once, from the percentage in place.
+  await expect(page.getByLabel('Part de Alex en %')).toHaveValue('50,00');
+  await expect(samCard.getByTestId('share')).toHaveText(amount('1 294,50 €'));
   await page.getByLabel('Part de Alex en %').fill('60');
   await page.getByLabel('Part de Alex en %').press('Tab');
   await expect(samCard.getByTestId('coefficient')).toHaveText(amount('40,00 %'));

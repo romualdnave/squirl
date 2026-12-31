@@ -5,6 +5,13 @@ import { MonthData, MonthIncome, Months } from '../../budget/months';
 import { PushRequest, RequestKind, requestFor } from '../../budget/requests';
 import { SharePayment, ShareState, ShareStatus, shareStatus } from '../../budget/shares';
 import { SplitMember, SplitMode, split, splitModes } from '../../budget/split';
+import {
+  SplitEdit,
+  SplitSettings,
+  manualStart,
+  needsConfirm,
+  parsePercent,
+} from '../../budget/split-change';
 import { today } from '../../budget/budget';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/errors';
@@ -22,6 +29,7 @@ import { LoadError } from '../../ui/load-error';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { dayMonth } from '../../ui/dates';
 import { ShareConfirm, ShareToMark } from './share-confirm';
+import { SplitConfirm } from './split-confirm';
 import { SplitSkeleton } from './split-skeleton';
 
 const stateKeys: Record<ShareState, MessageKey> = {
@@ -37,10 +45,33 @@ const modeKeys: Record<SplitMode, MessageKey> = {
   manual: 'split.manual',
 };
 
+const modeTitles: Record<SplitMode, MessageKey> = {
+  prorata: 'splitChange.toProrata',
+  equal: 'splitChange.toEqual',
+  manual: 'splitChange.toManual',
+};
+
+/** An edit waiting for its confirmation. */
+interface PendingEdit {
+  edit: SplitEdit;
+  title: string;
+  /** The field it was typed in, put back when the edit is cancelled. */
+  field?: { input: HTMLInputElement; text: string };
+}
+
 /** How the month's budget is split between the members. */
 @Component({
   selector: 'sq-split',
-  imports: [TranslatePipe, MoneyPipe, Sheet, PlanMember, ShareConfirm, SplitSkeleton, LoadError],
+  imports: [
+    TranslatePipe,
+    MoneyPipe,
+    Sheet,
+    PlanMember,
+    ShareConfirm,
+    SplitConfirm,
+    SplitSkeleton,
+    LoadError,
+  ],
   template: `
     @if (failed(); as error) {
       <sq-load-error [error]="error" (retry)="load()" />
@@ -111,7 +142,7 @@ const modeKeys: Record<SplitMode, MessageKey> = {
                       [attr.aria-label]="'split.incomeOf' | t: { name: member.displayName }"
                       [value]="incomeText(member.userId)"
                       [disabled]="data.locked || busy()"
-                      (change)="setIncome(member.userId, $any($event.target).value)"
+                      (change)="setIncome(member.userId, $any($event.target))"
                     />
                   </span>
                 </span>
@@ -143,7 +174,7 @@ const modeKeys: Record<SplitMode, MessageKey> = {
                     [attr.aria-label]="'split.shareOf' | t: { name: member.displayName }"
                     [value]="shareText(member.userId)"
                     [disabled]="data.locked || busy()"
-                    (change)="setManual(member.userId, $any($event.target).value)"
+                    (change)="setManual(member.userId, $any($event.target))"
                   />
                   %
                 </span>
@@ -268,10 +299,29 @@ const modeKeys: Record<SplitMode, MessageKey> = {
         </section>
       }
 
-      @if (error(); as error) {
+      @if (pending() ? null : error(); as error) {
         <p class="form-error" role="alert">{{ error | t }}</p>
       }
-      <p class="hint">{{ 'split.note' | t }}</p>
+      @if (data.splitMode === 'prorata') {
+        <p class="hint">{{ 'split.note' | t }}</p>
+      }
+
+      @if (pending(); as pending) {
+        <sq-sheet [heading]="pending.title" (closed)="cancelEdit()">
+          <sq-split-confirm
+            [settings]="settings()"
+            [edit]="pending.edit"
+            [payments]="sharePayments()"
+            [nameOf]="nameOfMember"
+            [percent]="percentOf"
+            [monthLabel]="monthLabel()"
+            [busy]="busy()"
+            [error]="error()"
+            (confirmed)="confirmEdit($event)"
+            (cancelled)="cancelEdit()"
+          />
+        </sq-sheet>
+      }
 
       @if (marking(); as share) {
         <sq-sheet [heading]="'share.confirmTitle' | t" (closed)="marking.set(null)">
@@ -535,6 +585,10 @@ export class Split {
   protected readonly requests = signal<PushRequest[]>([]);
   /** The share being marked paid, in its confirmation sheet. */
   protected readonly marking = signal<ShareToMark | null>(null);
+  /** The edit whose effect on paid shares is shown, before it applies. */
+  protected readonly pending = signal<PendingEdit | null>(null);
+  protected readonly nameOfMember = (userId: string) => this.nameOf(userId);
+  protected readonly percentOf = (coefficient: number) => this.percent(coefficient);
   protected readonly stateKey = (state: ShareState) => stateKeys[state];
 
   protected readonly monthLabel = computed(() => monthOnly(this.key(), this.i18n.locale()));
@@ -569,9 +623,14 @@ export class Split {
       };
     }),
   );
+  protected readonly settings = computed<SplitSettings>(() => ({
+    budget: this.budget(),
+    mode: this.data()?.splitMode ?? 'prorata',
+    members: this.splitMembers(),
+  }));
   protected readonly parts = computed(() => {
-    const data = this.data();
-    return data ? split(this.budget(), data.splitMode, this.splitMembers()) : null;
+    const { budget, mode, members } = this.settings();
+    return this.data() ? split(budget, mode, members) : null;
   });
   /** The member whose manual percentage is entered: the one who has one, else the first. */
   protected readonly manualIndex = computed(() =>
@@ -746,6 +805,10 @@ export class Split {
   }
 
   protected mark(member: Member, status: ShareStatus): void {
+    // The tap that left an income field opened its confirmation first.
+    if (this.pending()) {
+      return;
+    }
     this.marking.set({
       monthId: this.data()!.id,
       userId: member.userId,
@@ -814,41 +877,101 @@ export class Split {
     if (!data || data.splitMode === mode) {
       return;
     }
-    await this.run(() => this.months.setSplitMode(data.id, mode));
+    const settings = this.settings();
+    const edit: SplitEdit = { mode };
+    if (mode === 'manual') {
+      // Starts from the month's percentage, so that the shares never go blank.
+      const member = settings.members[this.manualIndex()];
+      if (member) {
+        const share = member.manualShare ?? manualStart(settings);
+        edit.manual = { userId: member.userId, share };
+      }
+    }
+    await this.propose({ edit, title: this.i18n.t(modeTitles[mode]) });
   }
 
-  async setIncome(userId: string, text: string): Promise<void> {
-    const trimmed = text.trim();
+  async setIncome(userId: string, input: HTMLInputElement): Promise<void> {
+    const trimmed = input.value.trim();
     const cents = trimmed ? parseAmount(trimmed, this.i18n.locale()) : null;
     if (trimmed && (cents === null || cents < 0)) {
       this.error.set('error.amount');
       return;
     }
-    await this.run(() => this.months.setIncome(this.data()!.id, userId, cents));
+    await this.proposeIncome(userId, cents, { input, text: this.incomeText(userId) });
   }
 
   async takePrevious(userId: string, income: number): Promise<void> {
-    await this.run(() => this.months.setIncome(this.data()!.id, userId, income));
+    await this.proposeIncome(userId, income);
   }
 
-  async setManual(userId: string, text: string): Promise<void> {
-    const trimmed = text.trim().replace(',', '.').replace('%', '').trim();
-    const share = trimmed ? Number(trimmed) : null;
-    if (share !== null && (!Number.isFinite(share) || share < 0 || share > 100)) {
+  private async proposeIncome(
+    userId: string,
+    income: number | null,
+    field?: PendingEdit['field'],
+  ): Promise<void> {
+    const title = this.i18n.t('splitChange.income', { name: this.nameOf(userId) });
+    await this.propose({ edit: { income: { userId, income } }, title, field });
+  }
+
+  async setManual(userId: string, input: HTMLInputElement): Promise<void> {
+    const share = parsePercent(input.value);
+    if (share === undefined) {
       this.error.set('error.percent');
       return;
     }
-    const others = this.members()
-      .map((m) => m.userId)
-      .filter((id) => id !== userId);
-    await this.run(() =>
-      this.months.setManualShare(
-        this.data()!.id,
-        userId,
-        share === null ? null : Math.round(share * 100) / 100,
-        others,
-      ),
-    );
+    await this.propose({
+      edit: { manual: { userId, share } },
+      title: this.i18n.t('splitChange.percent'),
+      field: { input, text: this.shareText(userId) },
+    });
+  }
+
+  /** Applies an edit, once confirmed when it changes shares already paid. */
+  private async propose(pending: PendingEdit): Promise<void> {
+    // The tap that left a field came after its own edit: that one goes first.
+    if (this.pending()) {
+      return;
+    }
+    if (needsConfirm(this.settings(), pending.edit, this.sharePayments())) {
+      this.error.set(null);
+      this.pending.set(pending);
+      return;
+    }
+    await this.run(() => this.save(pending.edit));
+  }
+
+  protected cancelEdit(): void {
+    const field = this.pending()?.field;
+    if (field) {
+      field.input.value = field.text;
+    }
+    this.pending.set(null);
+    this.error.set(null);
+  }
+
+  protected async confirmEdit(edit: SplitEdit): Promise<void> {
+    await this.run(() => this.save(edit));
+    if (!this.error()) {
+      this.pending.set(null);
+    }
+  }
+
+  private async save(edit: SplitEdit): Promise<void> {
+    const monthId = this.data()!.id;
+    const { mode, income, manual } = edit;
+    if (income) {
+      await this.months.setIncome(monthId, income.userId, income.income);
+    }
+    // Before the mode, so that the manual split is never incomplete.
+    if (manual) {
+      const others = this.members()
+        .map((m) => m.userId)
+        .filter((id) => id !== manual.userId);
+      await this.months.setManualShare(monthId, manual.userId, manual.share, others);
+    }
+    if (mode) {
+      await this.months.setSplitMode(monthId, mode);
+    }
   }
 
   private async run(action: () => Promise<void>): Promise<void> {

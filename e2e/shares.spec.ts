@@ -109,3 +109,54 @@ test('a share is still marked paid once its month is locked', async ({ page, bro
   await sheet.getByRole('button', { name: 'Confirmer' }).click();
   await expect(card(page, 'Sam').getByTestId('paid-on')).toContainText('Versée le 28');
 });
+
+test('changing the split shows what it does to a paid share first', async ({ page, browser }) => {
+  await newHousehold(page, 'Alex');
+  await joinAs(page, browser, 'Sam');
+  const key = monthKeyFromNow();
+  await month(page, key);
+  await page.goto(`/#/month/${key}/split`);
+  const samCard = card(page, 'Sam');
+  await samCard.getByRole('button', { name: 'Marquer sa part versée' }).click();
+  const paying = page.getByRole('dialog', { name: 'Confirmer le versement' });
+  await paying.getByRole('button', { name: 'Confirmer' }).click();
+  await expect(samCard.getByTestId('share-status')).toHaveAttribute('data-state', 'paid');
+
+  // Another mode: cancelled, nothing changes.
+  const equal = page.getByRole('dialog', { name: 'Passer en 50/50 ?' });
+  await page.getByRole('button', { name: '50/50' }).click();
+  await expect(equal.locator('[data-change="Sam"]')).toContainText(
+    /1\s080,00\s€.*au lieu de 972,00\s€.*Déjà versé : 972,00\s€\. Il restera 108,00\s€ à verser\./,
+  );
+  await equal.getByRole('button', { name: 'Annuler' }).click();
+  await expect(equal).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Prorata' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(samCard.getByTestId('share')).toHaveText(/972,00\s€/);
+
+  // An income: cancelled, its field shows the saved one again.
+  const income = page.getByRole('textbox', { name: 'Revenu de Sam' });
+  await income.fill('1000');
+  await income.press('Tab');
+  const change = page.getByRole('dialog', { name: 'Modifier le revenu de Sam ?' });
+  await expect(change).toContainText(/Trop versé : 396,00\s€\./);
+  await change.getByRole('button', { name: 'Annuler' }).click();
+  await expect(income).toHaveValue('2250,00');
+
+  // By hand: the percentage is chosen with its effect in sight, then confirmed.
+  await page.getByRole('button', { name: 'Manuel' }).click();
+  const manual = page.getByRole('dialog', { name: 'Passer en manuel ?' });
+  const percent = manual.getByLabel('Part de Alex en %');
+  await expect(percent).toHaveValue('55,00');
+  await percent.fill('120');
+  await manual.getByRole('button', { name: 'Confirmer' }).click();
+  await expect(manual.getByRole('alert')).toBeVisible();
+  await percent.fill('50');
+  await expect(manual).toContainText(/Il restera 108,00\s€ à verser\./);
+  await manual.getByRole('button', { name: 'Confirmer' }).click();
+  await expect(manual).toHaveCount(0);
+  await expect(samCard.getByTestId('share-rest')).toContainText(/108,00\s€/);
+  await expect(page.getByLabel('Part de Alex en %')).toHaveValue('50,00');
+});
