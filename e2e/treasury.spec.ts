@@ -86,10 +86,7 @@ test('the treasury adds up closed months and moves', async ({ page }) => {
     /Week-end à la mer.*Retrait · 20 .*Alex.*−300,00/,
   ]);
   // Each bar shows its balance, and is as high as it in proportion.
-  // A forecast follows them, depending on the day the test runs.
-  const bars = page
-    .getByTestId('treasury-bars')
-    .locator('[role=listitem]:not([data-testid=treasury-forecast])');
+  const bars = page.getByTestId('treasury-bars').getByRole('listitem');
   await expect(bars.locator('.value')).toHaveText([
     amount('0 €'),
     amount('0 €'),
@@ -238,72 +235,18 @@ test('the treasury shows its latest entries, and all of them in its history', as
   expect(Math.abs((await firstCard()) - loaded)).toBeLessThanOrEqual(1);
 });
 
-test('from the 20th, a dashed bar forecasts the treasury', async ({ page }) => {
-  // The device is in last month: always past, so the session never expires.
-  const key = monthKeyFromNow(-1);
-  const [year, month] = key.split('-').map(Number);
-  await page.clock.setFixedTime(new Date(year, month - 1, 19, 12));
-  // The database's own clock may have closed that month already.
-  await page.route('**/rest/v1/month_summaries?*', async (route) => {
-    const response = await route.fetch();
-    const body = await response.json();
-    const open = (row: object) => ({ ...row, closed: false, locked: false });
-    await route.fulfill({ response, json: Array.isArray(body) ? body.map(open) : open(body) });
-  });
-  await newHousehold(page, 'Alex');
-  const monthId = await api<string>(page, 'rpc/prepare_month', {
-    method: 'POST',
-    body: { p_month: `${key}-01` },
-  });
-  const [household] = await api<{ id: string }[]>(page, 'households?select=id');
-  const [me] = await api<{ user_id: string }[]>(page, 'household_members?select=user_id');
-  const lines = await api<{ id: string }[]>(page, 'lines', {
-    method: 'POST',
-    admin: true,
-    body: [
-      { month_id: monthId, label: 'Nounou', kind: 'charge', budget: 380, position: 0 },
-      { month_id: monthId, label: 'Sorties', kind: 'envelope', budget: 120, position: 1 },
-    ],
-  });
-  await api(page, 'payments', {
-    method: 'POST',
-    admin: true,
-    body: { line_id: lines[1].id, amount: 180, paid_on: `${key}-05` },
-  });
-  await api(page, 'treasury_moves', {
-    method: 'POST',
-    admin: true,
-    body: {
-      household_id: household.id,
-      created_by: me.user_id,
-      direction: 'in',
-      label: 'Prime',
-      amount: 50,
-      occurred_on: `${key}-10`,
-    },
-  });
-
-  const bars = page.getByTestId('treasury-bars').getByRole('listitem');
-  const forecast = page.getByTestId('treasury-forecast');
-  await page.goto('/#/treasury');
-  await expect(bars).toHaveCount(5);
-  await expect(page.getByTestId('treasury-forecast-note')).toHaveCount(0);
-
-  // 50 in the treasury, 60 over budget; the nanny, still to pay, does not count.
+test('the chart stops at the current month, even at its end', async ({ page }) => {
+  // The device is on the 20th of last month: always past, so the session never expires.
+  const [year, month] = monthKeyFromNow(-1).split('-').map(Number);
   await page.clock.setFixedTime(new Date(year, month - 1, 20, 12));
-  await page.reload();
-  await expect(bars).toHaveCount(6);
-  await expect(forecast.locator('.value')).toHaveText(amount('−10 €'));
-  await expect(forecast.locator('i')).toHaveCSS('border-style', 'dashed');
-  await expect(page.getByTestId('treasury-forecast-note')).toContainText(
-    `une fois ${lastMonth} reporté, le 6 ${thisMonth}`,
-  );
+  await newHousehold(page, 'Alex');
+  await page.getByRole('button', { name: /^\+ Commencer/ }).click();
+  await expect(page.getByTestId('month-stats')).toBeVisible();
 
-  // Nothing moves between the placeholders and the loaded screen.
-  const label = page.getByText('Dernières opérations');
-  const loaded = (await label.boundingBox())!.y;
-  await page.route('**/rest/v1/**', () => {});
-  await page.reload();
-  await expect(page.getByTestId('skeleton')).toBeVisible();
-  expect(Math.abs((await label.boundingBox())!.y - loaded)).toBeLessThanOrEqual(1);
+  await page.goto('/#/treasury');
+  const bars = page.getByTestId('treasury-bars').getByRole('listitem');
+  await expect(bars).toHaveCount(5);
+  await expect(bars.last().locator('small')).toHaveText(
+    new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(new Date(year, month - 1, 1)),
+  );
 });

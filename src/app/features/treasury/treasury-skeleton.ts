@@ -24,12 +24,6 @@ import { HistoryLink } from './history-link';
           </div>
         }
       </div>
-      @if (shape.forecast) {
-        <div class="legend">
-          <i class="sk" style="width: 95%; height: 9px"></i>
-          <i class="sk" style="width: 70%; height: 9px"></i>
-        </div>
-      }
       @if (shape.catchUp) {
         <div class="card catchup">
           <div class="line"><i class="sk" style="width: 190px; height: 15px"></i></div>
@@ -69,7 +63,7 @@ import { HistoryLink } from './history-link';
     .bars {
       display: flex;
       align-items: flex-end;
-      gap: 8px;
+      gap: 10px;
       height: 150px;
       margin: 20px 0 8px;
     }
@@ -78,14 +72,6 @@ import { HistoryLink } from './history-link';
       display: flex;
       flex-direction: column;
       gap: 6px;
-    }
-    /* Two lines of 13px text. */
-    .legend {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-around;
-      height: 36px;
-      margin-top: 10px;
     }
     .value {
       border-radius: 6px 6px 2px 2px;
@@ -112,5 +98,5 @@ export class TreasurySkeleton {
   protected readonly shape = inject(ScreenShapes).get('treasury');
   protected readonly entries = Math.min(this.shape.entries, 3);
   protected readonly more = this.shape.entries > 3;
-  protected readonly heights = [44, 62, 52, 78, 70, ...(this.shape.forecast ? [66] : [])];
+  protected readonly heights = [44, 62, 52, 78, 70];
 }

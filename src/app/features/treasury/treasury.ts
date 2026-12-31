@@ -1,6 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { buildLines, expectedDelta } from '../../budget/budget';
-import { dayMonth } from '../../ui/dates';
 import { addMonths, monthKey, monthName, monthOnly } from '../../budget/month-key';
 import { MonthSummary, Months } from '../../budget/months';
 import {
@@ -9,9 +7,6 @@ import {
   Opening,
   TreasuryEntry,
   balancesAt,
-  carryDate,
-  forecastBalance,
-  monthToForecast,
   oldestDate,
   treasuryHistory,
 } from '../../budget/treasury';
@@ -60,31 +55,14 @@ type Panel =
       <p class="muted">{{ 'treasury.subtitle' | t }}</p>
 
       <div class="bars appear" role="list" data-testid="treasury-bars">
-        @for (bar of bars(); track bar.key) {
-          <div
-            class="bar-col"
-            role="listitem"
-            [attr.data-testid]="bar.forecast ? 'treasury-forecast' : null"
-          >
+        @for (bar of bars(); track bar.key; let last = $last) {
+          <div class="bar-col" role="listitem">
             <span class="value" [class.bad]="bar.value < 0">{{ bar.value | money: 'round' }}</span>
-            <i
-              [class.now]="bar.now"
-              [class.forecast]="bar.forecast"
-              [class.neg]="bar.value < 0"
-              [style.--share]="bar.share"
-            ></i>
+            <i [class.now]="last" [class.neg]="bar.value < 0" [style.--share]="bar.share"></i>
             <small>{{ bar.label }}</small>
           </div>
         }
       </div>
-      @if (forecast(); as forecast) {
-        <p class="legend" data-testid="treasury-forecast-note">
-          <i [class.neg]="forecast.value < 0" aria-hidden="true"></i>
-          {{
-            'treasury.forecast' | t: { month: monthOnly(forecast.key), date: carryOn(forecast.key) }
-          }}
-        </p>
-      }
 
       @if (offer(); as offer) {
         <section class="card catchup" data-testid="catchup-card">
@@ -207,13 +185,12 @@ type Panel =
     .bars {
       display: flex;
       align-items: flex-end;
-      gap: 8px;
+      gap: 10px;
       height: 150px;
       margin: 20px 0 8px;
     }
     .bar-col {
-      flex: 1 1 0;
-      min-width: 0;
+      flex: 1;
       height: 100%;
       display: flex;
       flex-direction: column;
@@ -235,31 +212,6 @@ type Panel =
     }
     .bar-col i.neg {
       background: var(--danger-soft);
-    }
-    .bar-col i.forecast,
-    .legend i {
-      background: var(--paper);
-      border: 2px dashed var(--pen);
-    }
-    .bar-col i.forecast.neg,
-    .legend i.neg {
-      background: var(--paper);
-      border-color: var(--danger);
-    }
-    .legend {
-      display: flex;
-      gap: 10px;
-      margin: 10px 0 0;
-      color: var(--muted);
-      font-size: 13px;
-      line-height: 1.4;
-    }
-    .legend i {
-      flex: none;
-      width: 14px;
-      height: 14px;
-      margin-top: 2px;
-      border-radius: 4px 4px 2px 2px;
     }
     .bar-col .value,
     .bar-col small {
@@ -358,38 +310,16 @@ export class Treasury implements OnInit {
         })
       : '';
   });
-  /** What the month to forecast is expected to leave; null when there is none to show. */
-  private readonly expected = signal<{ key: string; delta: number } | null>(null);
-  /** The balance once `key` is carried over, shown for a few days before it is. */
-  protected readonly forecast = computed(() => {
-    const expected = this.expected();
-    return expected
-      ? {
-          key: expected.key,
-          value: forecastBalance(this.history() ?? [], expected.key, expected.delta),
-        }
-      : null;
-  });
-  /**
-   * The balance at the end of each of the last five months, then the forecast.
-   * The five end with the current month, or with the one still to carry over.
-   */
+  /** The balance at the end of each of the last five months, the current one last. */
   protected readonly bars = computed(() => {
-    const forecast = this.forecast();
-    const now = forecast?.key ?? monthKey(new Date());
+    const now = monthKey(new Date());
     const keys = [-4, -3, -2, -1, 0].map((offset) => addMonths(now, offset));
     const values = balancesAt(this.history() ?? [], keys);
-    if (forecast) {
-      keys.push(addMonths(now, 1));
-      values.push(forecast.value);
-    }
     const top = Math.max(1, ...values.map(Math.abs));
     return keys.map((key, i) => {
       const [year, month] = key.split('-').map(Number);
       return {
         key,
-        now: key === now,
-        forecast: key > now,
         value: values[i],
         /** Its height, from 0 to 1: the furthest from zero fills the chart. */
         share: Math.abs(values[i]) / top,
@@ -429,13 +359,11 @@ export class Treasury implements OnInit {
   }
 
   private async read(load: number): Promise<void> {
-    const toForecast = monthToForecast(new Date());
-    const [balance, opening, summaries, moves, month] = await Promise.all([
+    const [balance, opening, summaries, moves] = await Promise.all([
       this.store.balance(),
       this.store.opening(),
       this.months.summaries(),
       this.store.moves(),
-      toForecast ? this.months.load(toForecast) : null,
     ]);
     if (load !== this.loads) {
       return;
@@ -450,30 +378,16 @@ export class Treasury implements OnInit {
     this.opening.set(opening);
     this.summaries.set(summaries);
     this.moves.set(moves);
-    // A closed month is in the balance already; one before the treasury starts never is.
-    this.expected.set(
-      month && !month.closed && (!opening.monthKey || month.key >= opening.monthKey)
-        ? {
-            key: month.key,
-            delta: expectedDelta(buildLines(month.lines, month.payments), month.receipts),
-          }
-        : null,
-    );
     this.loaded.set(true);
     this.shapes.set('treasury', {
       catchUp: !!this.offer(),
       pending: !!this.pending(),
-      forecast: !!this.forecast(),
       entries: this.history()?.length ?? 0,
     });
   }
 
   protected monthOnly(key: string): string {
     return monthOnly(key, this.i18n.locale());
-  }
-
-  protected carryOn(key: string): string {
-    return dayMonth(carryDate(key), this.i18n.locale(), true);
   }
 
   protected catchUpLabel(key: string): string {
