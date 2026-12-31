@@ -54,9 +54,15 @@ export class Auth {
       this.supabase.client.auth.signUp({
         email,
         password,
-        // A new account has no patch notes to catch up on.
+        // A new account has no patch notes to catch up on, nor a release to hear about.
         options: {
-          data: { name, locale: this.i18n.lang(), invite, lastSeenRelease: latestRelease },
+          data: {
+            name,
+            locale: this.i18n.lang(),
+            invite,
+            lastSeenRelease: latestRelease,
+            joinedRelease: latestRelease,
+          },
         },
       }),
     );

@@ -41,7 +41,7 @@ select is(
 
 select results_eq(
   $$ select schedule, command from cron.job where jobname = 'squirl-cleanup' $$,
-  $$ values ('17 3 * * *', 'select private.purge_cron_history(); select private.purge_refresh_tokens();') $$,
+  $$ values ('17 3 * * *', 'select private.purge_cron_history(); select private.purge_refresh_tokens(); select private.purge_notices();') $$,
   'part of the nightly cleanup'
 );
 

@@ -2,8 +2,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 
-/** A month and the screens opened from it, which lead back to it. */
-const monthScreens = /^\/(month\/.+|categories|profile|notifications|whats-new)$/;
+/** A month and the screens opened from it, which lead back to it. The bell's list too. */
+const monthScreens = /^\/(month\/.+|categories|profile|notices|notifications|whats-new)$/;
 
 /**
  * Where a month leads back: the "Tous les mois" list when the month was

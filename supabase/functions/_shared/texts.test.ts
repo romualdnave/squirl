@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compose, langOf, money, payload, type Notification } from './texts.ts';
+import { compose, langOf, money, noticeText, payload, type Notification } from './texts.ts';
 
 let id = 0;
 const n = (
@@ -354,4 +354,25 @@ test('the payload is shown by the service worker and opens the screen on touch',
       },
     },
   });
+});
+
+test('the list says each notice as the phone did, alone', () => {
+  const share = { share: 146202, budget: 258900, coefficient: 0.5647 };
+  assert.deepEqual(
+    noticeText({ type: 'N6', month: '2027-01-01', entries: [share] }, 'fr'),
+    one(n('N6', share)),
+  );
+  const bread = { author: 'Sam', label: 'Pain', amount: 300, kind: 'expense', line: 'l1' };
+  assert.deepEqual(
+    noticeText({ type: 'N3', month: '2027-01-01', entries: [bread] }, 'en'),
+    one(n('N3', bread), 'en'),
+  );
+  const several = noticeText({ type: 'N3', month: '2027-01-01', entries: [bread, bread] }, 'fr')!;
+  assert.equal(several.title, 'Sam a saisi 2 opérations');
+  assert.equal(several.url, '#/month/2027-01?line=l1');
+});
+
+test('the list leaves out what this version cannot tell', () => {
+  assert.equal(noticeText({ type: 'N99', month: null, entries: [{}] }, 'fr'), null);
+  assert.equal(noticeText({ type: 'N3', month: '2027-01-01', entries: [] }, 'fr'), null);
 });

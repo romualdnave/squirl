@@ -5,6 +5,7 @@ import { Households } from './households';
 import { I18n } from './i18n/i18n';
 import { MessageKey } from './i18n/messages';
 import { MonthReturn } from './month-return';
+import { NoticesReturn } from './notices-return';
 import { ProfileReturn } from './profile-return';
 
 /** What the header shows on an inner screen, in place of the brand. */
@@ -27,19 +28,18 @@ const names: Record<string, MessageKey> = {
   '/household': 'settings.title',
   '/categories': 'categories.title',
   '/profile': 'profile.title',
-  '/notifications': 'notif.title',
+  '/notices': 'notif.title',
+  '/notifications': 'notif.settings',
   '/whats-new': 'notes.title',
 };
 
-/** Where each inner screen leads back; a month and the profile depend on the way in. */
+/** Where each inner screen leads back; the others depend on the way in. */
 const parents: Record<string, string> = {
   '/months': '/home',
   '/treasury': '/home',
   '/treasury/history': '/treasury',
   '/household': '/home',
   '/categories': '/household',
-  '/notifications': '/profile',
-  '/whats-new': '/profile',
 };
 
 /**
@@ -53,6 +53,7 @@ export class PageHead {
   private readonly households = inject(Households);
   private readonly monthReturn = inject(MonthReturn);
   private readonly profileReturn = inject(ProfileReturn);
+  private readonly noticesReturn = inject(NoticesReturn);
 
   /** The header of the screen at `path`, or null when it keeps the brand. */
   of(path: string): Head | null {
@@ -67,20 +68,32 @@ export class PageHead {
   }
 
   private parent(path: string): string | null {
+    // The screen the profile, or the notifications, was opened from; else home.
     if (path === '/profile') {
-      // The screen the profile was opened from; else home.
-      const url = this.profileReturn.url();
-      return url && this.name(url.split(/[?#]/)[0])
-        ? url
-        : this.households.current()
-          ? '/home'
-          : '/start';
+      return this.known(this.profileReturn.url());
+    }
+    if (path === '/notices') {
+      return this.known(this.noticesReturn.url());
+    }
+    if (this.noticesReturn.leadsBack(path)) {
+      return '/notices';
+    }
+    if (path === '/notifications' || path === '/whats-new') {
+      return '/profile';
     }
     const month = monthScreen.exec(path);
     if (month) {
       return month[2] ? `/month/${month[1]}` : this.monthReturn.fromList() ? '/months' : '/home';
     }
     return parents[path] ?? null;
+  }
+
+  private known(url: string | null): string {
+    return url && this.name(url.split(/[?#]/)[0])
+      ? url
+      : this.households.current()
+        ? '/home'
+        : '/start';
   }
 
   private name(path: string): string | null {
