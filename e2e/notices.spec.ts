@@ -39,7 +39,7 @@ test('the bell opens the notifications, and what they open leads back to them', 
     method: 'POST',
     admin: true,
     body: [
-      { user_id, type: 'N3', month, entries: [entry] },
+      { user_id, type: 'N3', month, entries: [entry], created_at: daysAgo(0) },
       {
         user_id,
         type: 'R6',
