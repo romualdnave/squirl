@@ -128,7 +128,10 @@ export class Month {
 
   protected readonly monthLabel = computed(() => monthOnly(this.key(), this.i18n.locale()));
   protected readonly locked = computed(() => this.data()?.locked ?? false);
-  /** Before its first day, the month is being prepared. Read again with each load. */
+  /**
+   * Before its first day, the month is being prepared: lines are often added,
+   * and changed budgets show. Read again with each load.
+   */
   protected readonly preparing = computed(() => {
     this.data();
     return this.key() > monthKey(new Date());
@@ -140,8 +143,6 @@ export class Month {
   protected readonly totals = computed(() =>
     monthTotals(this.views(), this.data()?.receipts ?? []),
   );
-  /** Before its 1st: the time to build it, when lines are often added. */
-  protected readonly preparing = computed(() => today() < `${this.key()}-01`);
   protected readonly members = computed(() => splitMembers(this.households.current()));
   private readonly splitOf = computed<SplitMember[]>(() =>
     this.members().map((m) => {
@@ -222,7 +223,7 @@ export class Month {
     return panel?.kind === 'detail' || panel?.kind === 'addPayment' ? (panel.draft ?? null) : null;
   });
   /** What was typed in the form of the line before an item was about to be added. */
-  protected readonly entry = computed<LineEntry | null>(() => {
+  protected readonly lineEntry = computed<LineEntry | null>(() => {
     const panel = this.panel();
     return panel?.kind === 'edit' || panel?.kind === 'newSub' ? (panel.entry ?? null) : null;
   });
@@ -460,14 +461,14 @@ export class Month {
   protected backFromSub(lineId: string): void {
     this.open(
       this.fromEdit()
-        ? { kind: 'edit', lineId, entry: this.entry() ?? undefined }
+        ? { kind: 'edit', lineId, entry: this.lineEntry() ?? undefined }
         : { kind: 'detail', lineId },
     );
   }
 
   /** An item was added: back to the line, or to its form when changes there are not saved yet. */
   protected async subAdded(lineId: string): Promise<void> {
-    const entry = this.entry();
+    const entry = this.lineEntry();
     await this.load();
     this.open(entry ? { kind: 'edit', lineId, entry } : { kind: 'detail', lineId });
   }
