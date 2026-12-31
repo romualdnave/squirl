@@ -284,7 +284,7 @@
             [locked]="locked()"
             [monthKey]="key()"
             (edit)="open({ kind: 'edit', lineId: view.line.id })"
-            (addSub)="open({ kind: 'newSub', parentId: view.line.id })"
+            (addSub)="open({ kind: 'newSub', parentId: view.line.id, back: 'detail' })"
             (openSub)="open({ kind: 'detail', lineId: $event.line.id })"
             [draft]="draft()"
             (openPayment)="open({ kind: 'payment', lineId: view.line.id, paymentId: $event })"
@@ -359,6 +359,15 @@
             [monthId]="data()!.id"
             [categories]="data()!.categories"
             [line]="view"
+            [entry]="entry()"
+            (addSub)="
+              open({
+                kind: 'newSub',
+                parentId: view.line.id,
+                back: 'edit',
+                entry: $event ?? undefined,
+              })
+            "
             (changed)="changed()"
           />
         </sq-sheet>
@@ -377,8 +386,15 @@
     @case ('newSub') {
       @if (current(); as parent) {
         <sq-sheet [heading]="'line.newSubLine' | t" (closed)="close()">
+          <button sheet-before type="button" class="crumb" (click)="backFromSub(parent.line.id)">
+            ‹ {{ fromEdit() ? ('line.edit' | t) : parent.line.label }}
+          </button>
           <p sheet-tag class="muted">{{ 'line.subLineOf' | t: { line: parent.line.label } }}</p>
-          <sq-line-form [monthId]="data()!.id" [parent]="parent" (changed)="changed()" />
+          <sq-line-form
+            [monthId]="data()!.id"
+            [parent]="parent"
+            (changed)="subAdded(parent.line.id)"
+          />
         </sq-sheet>
       }
     }

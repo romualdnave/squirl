@@ -100,18 +100,22 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
 
   // A line with items: one item is paid on its own, the others all at once.
   await row(page, 'Prêts').click();
-  for (const [label, budget] of [
-    ['Prêt principal', '870'],
-    ['Assurance', '22'],
+  await page
+    .getByRole('dialog', { name: 'Prêts' })
+    .getByRole('button', { name: 'Modifier la ligne' })
+    .click();
+  for (const [from, label, budget] of [
+    ['Modifier la ligne', 'Prêt principal', '870'],
+    ['Prêts', 'Assurance', '22'],
   ]) {
     await page
-      .getByRole('dialog', { name: 'Prêts' })
+      .getByRole('dialog', { name: from })
       .getByRole('button', { name: '+ Ajouter un poste' })
       .click();
     sheet = page.getByRole('dialog', { name: 'Nouveau poste' });
     await sheet.getByLabel('Libellé').fill(label);
     await sheet.getByLabel('Budget').fill(budget);
-    await sheet.getByRole('button', { name: /^Ajouter à/ }).click();
+    await sheet.getByRole('button', { name: 'Ajouter', exact: true }).click();
   }
   sheet = page.getByRole('dialog', { name: 'Prêts' });
   await expect(sheet.getByRole('button', { name: 'Tout marquer payé · 892,00 €' })).toBeVisible();
