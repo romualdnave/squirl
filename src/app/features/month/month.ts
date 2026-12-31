@@ -1,5 +1,13 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import {
   CategoryGroup,
   Filter,
@@ -16,6 +24,7 @@ import { Move, carryDate } from '../../budget/treasury';
 import { TreasuryStore } from '../../budget/treasury-store';
 import { dayMonth } from '../../ui/dates';
 import { MonthData, Months } from '../../budget/months';
+import { shareEntry } from '../../budget/share-entry';
 import { shareStatus } from '../../budget/shares';
 import { SplitMember, split } from '../../budget/split';
 import { Auth } from '../../core/auth';
@@ -35,7 +44,9 @@ import { LineEntry, LineForm } from './line-form';
 import { LineRow } from './line-row';
 import { MonthComment } from './month-comment';
 import { MonthLock } from './month-lock';
+import { LineAdded } from './line-added';
 import { MonthSkeleton } from './month-skeleton';
+import { SplitEntry } from './split-entry';
 import { PaymentDetail } from './payment-detail';
 import { PaymentForm } from './payment-form';
 import { ReceiptForm } from './receipt-form';
@@ -54,11 +65,13 @@ type Panel =
   | { kind: 'newSub'; parentId: string; back: 'detail' | 'edit'; entry?: LineEntry }
   | { kind: 'receipt'; receiptId: string | null };
 
+/** How long the message about a new line stays, in milliseconds. */
+const ADDED = 7000;
+
 /** A month's budget: totals, filters, and the lines by category. */
 @Component({
   selector: 'sq-month',
   imports: [
-    RouterLink,
     TranslatePipe,
     MoneyPipe,
     Sheet,
@@ -72,6 +85,8 @@ type Panel =
     MonthLock,
     ShareConfirm,
     MonthSkeleton,
+    LineAdded,
+    SplitEntry,
     LoadError,
   ],
   templateUrl: './month.html',
@@ -120,6 +135,43 @@ export class Month {
   protected readonly totals = computed(() =>
     monthTotals(this.views(), this.data()?.receipts ?? []),
   );
+  /** Before its 1st: the time to build it, when lines are often added. */
+  protected readonly preparing = computed(() => today() < `${this.key()}-01`);
+  protected readonly members = computed(() => splitMembers(this.households.current()));
+  private readonly splitOf = computed<SplitMember[]>(() =>
+    this.members().map((m) => {
+      const entry = this.data()?.incomes.find((i) => i.userId === m.userId);
+      return {
+        userId: m.userId,
+        income: entry?.income ?? null,
+        manualShare: entry?.manualShare ?? null,
+      };
+    }),
+  );
+  /** Where the split stands. */
+  protected readonly entry = computed(() => {
+    const data = this.data();
+    return shareEntry({
+      budget: this.totals().budget,
+      mode: data?.splitMode ?? 'prorata',
+      members: this.splitOf(),
+      payments: data?.sharePayments ?? [],
+      source: data?.source ?? 'app',
+      closed: data?.closed ?? false,
+    });
+  });
+  /** It asks for something: a banner, instead of a row among the figures. */
+  protected readonly asks = computed(() =>
+    ['incomplete', 'due', 'over'].includes(this.entry().state),
+  );
+  /** Cents left to pay by both members. */
+  protected readonly left = computed(() => {
+    const entry = this.entry();
+    return entry.state === 'due' ? entry.amount : 0;
+  });
+  /** A line was just added: said at the foot of the screen for a moment. */
+  protected readonly added = signal(false);
+  private addedTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly progress = computed(() => {
     const { budget, paid } = this.totals();
     return budget > 0 ? Math.max(0, Math.min(100, (paid / budget) * 100)) : 0;
@@ -203,12 +255,14 @@ export class Month {
   );
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.addedTimer));
     // The same component stays when only the month in the address changes.
     effect(() => {
       this.key();
       untracked(() => {
         this.data.set(undefined);
         this.folded.set(new Set());
+        this.hideAdded();
         void this.load();
       });
     });
@@ -270,16 +324,18 @@ export class Month {
       this.months.load(key),
       this.treasury.moves(`${key}-01`, lastDay(key)),
     ]);
-    const unpaid = data ? await this.unpaidShares(data) : [];
     if (load !== this.loads) {
       return;
     }
     this.moves.set(moves);
-    this.unpaid.set(unpaid);
+    this.unpaid.set(data ? this.unpaidShares(data) : []);
     this.data.set(data);
     if (data) {
       const groups = groupByCategory(this.views(), data.categories);
-      this.shapes.set('month', { groups: groups.map((group) => group.lines.length) });
+      this.shapes.set('month', {
+        groups: groups.map((group) => group.lines.length),
+        ask: this.asks(),
+      });
     }
   }
 
@@ -287,27 +343,15 @@ export class Month {
    * The shares left unpaid on a closed month, whose figures the treasury
    * counts as paid. Not for imported months, whose shares count as paid.
    */
-  private async unpaidShares(data: MonthData): Promise<ShareToMark[]> {
+  private unpaidShares(data: MonthData): ShareToMark[] {
     if (!data.closed || data.source === 'import') {
       return [];
     }
-    const [incomes, payments] = await Promise.all([
-      this.months.incomes(data.id),
-      this.months.sharePayments(data.id),
-    ]);
-    const members = splitMembers(this.households.current());
-    const splitOf: SplitMember[] = members.map((m) => {
-      const entry = incomes.find((i) => i.userId === m.userId);
-      return {
-        userId: m.userId,
-        income: entry?.income ?? null,
-        manualShare: entry?.manualShare ?? null,
-      };
-    });
+    const members = this.members();
     const budget = monthTotals(buildLines(data.lines, data.payments), []).budget;
-    const parts = split(budget, data.splitMode, splitOf) ?? [];
+    const parts = split(budget, data.splitMode, this.splitOf()) ?? [];
     return parts.flatMap((part) => {
-      const status = shareStatus(part.share, part.userId, payments);
+      const status = shareStatus(part.share, part.userId, data.sharePayments);
       const member = members.find((m) => m.userId === part.userId)!;
       return status.state === 'due' || status.state === 'partial'
         ? [
@@ -385,7 +429,21 @@ export class Month {
     this.expanded.set(next);
   }
 
+  private hideAdded(): void {
+    clearTimeout(this.addedTimer);
+    this.added.set(false);
+  }
+
+  /** After a new line: it is said here, as the split's banner may be far above. */
+  protected async lineAdded(): Promise<void> {
+    await this.changed();
+    this.hideAdded();
+    this.added.set(true);
+    this.addedTimer = setTimeout(() => this.added.set(false), ADDED);
+  }
+
   protected open(panel: Panel): void {
+    this.hideAdded();
     this.panel.set(panel);
   }
 

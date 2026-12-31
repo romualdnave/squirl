@@ -10,9 +10,9 @@ describe('ScreenShapes', () => {
   });
 
   it('keeps each screen as it last was', () => {
-    shapes().set('month', { groups: [4, 1] });
+    shapes().set('month', { groups: [4, 1], ask: true });
     shapes().set('categories', { count: 0 });
-    expect(shapes().get('month')).toEqual({ groups: [4, 1] });
+    expect(shapes().get('month')).toEqual({ groups: [4, 1], ask: true });
     expect(shapes().get('categories')).toEqual({ count: 0 });
     expect(shapes().get('months')).toEqual(defaultShapes.months);
   });

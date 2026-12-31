@@ -56,6 +56,10 @@ export interface MonthData {
   payments: Payment[];
   receipts: Receipt[];
   categories: Category[];
+  /** Incomes and manual shares entered for the month. */
+  incomes: MonthIncome[];
+  /** The month's share payments ("Part versée"). */
+  sharePayments: SharePayment[];
 }
 
 /** What a form gives to create or change a line. Budget in cents. */
@@ -170,33 +174,36 @@ export class Months {
     if (!month) {
       return null;
     }
-    const [summary, lines, payments, receipts, categories, unlocks] = await Promise.all([
-      call(this.db.from('month_summaries').select('locked, closed').eq('id', month.id).single()),
-      call(this.db.from('lines').select(lineColumns).eq('month_id', month.id)),
-      call(
-        this.db
-          .from('payments')
-          .select('id, line_id, amount, paid_on, label, created_by, lines!inner(month_id)')
-          .eq('lines.month_id', month.id)
-          .order('created_at', { ascending: false }),
-      ),
-      call(
-        this.db
-          .from('receipts')
-          .select('id, label, amount, received_on')
-          .eq('month_id', month.id)
-          .order('received_on')
-          .order('created_at'),
-      ),
-      this.categories.ordered(),
-      call(
-        this.db
-          .from('month_unlocks')
-          .select('unlocked_by, unlocked_at, relocked_at, reason')
-          .eq('month_id', month.id)
-          .order('unlocked_at', { ascending: false }),
-      ),
-    ]);
+    const [summary, lines, payments, receipts, categories, unlocks, incomes, sharePayments] =
+      await Promise.all([
+        call(this.db.from('month_summaries').select('locked, closed').eq('id', month.id).single()),
+        call(this.db.from('lines').select(lineColumns).eq('month_id', month.id)),
+        call(
+          this.db
+            .from('payments')
+            .select('id, line_id, amount, paid_on, label, created_by, lines!inner(month_id)')
+            .eq('lines.month_id', month.id)
+            .order('created_at', { ascending: false }),
+        ),
+        call(
+          this.db
+            .from('receipts')
+            .select('id, label, amount, received_on')
+            .eq('month_id', month.id)
+            .order('received_on')
+            .order('created_at'),
+        ),
+        this.categories.ordered(),
+        call(
+          this.db
+            .from('month_unlocks')
+            .select('unlocked_by, unlocked_at, relocked_at, reason')
+            .eq('month_id', month.id)
+            .order('unlocked_at', { ascending: false }),
+        ),
+        this.incomes(month.id),
+        this.sharePayments(month.id),
+      ]);
     const state = summary as { locked: boolean; closed: boolean };
     return {
       id: month.id,
@@ -238,6 +245,8 @@ export class Months {
         receivedOn: r.received_on,
       })),
       categories,
+      incomes,
+      sharePayments,
     };
   }
 

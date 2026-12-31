@@ -78,7 +78,7 @@ test('every month is reached from "Tous les mois", under the current month, and 
   // A month opened from it leads back to it, even after its split screen.
   await past.click();
   await expect(page.getByTestId('locked')).toContainText('Mois clos');
-  await page.getByRole('link', { name: 'Répartition' }).click();
+  await page.getByTestId('split-entry').click();
   await page.getByTestId('back').click();
   await expect(page.getByTestId('back')).toHaveAccessibleName('Retour : Tous les mois');
   await page.getByTestId('back').click();
