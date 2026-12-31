@@ -286,7 +286,9 @@
             (edit)="open({ kind: 'edit', lineId: view.line.id })"
             (addSub)="open({ kind: 'newSub', parentId: view.line.id })"
             (openSub)="open({ kind: 'detail', lineId: $event.line.id })"
+            [draft]="draft()"
             (openPayment)="open({ kind: 'payment', lineId: view.line.id, paymentId: $event })"
+            (addPayment)="open({ kind: 'addPayment', lineId: view.line.id, draft: $event })"
             (changed)="refresh()"
           />
         </sq-sheet>
@@ -323,7 +325,27 @@
           >
             ‹ {{ paymentName(payment) }}
           </button>
-          <sq-payment-form [payment]="payment" [monthKey]="key()" (changed)="changed()" />
+          <sq-payment-form
+            [lineId]="payment.lineId"
+            [payment]="payment"
+            [monthKey]="key()"
+            (changed)="changed()"
+          />
+        </sq-sheet>
+      }
+    }
+    @case ('addPayment') {
+      @if (current(); as view) {
+        <sq-sheet [heading]="'payment.new' | t" (closed)="close()">
+          <button
+            sheet-before
+            type="button"
+            class="crumb"
+            (click)="open({ kind: 'detail', lineId: view.line.id, draft: draft() ?? undefined })"
+          >
+            ‹ {{ view.line.label }}
+          </button>
+          <sq-payment-form [lineId]="view.line.id" [monthKey]="key()" (changed)="changed()" />
         </sq-sheet>
       }
     }

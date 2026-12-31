@@ -39,10 +39,13 @@ import { MonthSkeleton } from './month-skeleton';
 import { PaymentDetail } from './payment-detail';
 import { PaymentForm } from './payment-form';
 import { ReceiptForm } from './receipt-form';
+import { SettleDraft } from './settle-form';
 
 type Panel =
   | { kind: 'new' }
-  | { kind: 'detail'; lineId: string }
+  /** `draft`: the amount and date being entered when a payment was about to be added. */
+  | { kind: 'detail'; lineId: string; draft?: SettleDraft }
+  | { kind: 'addPayment'; lineId: string; draft: SettleDraft | null }
   | { kind: 'edit'; lineId: string }
   | { kind: 'payment'; lineId: string; paymentId: string }
   | { kind: 'editPayment'; lineId: string; paymentId: string }
@@ -153,6 +156,11 @@ export class Month {
       if (child) return child;
     }
     return null;
+  });
+  /** The amount and date being entered, kept while a payment is being added. */
+  protected readonly draft = computed<SettleDraft | null>(() => {
+    const panel = this.panel();
+    return panel?.kind === 'detail' || panel?.kind === 'addPayment' ? (panel.draft ?? null) : null;
   });
   protected readonly parentOfCurrent = computed(() => {
     const parentId = this.current()?.line.parentId;
@@ -382,7 +390,9 @@ export class Month {
         ? panel.parentId
         : panel?.kind === 'edit'
           ? (this.current()?.line.parentId ?? panel.lineId)
-          : panel?.kind === 'payment' || panel?.kind === 'editPayment'
+          : panel?.kind === 'payment' ||
+              panel?.kind === 'editPayment' ||
+              panel?.kind === 'addPayment'
             ? panel.lineId
             : null;
     await this.load();

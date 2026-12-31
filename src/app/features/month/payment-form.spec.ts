@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Payment } from '../../budget/budget';
+import { Payment, today } from '../../budget/budget';
 import { Months } from '../../budget/months';
 import { I18n } from '../../core/i18n/i18n';
 import { PaymentForm } from './payment-form';
@@ -13,12 +13,14 @@ const expense: Payment = {
   createdBy: null,
 };
 
-function setup(payment: Payment, updatePayment = vi.fn().mockResolvedValue(undefined)) {
+function setup(payment: Payment | null, updatePayment = vi.fn().mockResolvedValue(undefined)) {
+  const addPayments = vi.fn().mockResolvedValue(undefined);
   TestBed.configureTestingModule({
-    providers: [{ provide: Months, useValue: { updatePayment } }],
+    providers: [{ provide: Months, useValue: { updatePayment, addPayments } }],
   });
   TestBed.inject(I18n).use('fr');
   const fixture = TestBed.createComponent(PaymentForm);
+  fixture.componentRef.setInput('lineId', 'line-1');
   fixture.componentRef.setInput('payment', payment);
   fixture.componentRef.setInput('monthKey', '2026-12');
   const changed = vi.fn();
@@ -36,7 +38,7 @@ function setup(payment: Payment, updatePayment = vi.fn().mockResolvedValue(undef
     await fixture.whenStable();
     fixture.detectChanges();
   };
-  return { updatePayment, changed, page, field, fill, save };
+  return { updatePayment, addPayments, changed, page, field, fill, save };
 }
 
 describe('PaymentForm', () => {
@@ -82,6 +84,21 @@ describe('PaymentForm', () => {
     fill('date', '');
     await save();
     expect(updatePayment).not.toHaveBeenCalled();
+  });
+
+  it('adds a payment when there is none to correct', async () => {
+    const { updatePayment, addPayments, changed, page, field, fill, save } = setup(null);
+    expect(field('amount').value).toBe('');
+    expect(field('date').value).toBe(today());
+    page.querySelectorAll<HTMLButtonElement>('sq-payment-kind button')[1].click();
+    fill('label', 'Avance rendue');
+    fill('amount', '40');
+    await save();
+    expect(addPayments).toHaveBeenCalledWith([
+      { lineId: 'line-1', amount: -4000, label: 'Avance rendue', paidOn: today() },
+    ]);
+    expect(updatePayment).not.toHaveBeenCalled();
+    expect(changed).toHaveBeenCalledOnce();
   });
 
   it('says so when the payment could not be saved', async () => {

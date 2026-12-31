@@ -35,6 +35,19 @@ async function pay(page: Page, sheetName: string, label: string, value: string, 
   await expect(sheet.getByTestId('payments')).toContainText(label);
 }
 
+/** Any line but an envelope: a payment is added on its own view. */
+async function payOnOwnView(page: Page, line: string, label: string, value: string) {
+  const sheet = page.getByRole('dialog', { name: line });
+  await sheet
+    .getByRole('button', { name: /^(Saisir plusieurs paiements|\+ Ajouter un paiement)$/ })
+    .click();
+  const form = page.getByRole('dialog', { name: 'Ajouter un paiement' });
+  await form.getByLabel('Libellé').fill(label);
+  await form.getByLabel('Montant').fill(value);
+  await form.getByRole('button', { name: 'Ajouter le paiement' }).click();
+  await expect(sheet.getByTestId('payments')).toContainText(label);
+}
+
 test('payments, refunds, income and the month comment', async ({ page }) => {
   await newHousehold(page, 'Noa');
   await page.getByRole('button', { name: `Commencer ${currentMonthFr()}` }).click();
@@ -81,6 +94,7 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
   await sheet.getByRole('button', { name: 'Marquer payé · 80,00 €' }).click();
   await expect(sheet.getByTestId('line-paid')).toHaveText(amount('80,00 €'));
   await expect(sheet.getByRole('button', { name: /Marquer payé/ })).toHaveCount(0);
+  await expect(sheet.getByTestId('line-settled')).toHaveText(/Payé/);
   await page.keyboard.press('Escape');
   await expect(row(page, 'Électricité')).toContainText('Payé');
 
@@ -102,7 +116,7 @@ test('payments, refunds, income and the month comment', async ({ page }) => {
   sheet = page.getByRole('dialog', { name: 'Prêts' });
   await expect(sheet.getByRole('button', { name: 'Tout marquer payé · 892,00 €' })).toBeVisible();
   await sheet.locator('li', { hasText: 'Assurance' }).click();
-  await pay(page, 'Assurance', 'Échéance', '38,40');
+  await payOnOwnView(page, 'Assurance', 'Échéance', '38,40');
   await page
     .getByRole('dialog', { name: 'Assurance' })
     .getByRole('button', { name: '‹ Prêts' })
@@ -213,4 +227,56 @@ test('a payment is shown, then corrected', async ({ page }) => {
   await expect(rows.nth(1)).toContainText('Boulangerie');
   await expect(rows.nth(1).locator('.date')).toContainText('13');
   await expect(sheet.getByTestId('line-paid')).toHaveText(amount('25,13 €'));
+});
+
+test('a line is declared paid below its budget, then opened again', async ({ page }) => {
+  await newHousehold(page, 'Noa');
+  await page.getByRole('button', { name: `Commencer ${currentMonthFr()}` }).click();
+  await addLine(page, 'Nounou', 'Charge', '545');
+  await addLine(page, 'Électricité', 'Charge', '80');
+  const todo = page.getByRole('button', { name: /^À payer/ });
+  await expect(todo).toContainText('2');
+
+  // Another amount, in one touch.
+  await row(page, 'Électricité').click();
+  const power = page.getByRole('dialog', { name: 'Électricité' });
+  await power.getByLabel('Montant payé').fill('72,50');
+  await expect(power.getByText(/^\s*7,50\s€ non dépensés/)).toBeVisible();
+  await power.getByRole('button', { name: 'Marquer payé · 72,50 €' }).click();
+  await expect(power.getByTestId('line-settled')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(todo).toContainText('1');
+
+  // Several payments: the view to add one goes back without losing the amount.
+  await row(page, 'Nounou').click();
+  const sheet = page.getByRole('dialog', { name: 'Nounou' });
+  await sheet.getByLabel('Montant payé').fill('500');
+  await sheet.getByRole('button', { name: 'Saisir plusieurs paiements' }).click();
+  await page
+    .getByRole('dialog', { name: 'Ajouter un paiement' })
+    .getByRole('button', { name: '‹ Nounou' })
+    .click();
+  await expect(sheet.getByLabel('Montant payé')).toHaveValue('500');
+  await payOnOwnView(page, 'Nounou', 'Nounou décembre', '480');
+  await payOnOwnView(page, 'Nounou', 'Avance', '40');
+  await expect(sheet.getByTestId('line-settled')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Marquer payé' }).click();
+  await expect(sheet.getByTestId('line-settled')).toHaveText(/Payé/);
+  await expect(sheet.getByTestId('line-paid')).toHaveText(amount('520,00 €'));
+  await expect(sheet.getByText('Non dépensé', { exact: true })).toBeVisible();
+  await expect(sheet.getByTestId('payments').locator('li')).toHaveCount(2);
+
+  await page.keyboard.press('Escape');
+  await expect(row(page, 'Nounou')).toContainText(/520,00\s€\s*\/\s*545,00\s€/);
+  await expect(row(page, 'Nounou')).toContainText('Payé');
+  await expect(todo).toContainText('0');
+  await expect(page.getByTestId('month-delta')).toHaveText(amount('32,50 €'));
+
+  // Still there after a reload, and it can be opened again.
+  await page.reload();
+  await row(page, 'Nounou').click();
+  await sheet.getByRole('button', { name: 'Rouvrir' }).click();
+  await expect(sheet.getByRole('button', { name: 'Marquer payé' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(todo).toContainText('1');
 });
