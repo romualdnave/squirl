@@ -1,5 +1,4 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { LineView, Payment, today } from '../../budget/budget';
 import { monthName } from '../../budget/month-key';
@@ -10,17 +9,17 @@ import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { formatCents, parseAmount } from '../../core/money';
 import { amountValidator } from '../../ui/amount';
-import { dayMonth } from '../../ui/dates';
+import { DateChip } from '../../ui/date-chip';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { PaymentKind } from './payment-kind';
 
 /**
  * The payments of a line without sub-lines, or of a sub-line, newest first,
- * with the quick entry of an expense or a refund.
+ * with the quick entry of an expense or a refund on an envelope.
  */
 @Component({
   selector: 'sq-payments',
-  imports: [ReactiveFormsModule, TranslatePipe, MoneyPipe, PaymentKind],
+  imports: [ReactiveFormsModule, TranslatePipe, MoneyPipe, PaymentKind, DateChip],
   template: `
     <p class="eyebrow section-label">{{ 'payment.list' | t }}</p>
     @if (view().payments.length) {
@@ -65,34 +64,11 @@ import { PaymentKind } from './payment-kind';
       <p class="muted">{{ 'payment.none' | t }}</p>
     }
 
-    @if (!locked()) {
+    @if (entry() && !locked()) {
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="top">
           <sq-payment-kind [(refund)]="refund" />
-          <label class="date-chip" [class.other]="paidOn() !== today()">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="3" y="5" width="18" height="16" rx="3" />
-              <path d="M3 10h18M8 3v4M16 3v4" />
-            </svg>
-            <span data-testid="payment-date">{{ dayMonth(paidOn(), locale()) }}</span>
-            <input
-              #date
-              type="date"
-              formControlName="paidOn"
-              [attr.aria-label]="'payment.date' | t"
-              (click)="openPicker(date)"
-            />
-          </label>
+          <sq-date-chip [(value)]="paidOn" />
         </div>
         <div class="entry">
           <input
@@ -188,40 +164,6 @@ import { PaymentKind } from './payment-kind';
       gap: 8px;
       margin-bottom: 8px;
     }
-    .date-chip {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      min-height: 44px;
-      margin: 0;
-      padding: 6px 11px;
-      border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      background: var(--card);
-      font-size: 15px;
-      white-space: nowrap;
-    }
-    .date-chip.other {
-      border-color: var(--pen);
-      background: var(--pen-soft);
-      color: var(--pen-dark);
-    }
-    .date-chip:focus-within {
-      outline: 2px solid var(--pen);
-      outline-offset: 1px;
-    }
-    /* The browser's own date field covers the chip, unseen: a touch opens its picker. */
-    .date-chip input {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      min-height: 0;
-      padding: 0;
-      opacity: 0;
-      cursor: pointer;
-    }
     .entry {
       display: grid;
       grid-template-columns: 1fr 120px 48px;
@@ -253,6 +195,8 @@ export class Payments {
 
   readonly view = input.required<LineView>();
   readonly locked = input(false);
+  /** Whether payments are added right here, as on an envelope. */
+  readonly entry = input(true);
   /** The month of the budget: "2026-12". */
   readonly monthKey = input.required<string>();
   readonly changed = output<void>();
@@ -265,13 +209,9 @@ export class Payments {
   protected readonly form = inject(NonNullableFormBuilder).group({
     label: [''],
     amount: ['', [amountValidator({ required: true, min: 1, locale: this.i18n.locale })]],
-    paidOn: [today()],
   });
-  private readonly pickedOn = toSignal(this.form.controls.paidOn.valueChanges, {
-    initialValue: today(),
-  });
-  /** The date of the payment to add; a cleared field means today. */
-  protected readonly paidOn = computed(() => this.pickedOn() || today());
+  /** The date of the payment to add. */
+  protected readonly paidOn = signal(today());
   /** A date picked outside the month of the budget: accepted, with a reminder. */
   protected readonly outside = computed(
     () => this.paidOn() !== today() && !this.paidOn().startsWith(this.monthKey()),
@@ -279,9 +219,6 @@ export class Payments {
   protected readonly monthLabel = computed(() =>
     monthName(this.monthKey(), this.i18n.locale(), true),
   );
-  protected readonly today = today;
-  protected readonly dayMonth = dayMonth;
-  protected readonly locale = this.i18n.locale;
 
   private readonly dayFormat = computed(
     () => new Intl.DateTimeFormat(this.i18n.locale(), { day: 'numeric' }),
@@ -317,15 +254,6 @@ export class Payments {
       .replace('.', '');
   }
 
-  /** On a computer, a click on a date field only opens its picker on the icon, hidden here. */
-  protected openPicker(field: HTMLInputElement): void {
-    try {
-      field.showPicker?.();
-    } catch {
-      // The field stays usable from the keyboard.
-    }
-  }
-
   async submit(): Promise<void> {
     if (this.busy()) {
       return;
@@ -345,7 +273,8 @@ export class Payments {
           paidOn: this.paidOn(),
         },
       ]);
-      this.form.reset({ paidOn: today() });
+      this.form.reset();
+      this.paidOn.set(today());
       this.refund.set(false);
     });
   }

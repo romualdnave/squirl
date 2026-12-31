@@ -8,7 +8,7 @@ import {
   matchesFilter,
   monthTotals,
   statusOf,
-  toMarkPaid,
+  toMarkAllPaid,
   today,
 } from './budget';
 
@@ -23,6 +23,7 @@ function line(id: string, budget: number, extra: Partial<Line> = {}): Line {
     comment: null,
     position: 0,
     recurring: true,
+    settled: false,
     ...extra,
   };
 }
@@ -44,6 +45,16 @@ describe('statusOf', () => {
     [0, -500, 'unbudgeted'],
   ] as const)('budget %d, paid %d → %s', (budget, paid, status) => {
     expect(statusOf(budget, paid)).toBe(status);
+  });
+
+  it.each([
+    [54500, 52000, 'paid'],
+    [54500, 0, 'paid'],
+    [54500, -4000, 'paid'],
+    [54500, 60000, 'over'],
+    [0, 0, 'none'],
+  ] as const)('declared paid: budget %d, paid %d → %s', (budget, paid, status) => {
+    expect(statusOf(budget, paid, true)).toBe(status);
   });
 
   it('counts paid, over, unbudgeted and empty lines as settled', () => {
@@ -126,6 +137,32 @@ describe('buildLines', () => {
     expect(monthTotals([view], []).budget).toBe(4520);
   });
 
+  it('leaves the filters and the count once declared paid, with what is left kept', () => {
+    const views = buildLines(
+      [line('nanny', 54500, { settled: true })],
+      [pay('nanny', 48000), pay('nanny', 4000)],
+    );
+    expect(views[0]).toMatchObject({ status: 'paid', paid: 52000, delta: 2500 });
+    expect(matchesFilter(views[0], 'todo')).toBe(false);
+    expect(monthTotals(views, [])).toMatchObject({ settled: 1, todo: 0, delta: 2500 });
+  });
+
+  it('never takes an envelope as declared paid', () => {
+    const lines = [line('food', 40000, { kind: 'envelope', settled: true })];
+    expect(buildLines(lines, [pay('food', 100)])[0].status).toBe('partial');
+  });
+
+  it('is paid under budget once each sub-line is', () => {
+    const lines = (settled: boolean) => [
+      line('loans', 0),
+      line('main', 87000, { parentId: 'loans' }),
+      line('insurance', 2200, { parentId: 'loans', position: 1, settled }),
+    ];
+    const payments = [pay('main', 87000), pay('insurance', 2000)];
+    expect(buildLines(lines(false), payments)[0].status).toBe('partial');
+    expect(buildLines(lines(true), payments)[0]).toMatchObject({ status: 'paid', delta: 200 });
+  });
+
   it('treats a line whose sub-lines are all paid exactly as paid even if one is over', () => {
     const [view] = buildLines(
       [
@@ -190,18 +227,7 @@ describe('expectedDelta', () => {
   });
 });
 
-describe('toMarkPaid', () => {
-  it('pays what is left on a simple line', () => {
-    const [view] = buildLines([line('a', 10000)], [pay('a', 2500)]);
-    expect(toMarkPaid(view)).toEqual([{ lineId: 'a', amount: 7500 }]);
-  });
-
-  it('creates nothing when the line is settled or over', () => {
-    expect(toMarkPaid(buildLines([line('a', 100)], [pay('a', 100)])[0])).toEqual([]);
-    expect(toMarkPaid(buildLines([line('a', 100)], [pay('a', 300)])[0])).toEqual([]);
-    expect(toMarkPaid(buildLines([line('a', 0)], [])[0])).toEqual([]);
-  });
-
+describe('toMarkAllPaid', () => {
   it('pays the budget of each sub-line without a payment', () => {
     const [view] = buildLines(
       [
@@ -210,10 +236,11 @@ describe('toMarkPaid', () => {
         line('works', 9000, { parentId: 'loans', position: 1 }),
         line('insurance', 2200, { parentId: 'loans', position: 2 }),
         line('empty', 0, { parentId: 'loans', position: 3 }),
+        line('fees', 3000, { parentId: 'loans', position: 4, settled: true }),
       ],
       [pay('insurance', 1000)],
     );
-    expect(toMarkPaid(view)).toEqual([
+    expect(toMarkAllPaid(view)).toEqual([
       { lineId: 'main', amount: 87000 },
       { lineId: 'works', amount: 9000 },
     ]);
