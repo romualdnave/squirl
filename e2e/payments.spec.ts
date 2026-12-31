@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { currentMonthFr, newHousehold } from './support';
+import { currentMonthFr, kinds, newHousehold } from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -15,7 +15,7 @@ async function addLine(page: Page, label: string, kind: string, budget: string) 
   await page.getByRole('button', { name: 'Ajouter une ligne' }).click();
   const sheet = page.getByRole('dialog', { name: 'Nouvelle ligne' });
   await sheet.getByLabel('Libellé').fill(label);
-  await sheet.getByText(kind, { exact: true }).click();
+  await sheet.getByLabel('Type').selectOption(kinds[kind]);
   await sheet.getByLabel('Budget').fill(budget);
   await sheet.getByRole('button', { name: /^Ajouter à / }).click();
   await expect(sheet).toHaveCount(0);
