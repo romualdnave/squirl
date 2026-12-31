@@ -292,7 +292,11 @@ function event(n: Notification, lang: Lang): Event {
       const rest = money(num(d.rest), lang);
       // Part of the share is paid: it rose since.
       const partial = num(d.paid) > 0;
-      const closes = d.last ? (fr ? ' Le mois se clôt ce soir.' : ' The month closes tonight.') : '';
+      const closes = d.last
+        ? fr
+          ? ' Le mois se clôt ce soir.'
+          : ' The month closes tonight.'
+        : '';
       return {
         ...base,
         rank: 2,
