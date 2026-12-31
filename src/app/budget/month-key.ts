@@ -41,6 +41,12 @@ export function monthOnly(key: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(year, month - 1, 1));
 }
 
+/** "déc." or "Dec", next to an amount. */
+export function monthShort(key: string, locale: string): string {
+  const [year, month] = key.split('-').map(Number);
+  return new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(year, month - 1, 1));
+}
+
 /**
  * Which month the household home offers to prepare, if any: the current month
  * when the household has none yet or the latest one is older; the next month

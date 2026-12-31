@@ -36,6 +36,7 @@ function keyboardOpen(): boolean {
     ></div>
     <section
       class="sheet"
+      [class.flush]="flush()"
       role="dialog"
       aria-modal="true"
       [attr.aria-label]="heading()"
@@ -104,6 +105,13 @@ function keyboardOpen(): boolean {
       padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
       transition: transform 180ms ease-out;
     }
+    /* The content has its own foot, down to the edge of the screen. */
+    .sheet.flush {
+      padding-bottom: 0;
+    }
+    .sheet.flush .body {
+      scroll-padding-bottom: 176px;
+    }
     .sheet.dragging {
       transition: none;
     }
@@ -146,6 +154,8 @@ function keyboardOpen(): boolean {
 })
 export class Sheet implements OnDestroy {
   readonly heading = input.required<string>();
+  /** Leaves no margin under the content, which ends with a foot of its own. */
+  readonly flush = input(false);
   readonly closed = output<void>();
 
   /** How far the sheet is pulled down, in pixels. */

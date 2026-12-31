@@ -68,6 +68,14 @@ export interface LineDraft {
   recurring: boolean;
 }
 
+/** What is decided while preparing a month, about the lines of the one before, by their ids. */
+export interface PrepareChoices {
+  /** The budgets that change, in cents. */
+  budgets: ReadonlyMap<string, number>;
+  /** The one-off lines to copy as well, for this month only. */
+  takenBack: string[];
+}
+
 interface LineRow {
   id: string;
   parent_id: string | null;
@@ -79,6 +87,7 @@ interface LineRow {
   position: number;
   recurring: boolean;
   settled: boolean;
+  previous_budget: number | null;
 }
 
 interface PaymentRow {
@@ -91,7 +100,7 @@ interface PaymentRow {
 }
 
 const lineColumns =
-  'id, parent_id, category_id, label, kind, budget, comment, position, recurring, settled';
+  'id, parent_id, category_id, label, kind, budget, comment, position, recurring, settled, previous_budget';
 
 function toLine(row: LineRow): Line {
   return {
@@ -105,6 +114,7 @@ function toLine(row: LineRow): Line {
     position: row.position,
     recurring: row.recurring,
     settled: row.settled,
+    previousBudget: row.previous_budget === null ? null : toCents(row.previous_budget),
   };
 }
 
@@ -148,8 +158,16 @@ export class Months {
   }
 
   /** Prepares a month from the previous one (or empty) and returns its id. */
-  async prepare(key: string): Promise<string> {
-    return (await call(this.db.rpc('prepare_month', { p_month: keyToDate(key) }))) as string;
+  async prepare(key: string, choices?: PrepareChoices): Promise<string> {
+    return (await call(
+      this.db.rpc('prepare_month', {
+        p_month: keyToDate(key),
+        p_budgets: Object.fromEntries(
+          [...(choices?.budgets ?? [])].map(([id, budget]) => [id, toEuros(budget)]),
+        ),
+        p_extra: choices?.takenBack ?? [],
+      }),
+    )) as string;
   }
 
   /** Everything the month screen shows, or null when the month does not exist. */

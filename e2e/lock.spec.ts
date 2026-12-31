@@ -68,7 +68,7 @@ test('a month is prepared from its comments; a closed month is locked', async ({
   await expect(sheet.locator('li[data-line="Électricité"]')).toContainText(
     'Passer à 95 € le mois prochain',
   );
-  await expect(sheet.locator('li[data-line="Cadeau"]')).toHaveCount(0);
+  await expect(sheet.getByTestId('prepare-one-offs')).toContainText('Une seule fois');
   await expect(sheet.getByLabel('Budget de Électricité')).toHaveValue('80,00');
   await sheet.getByLabel('Budget de Électricité').fill('95');
   await sheet.getByRole('button', { name: `Préparer ${currentMonthFr()}` }).click();
