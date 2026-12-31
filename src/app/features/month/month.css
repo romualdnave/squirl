@@ -1,8 +1,22 @@
 :host {
+  padding-bottom: 16px;
+}
+/* Room for the button at the foot of a month in preparation. */
+:host:has(.dock) {
   padding-bottom: 96px;
 }
 .stats {
   padding: 14px 16px;
+}
+.stats:has(sq-split-entry) {
+  padding-bottom: 0;
+}
+.add-line {
+  margin-top: 18px;
+}
+.add-line .btn {
+  min-height: 48px;
+  margin: 0;
 }
 .figures {
   display: grid;
@@ -143,22 +157,9 @@
   padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
   background: linear-gradient(to top, var(--paper) 70%, transparent);
 }
-.dock {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-}
 .dock .btn {
-  margin-top: 0;
+  margin: 0 auto;
   max-width: 520px;
-}
-.dock .btn.primary {
-  flex: 1;
-}
-.dock .btn.secondary {
-  flex: none;
-  width: auto;
-  padding-inline: 18px;
 }
 .crumb {
   border: 0;

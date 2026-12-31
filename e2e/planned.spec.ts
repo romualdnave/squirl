@@ -61,7 +61,7 @@ test('a household is prepared for the planned member, who takes the place on joi
   await line.getByLabel('Budget').fill('2160');
   await line.getByRole('button', { name: /^Ajouter à / }).click();
   await expect(line).toHaveCount(0);
-  await page.getByRole('link', { name: 'Répartition' }).click();
+  await page.getByTestId('split-entry').click();
   await expect(page.getByTestId('alone-card')).toHaveCount(0);
   await expect(card(page, 'Sami').getByTestId('planned-note')).toHaveText(
     'Place prévue · vous saisissez son revenu',
@@ -150,7 +150,7 @@ test('a household of one plans the second member from the split, or removes the 
     'Vous tenez ce budget à deux ?',
   );
   await page.getByRole('button', { name: `+ Commencer ${currentMonthFr()}` }).click();
-  await page.getByRole('link', { name: 'Répartition' }).click();
+  await page.getByTestId('split-entry').click();
 
   // Alone: the card offers to plan the second member, and goes once it is.
   const alone = page.getByTestId('alone-card');

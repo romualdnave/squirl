@@ -50,7 +50,7 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
   await sheet.getByRole('button', { name: /^Ajouter à / }).click();
   await expect(sheet).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Répartition' }).click();
+  await page.getByTestId('split-entry').click();
   await expect(page.getByRole('heading', { name: 'Répartition' })).toBeVisible();
   await expect(page.getByTestId('split-budget')).toContainText(/2\s589,00\s€/);
   await expect(page.getByRole('button', { name: 'Prorata' })).toHaveAttribute(

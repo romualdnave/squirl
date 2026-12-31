@@ -637,17 +637,15 @@ export class Split {
   private async read(load: number): Promise<void> {
     const data = await this.months.load(this.key());
     if (data) {
-      const [incomes, previous, sharePayments, requests] = await Promise.all([
-        this.months.incomes(data.id),
+      const [previous, requests] = await Promise.all([
         this.months.previousIncomes(this.key()),
-        this.months.sharePayments(data.id),
         this.months.requests(data.id),
       ]);
       if (load !== this.loads) {
         return;
       }
-      this.incomes.set(incomes);
-      this.sharePayments.set(sharePayments);
+      this.incomes.set(data.incomes);
+      this.sharePayments.set(data.sharePayments);
       this.requests.set(requests);
       this.previous.set(previous);
     } else if (load !== this.loads) {
