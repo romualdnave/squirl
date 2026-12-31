@@ -16,6 +16,7 @@ describe('MonthReturn', () => {
       'month/:key/split',
       'categories',
       'profile',
+      'notices',
       'notifications',
       'whats-new',
     ];
@@ -36,6 +37,7 @@ describe('MonthReturn', () => {
       '/month/2026-09',
       '/categories?from=2026-09',
       '/profile',
+      '/notices',
       '/notifications',
       '/month/2026-09',
     ]) {

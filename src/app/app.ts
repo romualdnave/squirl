@@ -17,6 +17,7 @@ import { PageHead } from './core/page-head';
 import { Supabase } from './core/supabase';
 import { Opening } from './features/opening/opening';
 import { MissingConfig } from './features/setup/missing-config';
+import { Bell } from './ui/bell';
 import { LangMenu } from './ui/lang-menu';
 import { Logo } from './ui/logo';
 import { ProfileAvatar } from './ui/profile-avatar';
@@ -33,6 +34,7 @@ const profilePages = ['/profile', '/notifications', '/whats-new'];
     RouterOutlet,
     Logo,
     LangMenu,
+    Bell,
     ProfileAvatar,
     TopBar,
     MissingConfig,
@@ -79,7 +81,10 @@ const profilePages = ['/profile', '/notifications', '/whats-new'];
           <span class="wordmark"><sq-logo [size]="22" /><span>Squirl</span></span>
         }
         @if (showAvatar()) {
-          <sq-profile-avatar />
+          <div class="tools">
+            <sq-bell [list]="screen() === '/notices'" />
+            <sq-profile-avatar />
+          </div>
         } @else if (avatarPending()) {
           <i class="sk avatar"></i>
         }
@@ -127,7 +132,9 @@ export class App {
     !this.path() && this.auth.returning ? this.requested() : null,
   );
   /** The screen shown, or being opened. */
-  private readonly screen = computed(() => this.path() || (this.opening()?.split(/[?#]/)[0] ?? ''));
+  protected readonly screen = computed(
+    () => this.path() || (this.opening()?.split(/[?#]/)[0] ?? ''),
+  );
 
   constructor() {
     this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
@@ -152,8 +159,8 @@ export class App {
     this.signedOut() || this.openingError() ? null : this.pageHead.of(this.screen()),
   );
   /**
-   * Every signed-in screen opens the profile from the header, except the
-   * profile and the screens reached from it.
+   * Every signed-in screen opens the notifications and the profile from the
+   * header, except the profile and the screens reached from it.
    */
   protected readonly showAvatar = computed(
     () => !!this.auth.user() && !profilePages.includes(this.screen()),

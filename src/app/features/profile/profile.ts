@@ -7,7 +7,6 @@ import { TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { Onboarding } from '../../core/onboarding';
 import { Push, PushState } from '../../core/push';
-import { WhatsNew } from '../../core/whats-new';
 import { LangSwitch } from '../../ui/lang-switch';
 import { Sheet } from '../../ui/sheet';
 import { EmailForm } from './email-form';
@@ -106,9 +105,6 @@ const pushStateKeys: Record<PushState, MessageKey> = {
       <li>
         <a routerLink="/whats-new" class="row-link">
           {{ 'notes.title' | t }}
-          @if (notes.unread()) {
-            <span class="dot" [attr.aria-label]="'notes.unread' | t"></span>
-          }
           <span class="muted version">{{ version }}</span>
         </a>
       </li>
@@ -223,12 +219,6 @@ const pushStateKeys: Record<PushState, MessageKey> = {
       margin-left: auto;
       font-weight: 400;
     }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--danger);
-    }
   `,
 })
 export class Profile {
@@ -237,7 +227,6 @@ export class Profile {
   protected readonly pushStateKey = computed(() => pushStateKeys[this.push.state()]);
   private readonly households = inject(Households);
   protected readonly onboarding = inject(Onboarding);
-  protected readonly notes = inject(WhatsNew);
   protected readonly version = latestRelease;
 
   protected readonly household = this.households.current;

@@ -7,7 +7,8 @@ select set_eq(
      where pubname = 'supabase_realtime' and schemaname = 'public' $$,
   array[
     'households', 'household_members', 'planned_members', 'categories', 'months',
-    'month_members', 'lines', 'payments', 'receipts', 'treasury_moves', 'share_payments'
+    'month_members', 'lines', 'payments', 'receipts', 'treasury_moves', 'share_payments',
+    'notices'
   ],
   'the households and their data stream to the other device'
 );

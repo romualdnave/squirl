@@ -148,6 +148,16 @@ describe('Live', () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 
+  it('tells the member’s own notifications apart: the open screen does not reload', async () => {
+    const { live, households, channels } = setup();
+    households.current.set(household('h1'));
+    TestBed.tick();
+    channels[0].handlers.get('notices')!();
+    await vi.advanceTimersByTimeAsync(settleDelay);
+    expect(live.notices()).toBe(1);
+    expect(live.version()).toBe(0);
+  });
+
   it('stops listening after sign-out', async () => {
     const { live, households, channels, removed } = setup();
     households.current.set(household('h1'));

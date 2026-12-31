@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { Households } from './households';
 import { I18n } from './i18n/i18n';
+import { fromNotice } from './notices-return';
 import { PageHead } from './page-head';
 
 @Component({ template: '' })
@@ -46,7 +47,7 @@ describe('PageHead', () => {
     expect(head('/treasury/history')).toEqual(['Historique', '/treasury', 'Trésorerie']);
     expect(head('/household')).toEqual(['Réglages du foyer', '/home', 'Foyer']);
     expect(head('/categories')).toEqual(['Catégories', '/household', 'Réglages du foyer']);
-    expect(head('/notifications')).toEqual(['Notifications', '/profile', 'Profil']);
+    expect(head('/notifications')).toEqual(['Régler les notifications', '/profile', 'Profil']);
     expect(head('/whats-new')).toEqual(['Nouveautés', '/profile', 'Profil']);
   });
 
@@ -66,6 +67,28 @@ describe('PageHead', () => {
     await router.navigateByUrl('/treasury/history');
     await router.navigateByUrl('/profile');
     expect(head('/profile')).toEqual([null, '/treasury/history', 'Historique']);
+  });
+
+  it('leads the notifications back to where their bell was, and what they open back to them', async () => {
+    const { head, router } = setup();
+    expect(head('/notices')).toEqual(['Notifications', '/home', 'Foyer']);
+    await router.navigateByUrl('/treasury');
+    await router.navigateByUrl('/notices');
+    expect(head('/notices')).toEqual(['Notifications', '/treasury', 'Trésorerie']);
+    await router.navigateByUrl('/month/2026-12?line=l1', { state: fromNotice });
+    expect(head('/month/2026-12')).toEqual(['Décembre 2026', '/notices', 'Notifications']);
+    expect(head('/month/2026-12/split')).toEqual([
+      'Répartition',
+      '/month/2026-12',
+      'Décembre 2026',
+    ]);
+    await router.navigateByUrl('/notices');
+    await router.navigateByUrl('/notifications');
+    expect(head('/notifications')).toEqual([
+      'Régler les notifications',
+      '/notices',
+      'Notifications',
+    ]);
   });
 
   it('leads the profile back to the start without a household', () => {

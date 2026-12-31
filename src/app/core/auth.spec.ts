@@ -34,6 +34,7 @@ describe('Auth', () => {
           locale: expect.any(String),
           invite: 'oak-fern-123',
           lastSeenRelease: latestRelease,
+          joinedRelease: latestRelease,
         },
       },
     });

@@ -98,7 +98,7 @@ test('notifications are turned on from the home card, then chosen type by type',
   expect(devices).toEqual([{ endpoint: await endpoint(page), device: 'Android · Chrome' }]);
 
   await card.getByRole('link', { name: 'Choisir les notifications' }).click();
-  await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Régler les notifications' })).toBeVisible();
   const device = page.getByRole('switch', { name: /Recevoir les notifications/ });
   await expect(device).toBeChecked();
   await expect(page.getByText(/Android · Chrome · depuis le/)).toBeVisible();

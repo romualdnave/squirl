@@ -4,13 +4,40 @@
 
 export type Lang = 'fr' | 'en';
 
+/** What a notification is about; each type fills its own part. Written by the database. */
+export interface Data {
+  name?: unknown;
+  household?: unknown;
+  author?: unknown;
+  label?: unknown;
+  category?: unknown;
+  kind?: unknown;
+  amount?: unknown;
+  line?: unknown;
+  receipt?: unknown;
+  lines?: unknown;
+  budget?: unknown;
+  mode?: unknown;
+  planned?: unknown;
+  share?: unknown;
+  coefficient?: unknown;
+  before?: unknown;
+  paid?: unknown;
+  paidOn?: unknown;
+  rest?: unknown;
+  holderRest?: unknown;
+  last?: unknown;
+  delta?: unknown;
+  treasury?: unknown;
+}
+
 /** A notification taken from the outbox, as push_claim returns it. */
 export interface Notification {
   id: number;
   type: string;
   /** "2027-01-01", or null. */
   month: string | null;
-  data: Record<string, unknown>;
+  data: Data;
   createdAt: string;
 }
 
@@ -105,7 +132,7 @@ function key(month: string): string {
 }
 
 /** The operation a month link points at: its line, or its income entry. */
-function operation(month: string, data: Record<string, unknown>): string {
+function operation(month: string, data: Data): string {
   const target = data.line
     ? `?line=${encodeURIComponent(str(data.line))}`
     : data.receipt
@@ -493,6 +520,28 @@ function entries(notifications: Notification[], lang: Lang): Event {
     line: `${title}${fr ? ' :' : ':'} ${totals.join(', ')}.`,
     url: targets.size === 1 ? [...targets][0] : `#/month/${key(month)}`,
   };
+}
+
+/** A row of the history of notifications, as the database keeps it (public.notices). */
+export interface Notice {
+  type: string;
+  month: string | null;
+  /** The data of the notification, or of each entry sent together, oldest first. */
+  entries: Data[];
+}
+
+/**
+ * What a notice says in the app's list: the same words as on the phone, alone.
+ * Null for a type this version does not know.
+ */
+export function noticeText({ type, month, entries: data }: Notice, lang: Lang): Message | null {
+  const all = data.map((d, id) => ({ id, type, month, data: d, createdAt: '' }));
+  if (!all.length) {
+    return null;
+  }
+  const told =
+    type === 'N3' && all.length > 1 ? entries(all, lang) : event(all[all.length - 1], lang);
+  return told.tag === 'test' ? null : strip(told);
 }
 
 // -----------------------------------------------------------------------------
