@@ -19,7 +19,7 @@ import {
   monthTotals,
   today,
 } from '../../budget/budget';
-import { addMonths, monthOnly } from '../../budget/month-key';
+import { addMonths, monthKey, monthOnly } from '../../budget/month-key';
 import { Move, carryDate } from '../../budget/treasury';
 import { TreasuryStore } from '../../budget/treasury-store';
 import { dayMonth } from '../../ui/dates';
@@ -128,6 +128,11 @@ export class Month {
 
   protected readonly monthLabel = computed(() => monthOnly(this.key(), this.i18n.locale()));
   protected readonly locked = computed(() => this.data()?.locked ?? false);
+  /** Before its first day, the month is being prepared. Read again with each load. */
+  protected readonly preparing = computed(() => {
+    this.data();
+    return this.key() > monthKey(new Date());
+  });
   protected readonly views = computed(() => {
     const data = this.data();
     return data ? buildLines(data.lines, data.payments) : [];

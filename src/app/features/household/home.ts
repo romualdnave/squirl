@@ -283,6 +283,7 @@ import { PushCard } from './push-card';
       @if (preparing(); as preparing) {
         <sq-sheet
           [heading]="'prepare.title' | t: { month: name(preparing.key, true) }"
+          [flush]="true"
           (closed)="this.preparing.set(null)"
         >
           <sq-prepare

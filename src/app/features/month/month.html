@@ -126,6 +126,7 @@
                 <sq-line-row
                   [view]="view"
                   [expanded]="expanded().has(view.line.id)"
+                  [preparing]="preparing()"
                   (toggle)="toggle(view.line.id)"
                   (open)="open({ kind: 'detail', lineId: view.line.id })"
                 />
@@ -136,6 +137,7 @@
                         <sq-line-row
                           [view]="child"
                           [sub]="true"
+                          [preparing]="preparing()"
                           (open)="open({ kind: 'detail', lineId: child.line.id })"
                         />
                       </li>
