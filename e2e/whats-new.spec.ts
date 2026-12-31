@@ -48,14 +48,14 @@ test('what’s new shows the releases and remembers they were read', async ({ pa
   // The new version is announced among the notifications, and only there.
   await expect(bell).toHaveAccessibleName('Notifications, 1 non lue');
   await bell.click();
-  const announced = page.getByRole('link', { name: /Nouveautés de Squirl 1\.6\.0/ });
-  await expect(announced).toContainText('Payé, même moins cher que prévu');
+  const announced = page.getByRole('link', { name: /Nouveautés de Squirl 1\.7\.0/ });
+  await expect(announced).toContainText('Des notifications à relire');
   await expect(announced.getByLabel('Non lue')).toBeVisible();
   await announced.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nouveautés');
   // Every release, the latest first, each unread.
-  const latest = page.locator('[data-version="1.6.0"]');
-  await expect(latest.getByRole('heading')).toHaveText('Payé, même moins cher que prévu');
+  const latest = page.locator('[data-version="1.7.0"]');
+  await expect(latest.getByRole('heading')).toHaveText('Des notifications à relire');
   await expect(latest).toContainText('Nouveau');
   const release = page.locator('[data-version="1.0.0"]');
   await expect(release.getByRole('heading')).toHaveText('Première version');
@@ -74,7 +74,7 @@ test('what’s new shows the releases and remembers they were read', async ({ pa
   // The profile keeps its row, with the version, and leads back to itself.
   await page.getByTestId('profile-link').click();
   const row = page.getByRole('link', { name: /Nouveautés/ });
-  await expect(row).toContainText('1.6.0');
+  await expect(row).toContainText('1.7.0');
   await row.click();
   await expect(page.getByRole('link', { name: 'Retour : Profil' })).toBeVisible();
 });

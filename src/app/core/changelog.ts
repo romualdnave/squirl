@@ -21,6 +21,32 @@ export interface Release {
  */
 export const releases: readonly Release[] = [
   {
+    version: '1.7.0',
+    date: '2026-12-31',
+    fr: {
+      title: 'Des notifications à relire',
+      items: [
+        'Une cloche, à côté du profil, ouvre vos notifications des 90 derniers jours, même si elles sont bloquées sur votre téléphone. Les nouveautés de Squirl y sont annoncées aussi.',
+        'En préparant un mois, tous les budgets s’ajustent avant de le créer, avec le total et l’écart avec le mois précédent. Une ligne ponctuelle peut être reprise pour ce mois seulement.',
+        'Dans un mois, un bandeau sous les chiffres dit ce qu’il reste à verser et ouvre la répartition. « Ajouter une ligne » est maintenant après la dernière catégorie.',
+        'Tant que votre part n’est pas entièrement versée, un rappel arrive trois jours après son dernier changement, puis chaque semaine, et le jour où le mois se clôt.',
+        'Quand une part est déjà versée, changer la répartition montre d’abord ce qu’il restera à verser ou ce qui est versé en trop, puis demande de confirmer.',
+        'Le premier poste d’une ligne s’ajoute depuis « Modifier la ligne », sous le budget.',
+      ],
+    },
+    en: {
+      title: 'Notifications to read again',
+      items: [
+        'A bell, next to the profile, opens your notifications of the last 90 days, even if they are blocked on your phone. What is new in Squirl is announced there too.',
+        'When you prepare a month, every budget can be adjusted before it is created, with the total and the difference from the month before. A one-off line can be carried over for this month only.',
+        'In a month, a banner under the figures says what is left to pay and opens the split. “Add a line” now comes after the last category.',
+        'Until your share is fully paid, a reminder comes three days after it last changed, then every week, and on the day the month closes.',
+        'Once a share is paid, changing the split first shows what will be left to pay or is paid too much, then asks you to confirm.',
+        'The first item of a line is added from “Edit the line”, under the budget.',
+      ],
+    },
+  },
+  {
     version: '1.6.0',
     date: '2026-12-31',
     fr: {
