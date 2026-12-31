@@ -1,17 +1,19 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { LineView, toMarkPaid, today } from '../../budget/budget';
+import { LineView, toMarkAllPaid, today } from '../../budget/budget';
 import { Months } from '../../budget/months';
 import { errorMessage } from '../../core/errors';
 import { TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
 import { MoneyPipe } from '../../ui/money.pipe';
+import { StatusPill } from '../../ui/status-pill';
 import { LineRow } from './line-row';
 import { Payments } from './payments';
+import { SettleDraft, SettleForm } from './settle-form';
 
 /** The body of a line's sheet: budget, paid, what is left, its sub-lines and comment. */
 @Component({
   selector: 'sq-line-detail',
-  imports: [TranslatePipe, MoneyPipe, LineRow, Payments],
+  imports: [TranslatePipe, MoneyPipe, LineRow, Payments, SettleForm, StatusPill],
   template: `
     <div class="stats">
       <div class="stat">
@@ -29,7 +31,9 @@ import { Payments } from './payments';
         </div>
       } @else {
         <div class="stat good">
-          <span class="eyebrow">{{ 'line.left' | t }}</span>
+          <span class="eyebrow">{{
+            (view().status === 'paid' && view().delta > 0 ? 'line.unspent' : 'line.left') | t
+          }}</span>
           <b data-testid="line-left">{{ view().delta | money }}</b>
         </div>
       }
@@ -66,24 +70,60 @@ import { Payments } from './payments';
       }
     } @else {
       @if (view().children.length === 0) {
-        <sq-payments
-          [view]="view()"
-          [locked]="locked()"
-          [monthKey]="monthKey()"
-          (changed)="changed.emit()"
-          (opened)="openPayment.emit($event)"
-        />
+        @if (paid()) {
+          <div class="settled" data-testid="line-settled">
+            <sq-status status="paid" />
+            @if (view().delta > 0 && !locked()) {
+              <button type="button" (click)="reopen()" [disabled]="busy()">
+                {{ 'line.reopen' | t }}
+              </button>
+            }
+          </div>
+        }
+        @if (unpaid()) {
+          <sq-settle-form
+            [view]="view()"
+            [monthKey]="monthKey()"
+            [draft]="draft()"
+            (changed)="changed.emit()"
+            (several)="addPayment.emit($event)"
+          />
+        } @else {
+          <sq-payments
+            [view]="view()"
+            [locked]="locked()"
+            [entry]="envelope()"
+            [monthKey]="monthKey()"
+            (changed)="changed.emit()"
+            (opened)="openPayment.emit($event)"
+          />
+        }
       }
 
       @if (!locked()) {
-        @if (markable() > 0) {
-          <button class="btn primary mark" type="button" (click)="markPaid()" [disabled]="busy()">
-            ✓
-            {{
-              (view().children.length ? 'payment.markAllPaid' : 'payment.markPaid')
-                | t: { amount: (markable() | money: 'eur') }
-            }}
+        @if (view().children.length) {
+          @if (markable() > 0) {
+            <button
+              class="btn primary mark"
+              type="button"
+              (click)="markAllPaid()"
+              [disabled]="busy()"
+            >
+              ✓ {{ 'payment.markAllPaid' | t: { amount: (markable() | money: 'eur') } }}
+            </button>
+          }
+        } @else if (!envelope() && !unpaid()) {
+          <button class="btn link" type="button" (click)="addPayment.emit(null)">
+            + {{ 'payment.new' | t }}
           </button>
+          @if (view().status === 'todo' || view().status === 'partial') {
+            <button class="btn primary mark" type="button" (click)="markPaid()" [disabled]="busy()">
+              ✓ {{ 'payment.markPaidOnly' | t }}
+            </button>
+            <p class="hint unspent">
+              {{ 'payment.unspent' | t: { amount: (view().delta | money: 'eur') } }}
+            </p>
+          }
         }
         @if (error(); as error) {
           <p class="form-error" role="alert">{{ error | t }}</p>
@@ -147,6 +187,30 @@ import { Payments } from './payments';
       width: 100%;
       margin-top: 16px;
     }
+    .unspent {
+      text-align: center;
+    }
+    .settled {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 48px;
+      margin-top: 14px;
+      padding: 4px 4px 4px 6px;
+      border-radius: 12px;
+      background: var(--pen-soft);
+      color: var(--pen-dark);
+    }
+    .settled button {
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: 600 14px var(--font-text);
+      text-decoration: underline;
+      cursor: pointer;
+    }
     .explain {
       margin-top: 14px;
       border: 1px solid var(--line);
@@ -162,11 +226,15 @@ export class LineDetail {
   readonly locked = input(false);
   /** The month of the budget: "2026-12". */
   readonly monthKey = input.required<string>();
+  /** What was being entered before a payment was about to be added. */
+  readonly draft = input<SettleDraft | null>(null);
   readonly edit = output<void>();
   readonly addSub = output<void>();
   readonly openSub = output<LineView>();
   /** A payment of the line was touched: its id. */
   readonly openPayment = output<string>();
+  /** A payment is to be added on its own view, with what was being entered here. */
+  readonly addPayment = output<SettleDraft | null>();
   readonly changed = output<void>();
 
   private readonly months = inject(Months);
@@ -180,10 +248,14 @@ export class LineDetail {
       this.confirming.set(true);
       return;
     }
+    await this.run(() => this.months.deleteLine(this.view().line.id));
+  }
+
+  private async run(action: () => Promise<void>): Promise<void> {
     this.busy.set(true);
     this.error.set(null);
     try {
-      await this.months.deleteLine(this.view().line.id);
+      await action();
       this.changed.emit();
     } catch (error) {
       this.error.set(errorMessage(error));
@@ -192,28 +264,36 @@ export class LineDetail {
     }
   }
 
-  /** What "Mark as paid" would pay, in cents; 0 hides it. Envelopes fill up one payment at a time. */
-  protected readonly markable = computed(() => {
-    const view = this.view();
-    if (view.children.length === 0 && view.line.kind === 'envelope') {
-      return 0;
-    }
-    return toMarkPaid(view).reduce((sum, p) => sum + p.amount, 0);
-  });
+  protected readonly envelope = computed(() => this.view().line.kind === 'envelope');
+  /** A single line, not an envelope, declared paid or paid in full. */
+  protected readonly paid = computed(() => !this.envelope() && this.view().status === 'paid');
+  /** Nothing entered yet on such a line: it is paid in one touch. */
+  protected readonly unpaid = computed(
+    () =>
+      !this.locked() &&
+      !this.envelope() &&
+      this.view().status === 'todo' &&
+      this.view().payments.length === 0,
+  );
 
-  async markPaid(): Promise<void> {
-    this.busy.set(true);
-    this.error.set(null);
-    try {
-      await this.months.addPayments(
-        toMarkPaid(this.view()).map((p) => ({ ...p, paidOn: today() })),
-      );
-      this.changed.emit();
-    } catch (error) {
-      this.error.set(errorMessage(error));
-    } finally {
-      this.busy.set(false);
-    }
+  /** What "Mark all as paid" would pay, in cents; 0 hides it. */
+  protected readonly markable = computed(() =>
+    toMarkAllPaid(this.view()).reduce((sum, p) => sum + p.amount, 0),
+  );
+
+  protected markAllPaid(): Promise<void> {
+    return this.run(() => this.months.settleLines(toMarkAllPaid(this.view()), today()));
+  }
+
+  /** Nothing more is expected on a line that already has payments: none is added. */
+  protected markPaid(): Promise<void> {
+    return this.run(() =>
+      this.months.settleLines([{ lineId: this.view().line.id, amount: 0 }], today()),
+    );
+  }
+
+  protected reopen(): Promise<void> {
+    return this.run(() => this.months.reopenLine(this.view().line.id));
   }
 
   protected readonly progress = computed(() => {

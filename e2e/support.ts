@@ -174,3 +174,11 @@ export async function api<T>(
 export function ofMonth(name: string): string {
   return /^(avril|août|octobre)/i.test(name) ? `d’${name}` : `de ${name}`;
 }
+
+/** The kinds of line, by their French name, as the "Type" list knows them. */
+export const kinds: Record<string, string> = {
+  Charge: 'charge',
+  Enveloppe: 'envelope',
+  Épargne: 'saving',
+  Cagnotte: 'pot',
+};

@@ -1,4 +1,4 @@
-import { addMonths, monthKey } from './month-key';
+import { addMonths } from './month-key';
 
 export type Direction = 'in' | 'out';
 
@@ -89,24 +89,4 @@ export function balancesAt(entries: TreasuryEntry[], keys: string[]): number[] {
       .filter((e) => e.date === null || e.date < end)
       .reduce((sum, e) => sum + e.amount, 0);
   });
-}
-
-/**
- * The month whose carry-over is near enough to forecast: the current one from
- * the 20th, then still that one until it closes, on the 5th of the next.
- */
-export function monthToForecast(today: Date): string | null {
-  const current = monthKey(today);
-  if (today.getDate() >= 20) {
-    return current;
-  }
-  return today.getDate() <= 5 ? addMonths(current, -1) : null;
-}
-
-/**
- * The balance once an open month is carried over, given what it is expected to
- * leave. The months after it do not count: they are carried over later.
- */
-export function forecastBalance(entries: TreasuryEntry[], key: string, delta: number): number {
-  return balancesAt(entries, [addMonths(key, 1)])[0] + delta;
 }

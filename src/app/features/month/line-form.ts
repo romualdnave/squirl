@@ -8,6 +8,7 @@ import { MessageKey } from '../../core/i18n/messages';
 import { parseAmount } from '../../core/money';
 import { amountText, amountValidator } from '../../ui/amount';
 import { FieldError } from '../../ui/field-error';
+import { richSelect } from '../../ui/select';
 
 const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
 
@@ -26,16 +27,29 @@ const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
       <sq-field-error [control]="form.controls.label" [submitted]="submitted()" />
 
       @if (!isSub()) {
-        <p class="label" id="line-kind">{{ 'line.kind' | t }}</p>
-        <div class="kinds" role="radiogroup" aria-labelledby="line-kind">
-          @for (kind of kinds; track kind) {
-            <label class="kind" [class.on]="form.controls.kind.value === kind">
-              <input type="radio" formControlName="kind" [value]="kind" />
-              <b>{{ kindKey(kind) | t }}</b>
-              <span>{{ kindKey(kind, 'Hint') | t }}</span>
-            </label>
+        <label for="line-kind">{{ 'line.kind' | t }}</label>
+        <select id="line-kind" formControlName="kind" aria-describedby="line-kind-hint">
+          @if (rich) {
+            <button type="button">
+              <span>{{ kindKey(form.controls.kind.value) | t }}</span>
+            </button>
           }
-        </div>
+          @for (kind of kinds; track kind) {
+            <option [value]="kind">
+              @if (rich) {
+                <span class="choice">
+                  <b>{{ kindKey(kind) | t }}</b>
+                  <small>{{ kindKey(kind, 'Hint') | t }}</small>
+                </span>
+              } @else {
+                {{ kindKey(kind) | t }}
+              }
+            </option>
+          }
+        </select>
+        <p class="hint" id="line-kind-hint">
+          {{ kindKey(form.controls.kind.value, 'Hint') | t }}
+        </p>
 
         <label for="line-category">{{ 'line.category' | t }}</label>
         <select id="line-category" formControlName="categoryId">
@@ -99,45 +113,6 @@ const kinds: Kind[] = ['charge', 'envelope', 'saving', 'pot'];
     :host {
       display: block;
     }
-    .kinds {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .kind {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      margin: 0;
-      padding: 10px 12px;
-      border: 1px solid var(--line-strong);
-      border-radius: 12px;
-      background: var(--card);
-      cursor: pointer;
-    }
-    .kind input {
-      position: absolute;
-      opacity: 0;
-      pointer-events: none;
-    }
-    .kind b {
-      font-size: 15px;
-    }
-    .kind span {
-      font-weight: 400;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .kind.on {
-      border-color: var(--pen);
-      box-shadow: inset 0 0 0 1px var(--pen);
-    }
-    .kind.on b {
-      color: var(--pen-dark);
-    }
-    .kind:has(input:focus-visible) {
-      outline: 2px solid var(--pen);
-    }
     .amount {
       text-align: right;
       font-variant-numeric: tabular-nums;
@@ -161,6 +136,8 @@ export class LineForm implements OnInit {
   readonly changed = output<void>();
 
   protected readonly kinds = kinds;
+  /** Whether the open list can explain each kind. */
+  protected readonly rich = richSelect();
   protected readonly kindKey = (kind: Kind, suffix = '') => `kind.${kind}${suffix}` as MessageKey;
   protected readonly form = inject(NonNullableFormBuilder).group({
     label: ['', [Validators.required]],

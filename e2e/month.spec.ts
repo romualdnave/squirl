@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { currentMonthFr, monthKeyFromNow, newHousehold } from './support';
+import { currentMonthFr, kinds, monthKeyFromNow, newHousehold } from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -23,7 +23,7 @@ async function addLine(
   const sheet = page.getByRole('dialog', { name: 'Nouvelle ligne' });
   await sheet.getByLabel('Libellé').fill(line.label);
   if (line.kind) {
-    await sheet.getByText(line.kind, { exact: true }).click();
+    await sheet.getByLabel('Type').selectOption(kinds[line.kind]);
   }
   if (line.category) {
     await sheet.getByLabel('Catégorie').selectOption({ label: line.category });
@@ -266,20 +266,17 @@ test('what is left is green, black, then red', async ({ page }) => {
   await page.getByRole('button', { name: `Commencer ${currentMonthFr()}` }).click();
   await addLine(page, { label: 'Loyer', budget: '100' });
   const left = page.getByTestId('month-delta');
-  const pay = async (value: string) => {
-    await row(page, 'Loyer').click();
-    const sheet = page.getByRole('dialog', { name: 'Loyer' });
-    await sheet.getByLabel('Montant').fill(value);
-    await sheet.getByRole('button', { name: 'Ajouter le paiement' }).click();
-    await expect(sheet.getByLabel('Montant')).toHaveValue('');
-    await page.keyboard.press('Escape');
-  };
   await expect(left).toHaveText(amount('100,00 €'));
   await expect(left).toHaveCSS('color', 'rgb(31, 94, 58)');
-  await pay('100');
+  await row(page, 'Loyer').click();
+  const sheet = page.getByRole('dialog', { name: 'Loyer' });
+  await sheet.getByRole('button', { name: 'Marquer payé · 100,00 €' }).click();
   await expect(left).toHaveText(amount('0,00 €'));
   await expect(left).toHaveCSS('color', 'rgb(30, 28, 24)');
-  await pay('20');
+  await sheet.getByRole('button', { name: '+ Ajouter un paiement' }).click();
+  const form = page.getByRole('dialog', { name: 'Ajouter un paiement' });
+  await form.getByLabel('Montant').fill('20');
+  await form.getByRole('button', { name: 'Ajouter le paiement' }).click();
   await expect(left).toHaveText(amount('−20,00 €'));
   await expect(left).toHaveCSS('color', 'rgb(163, 52, 31)');
 });

@@ -61,6 +61,9 @@ import { StatusPill } from '../../ui/status-pill';
               }
               @default {
                 <b>{{ view().paid | money }}</b>
+                @if (view().status === 'paid' && view().delta > 0) {
+                  <span class="muted"> / {{ view().budget | money }}</span>
+                }
               }
             }
           </span>

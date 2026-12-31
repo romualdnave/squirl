@@ -21,6 +21,30 @@ export interface Release {
  */
 export const releases: readonly Release[] = [
   {
+    version: '1.6.0',
+    date: '2026-12-31',
+    fr: {
+      title: 'Payé, même moins cher que prévu',
+      items: [
+        'Une ligne qui a coûté moins que son budget peut être marquée comme payée : ajustez le montant avant de toucher « Marquer payé ». Ce qui n’a pas été dépensé reste dans le restant du mois.',
+        'Une ligne réglée en plusieurs fois se marque aussi comme payée, sans ajouter de paiement. « Rouvrir » la remet à payer.',
+        'Dans une nouvelle ligne, le type se choisit dans une liste, comme la catégorie : le formulaire est plus court.',
+        'Le graphique de la trésorerie ne montre plus la barre en pointillé du solde prévu.',
+        'Les polices de caractères font maintenant partie de l’application : elle ne les demande plus à Google.',
+      ],
+    },
+    en: {
+      title: 'Paid, even for less than planned',
+      items: [
+        'A line that cost less than its budget can be marked as paid: adjust the amount before you tap “Mark as paid”. What was not spent stays in what is left for the month.',
+        'A line paid in several times can be marked as paid too, without adding a payment. “Reopen” makes it to pay again.',
+        'In a new line, the kind is chosen in a list, like the category: the form is shorter.',
+        'The treasury chart no longer shows the dashed bar of the expected balance.',
+        'The fonts are now part of the app: it no longer asks Google for them.',
+      ],
+    },
+  },
+  {
     version: '1.5.0',
     date: '2026-12-30',
     fr: {

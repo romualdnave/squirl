@@ -1,13 +1,4 @@
-import {
-  Move,
-  balanceOf,
-  balancesAt,
-  carryDate,
-  forecastBalance,
-  monthToForecast,
-  oldestDate,
-  treasuryHistory,
-} from './treasury';
+import { Move, balanceOf, balancesAt, carryDate, oldestDate, treasuryHistory } from './treasury';
 
 function move(id: string, direction: 'in' | 'out', amount: number, occurredOn: string): Move {
   return { id, direction, label: id, amount, occurredOn, source: 'app', createdBy: null };
@@ -79,25 +70,5 @@ describe('treasury', () => {
       100000 - 9410 + 41230 - 30000,
       100000 - 9410 + 41230 - 30000 + 5620 + 5000,
     ]);
-  });
-
-  it('forecasts the current month from the 20th, until it closes', () => {
-    const on = (month: number, day: number) => monthToForecast(new Date(2026, month - 1, day));
-    expect(on(12, 19)).toBeNull();
-    expect(on(12, 20)).toBe('2026-12');
-    expect(on(12, 31)).toBe('2026-12');
-    expect(on(1, 1)).toBe('2025-12');
-    expect(on(1, 5)).toBe('2025-12');
-    expect(on(1, 6)).toBeNull();
-  });
-
-  it('adds what the open month leaves to the balance, next month’s moves included', () => {
-    const history = treasuryHistory({ amount: 100000, monthKey: null }, months, [
-      ...moves,
-      move('early', 'out', 1000, '2027-01-02'),
-      move('later', 'out', 7000, '2027-02-01'),
-    ]);
-    const december = 100000 - 9410 + 41230 + 5620 - 30000 + 5000;
-    expect(forecastBalance(history, '2026-12', -2500)).toBe(december - 1000 - 2500);
   });
 });

@@ -23,7 +23,7 @@ export const defaultShapes = {
   /** The number of lines in each category. */
   month: { groups: [3, 2, 3] },
   split: { members: 2 },
-  treasury: { catchUp: false, pending: false, forecast: false, entries: 4 },
+  treasury: { catchUp: false, pending: false, entries: 4 },
   /** The number of treasury entries in each year. */
   history: { years: [4] },
   /** The number of months in each year. */

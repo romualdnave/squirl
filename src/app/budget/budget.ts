@@ -17,6 +17,8 @@ export interface Line {
   comment: string | null;
   position: number;
   recurring: boolean;
+  /** Declared paid by a member, whatever was spent. No effect on an envelope. */
+  settled: boolean;
 }
 
 export interface Payment {
@@ -47,18 +49,21 @@ export interface Category {
 /** "catchup": a catch-up line, on which no payment is expected. */
 export type Status = 'none' | 'todo' | 'partial' | 'paid' | 'over' | 'unbudgeted' | 'catchup';
 
-/** Status of a line or sub-line from its budget and paid amount (spec §4). */
-export function statusOf(budget: number, paid: number): Status {
+/**
+ * Status of a line or sub-line from its budget and paid amount (spec §4), and
+ * whether it was declared paid. An overrun shows either way.
+ */
+export function statusOf(budget: number, paid: number, settled = false): Status {
   if (budget === 0) {
     return paid === 0 ? 'none' : 'unbudgeted';
   }
-  if (paid <= 0) {
-    return 'todo';
+  if (paid > budget) {
+    return 'over';
   }
-  if (paid < budget) {
-    return 'partial';
+  if (settled || paid === budget) {
+    return 'paid';
   }
-  return paid === budget ? 'paid' : 'over';
+  return paid <= 0 ? 'todo' : 'partial';
 }
 
 /** A line is settled when nothing is left to pay on it. */
@@ -114,7 +119,10 @@ export function buildLines(lines: Line[], payments: Payment[]): LineView[] {
       budget: line.budget,
       paid,
       delta: line.budget - paid,
-      status: line.kind === 'catchup' ? 'catchup' : statusOf(line.budget, paid),
+      status:
+        line.kind === 'catchup'
+          ? 'catchup'
+          : statusOf(line.budget, paid, line.settled && line.kind !== 'envelope'),
       childOver: false,
     };
   };
@@ -139,7 +147,12 @@ export function buildLines(lines: Line[], payments: Payment[]): LineView[] {
         budget,
         paid,
         delta: budget - paid,
-        status: statusOf(budget, paid),
+        // Nothing left to pay on any sub-line: neither on the line.
+        status: statusOf(
+          budget,
+          paid,
+          children.every((c) => isSettled(c.status)),
+        ),
         childOver: children.some((c) => c.status === 'over'),
       };
     });
@@ -221,16 +234,12 @@ export interface PaymentDraft {
 }
 
 /**
- * What "Mark as paid" creates. A line without sub-lines gets one payment for
- * what is left; a line with sub-lines gets one per sub-line that has no
- * payment yet, equal to its budget.
+ * What "Mark all as paid" creates on a line with sub-lines: one payment per
+ * sub-line still to pay that has none yet, equal to its budget.
  */
-export function toMarkPaid(view: LineView): PaymentDraft[] {
-  if (view.children.length === 0) {
-    return view.delta > 0 ? [{ lineId: view.line.id, amount: view.delta }] : [];
-  }
+export function toMarkAllPaid(view: LineView): PaymentDraft[] {
   return view.children
-    .filter((child) => child.payments.length === 0 && child.budget > 0)
+    .filter((child) => child.payments.length === 0 && child.status === 'todo')
     .map((child) => ({ lineId: child.line.id, amount: child.budget }));
 }
 
@@ -238,17 +247,4 @@ export function toMarkPaid(view: LineView): PaymentDraft[] {
 export function today(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-/**
- * What a month still open is expected to leave, in cents: whatever is left to
- * pay is taken as spent, so only overruns, receipts and a catch-up count. Money
- * saved shows once the month is carried over, never before.
- */
-export function expectedDelta(lines: readonly LineView[], receipts: readonly Receipt[]): number {
-  const leaves = lines.flatMap((l) => (l.children.length > 0 ? l.children : [l]));
-  return (
-    leaves.reduce((sum, l) => sum + (l.status === 'catchup' ? l.delta : Math.min(0, l.delta)), 0) +
-    receipts.reduce((sum, r) => sum + r.amount, 0)
-  );
 }

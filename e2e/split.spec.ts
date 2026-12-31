@@ -106,9 +106,11 @@ test('the budget is split by income, in halves or by hand', async ({ page, brows
   await sam.goto(`/#/month/${key}`);
   await sam.locator('li[data-line="Loyer"]').click();
   const loyer = sam.getByRole('dialog', { name: 'Loyer' });
-  await loyer.getByRole('textbox', { name: 'Libellé' }).fill('Virement');
-  await loyer.getByRole('textbox', { name: 'Montant' }).fill('2589');
-  await loyer.getByRole('button', { name: 'Ajouter le paiement' }).click();
+  await loyer.getByRole('button', { name: 'Saisir plusieurs paiements' }).click();
+  const payment = sam.getByRole('dialog', { name: 'Ajouter un paiement' });
+  await payment.getByLabel('Libellé').fill('Virement');
+  await payment.getByLabel('Montant').fill('2589');
+  await payment.getByRole('button', { name: 'Ajouter le paiement' }).click();
   await expect(loyer.getByTestId('payments')).toContainText('Saisi par Sam');
 
   // The closed month's split can be read, not changed.

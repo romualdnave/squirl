@@ -36,3 +36,24 @@ test('the app can be installed: manifest and icons', async ({ page, request }) =
     expect(icon.headers()['content-type'], src).toMatch(/^image\//);
   }
 });
+
+test('the fonts come with the app, not from another site', async ({ page, baseURL }) => {
+  const fonts: string[] = [];
+  const elsewhere: string[] = [];
+  page.on('request', (request) => {
+    const url = request.url();
+    if (request.resourceType() === 'font') fonts.push(url);
+    if (/^https?:\/\/fonts\./.test(url)) elsewhere.push(url);
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading').first()).toBeVisible();
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family);
+  });
+  expect(loaded.map((family) => family.replace(/"/g, ''))).toEqual(
+    expect.arrayContaining(['Bricolage Grotesque', 'Hanken Grotesk']),
+  );
+  expect(fonts.filter((url) => !url.startsWith(baseURL!))).toEqual([]);
+  expect(elsewhere).toEqual([]);
+});

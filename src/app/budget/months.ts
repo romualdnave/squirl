@@ -78,6 +78,7 @@ interface LineRow {
   comment: string | null;
   position: number;
   recurring: boolean;
+  settled: boolean;
 }
 
 interface PaymentRow {
@@ -89,7 +90,8 @@ interface PaymentRow {
   created_by: string | null;
 }
 
-const lineColumns = 'id, parent_id, category_id, label, kind, budget, comment, position, recurring';
+const lineColumns =
+  'id, parent_id, category_id, label, kind, budget, comment, position, recurring, settled';
 
 function toLine(row: LineRow): Line {
   return {
@@ -102,6 +104,7 @@ function toLine(row: LineRow): Line {
     comment: row.comment,
     position: row.position,
     recurring: row.recurring,
+    settled: row.settled,
   };
 }
 
@@ -302,6 +305,25 @@ export class Months {
         })),
       ),
     );
+  }
+
+  /**
+   * Marks lines as paid, each with its payment (cents; none for 0), dated
+   * `paidOn`. All of them or none.
+   */
+  async settleLines(drafts: PaymentDraft[], paidOn: string): Promise<void> {
+    await call(
+      this.db.rpc('settle_lines', {
+        p_lines: drafts.map((d) => d.lineId),
+        p_amounts: drafts.map((d) => toEuros(d.amount)),
+        p_paid_on: paidOn,
+      }),
+    );
+  }
+
+  /** Takes back "paid": the line counts again as to pay for what is left. */
+  async reopenLine(id: string): Promise<void> {
+    await call(this.db.from('lines').update({ settled: false }).eq('id', id));
   }
 
   /** Corrects a payment. Fails when it is gone or its month got locked meanwhile. */
