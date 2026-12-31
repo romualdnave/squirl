@@ -180,6 +180,20 @@ test('N6, N6+ and R6: the member’s share', () => {
     one(n('R6', { rest: 97200, last: true })).title,
     'Dernier rappel : votre part de janvier',
   );
+  assert.equal(
+    one(n('R6', { rest: 97200, last: true })).body,
+    '972,00 € à apporter. Le mois se clôt ce soir. Touchez pour la marquer versée.',
+  );
+  assert.deepEqual(one(n('R6', { rest: 5495, paid: 118955, last: false })), {
+    title: 'Il reste 54,95 € à verser pour janvier',
+    body: 'Votre part a changé : 54,95 € à apporter en plus. Touchez pour marquer le reste versé.',
+    url: '#/month/2027-01/split?member=me',
+    tag: 'R6:2027-01',
+  });
+  assert.equal(
+    one(n('R6', { rest: 5495, paid: 118955, last: true }), 'en').body,
+    'Your share changed: €54.95 more to pay in. The month closes tonight. Tap to mark the rest paid.',
+  );
 });
 
 test('N7 and N10: a share marked paid', () => {

@@ -93,7 +93,7 @@ export const fr = {
   'notif.incomeHint': 'Les rappels, et quand l’autre membre le demande',
   'notif.share': 'Ma part du mois',
   'notif.shareHint':
-    'Son montant, ses changements, les demandes de l’autre membre, et un rappel par jour jusqu’au 5',
+    'Son montant, ses changements, les demandes de l’autre membre, et des rappels jusqu’au versement',
   'notif.month_closed': 'Le bilan du mois',
   'notif.month_closedHint': 'Excédent, budget tenu ou dépassement',
   'notif.share_paid': 'L’autre membre verse sa part',
@@ -681,7 +681,7 @@ export const en: Messages = {
   'notif.incomeHint': 'Reminders, and when the other member asks',
   'notif.share': 'My share of the month',
   'notif.shareHint':
-    'Its amount, its changes, the other member’s requests, and a daily reminder until the 5th',
+    'Its amount, its changes, the other member’s requests, and reminders until it is paid',
   'notif.month_closed': 'The month’s review',
   'notif.month_closedHint': 'Surplus, budget kept or overrun',
   'notif.share_paid': 'The other member pays their share',

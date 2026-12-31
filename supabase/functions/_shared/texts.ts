@@ -290,6 +290,9 @@ function event(n: Notification, lang: Lang): Event {
 
     case 'R6': {
       const rest = money(num(d.rest), lang);
+      // Part of the share is paid: it rose since.
+      const partial = num(d.paid) > 0;
+      const closes = d.last ? (fr ? ' Le mois se clôt ce soir.' : ' The month closes tonight.') : '';
       return {
         ...base,
         rank: 2,
@@ -297,15 +300,32 @@ function event(n: Notification, lang: Lang): Event {
           ? fr
             ? `Dernier rappel : votre part de ${m}`
             : `Last reminder: your share for ${m}`
+          : partial
+            ? fr
+              ? `Il reste ${rest} à verser pour ${m}`
+              : `${rest} left to pay for ${m}`
+            : fr
+              ? `Votre part de ${m} reste à verser`
+              : `Your share for ${m} is still to pay`,
+        body:
+          (partial
+            ? fr
+              ? `Votre part a changé : ${rest} à apporter en plus.`
+              : `Your share changed: ${rest} more to pay in.`
+            : fr
+              ? `${rest} à apporter.`
+              : `${rest} to pay in.`) +
+          closes +
+          (fr
+            ? ` Touchez pour ${partial ? 'marquer le reste versé' : 'la marquer versée'}.`
+            : ` Tap to mark ${partial ? 'the rest' : 'it'} paid.`),
+        line: partial
+          ? fr
+            ? `Il reste ${rest} à verser pour ${m}.`
+            : `${rest} left to pay for ${m}.`
           : fr
-            ? `Votre part de ${m} reste à verser`
-            : `Your share for ${m} is still to pay`,
-        body: fr
-          ? `${rest} à apporter. Touchez pour la marquer versée.`
-          : `${rest} to pay in. Tap to mark it paid.`,
-        line: fr
-          ? `Votre part de ${m} reste à verser : ${rest}.`
-          : `Your share for ${m} is still to pay: ${rest}.`,
+            ? `Votre part de ${m} reste à verser : ${rest}.`
+            : `Your share for ${m} is still to pay: ${rest}.`,
         url: split,
       };
     }

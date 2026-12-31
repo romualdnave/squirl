@@ -1,6 +1,6 @@
 -- Push notifications: which event queues which notification, for whom, when.
 begin;
-select plan(45);
+select plan(56);
 
 \set alex '\'a0000000-0000-0000-0000-00000000000a\''
 \set sam '\'b0000000-0000-0000-0000-00000000000b\''
@@ -246,16 +246,71 @@ delete from private.notifications;
 select private.daily_notifications((:'next'::date + 4));
 select results_eq(
   $$ select type, (data ->> 'last')::boolean from private.notifications $$,
-  $$ values ('R6', true) $$,
-  'the last reminder on the 5th'
+  $$ values ('R6', false) $$,
+  'still on the 5th, which is not the last reminder'
 );
 delete from private.notifications;
 select private.daily_notifications((:'next'::date + 5));
 select is(
   (select count(*)::int from private.notifications where type in ('R6', 'N6')),
-  0, 'no reminder after the 5th'
+  0, 'no longer every day after the 5th'
 );
 delete from private.notifications;
+
+-- R6 after the 5th: weekly, from the 12th for a share that has not changed since.
+create function pg_temp.unpaid(p_day date) returns table (member uuid, rest bigint, paid bigint, last boolean)
+language plpgsql as $$
+begin
+  delete from private.notifications;
+  delete from private.sent_once where key like 'daily:%';
+  perform private.daily_notifications(p_day);
+  return query
+    select user_id, (data ->> 'rest')::bigint, (data ->> 'paid')::bigint, (data ->> 'last')::boolean
+    from private.notifications where type = 'R6' order by user_id;
+end;
+$$;
+select is_empty(format($$ select * from pg_temp.unpaid(%L::date + 10) $$, :'next'), 'nothing on the 11th');
+select results_eq(
+  format($$ select * from pg_temp.unpaid(%L::date + 11) $$, :'next'),
+  format($$ values (%L::uuid, 121275::bigint, 0::bigint, false) $$, :alex),
+  'a week after the daily reminders; Sam paid'
+);
+select is_empty(format($$ select * from pg_temp.unpaid(%L::date + 12) $$, :'next'), 'not the day after');
+select is((select count(*)::int from pg_temp.unpaid(:'next'::date + 18)), 1, 'every week');
+
+-- Sam adds a line of 100 € on the 14th: both have something left to pay.
+set local role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :sam)::text, true);
+insert into public.lines (month_id, label, kind, budget) values (:'next_id', 'Chaudière', 'charge', 100);
+reset role;
+update private.share_checks set changed_at = ((:'next'::date + 13) + time '23:30') at time zone 'Europe/Paris';
+select private.process_share_checks(((:'next'::date + 14) + time '00:00') at time zone 'Europe/Paris');
+select results_eq(
+  $$ select distinct changed_on from private.share_notices $$,
+  format($$ values (%L::date + 13) $$, :'next'),
+  'the day of the change is kept, in Paris, for the author too'
+);
+select is_empty(format($$ select * from pg_temp.unpaid(%L::date + 15) $$, :'next'), 'not before 3 days');
+select results_eq(
+  format($$ select * from pg_temp.unpaid(%L::date + 16) $$, :'next'),
+  format($$ values (%L::uuid, 126775::bigint, 0::bigint, false), (%L::uuid, 4500::bigint, 99225::bigint, false) $$, :alex, :sam),
+  '3 days after the change, to each member with something left, the author included'
+);
+select is((select count(*)::int from pg_temp.unpaid(:'next'::date + 23)), 2, 'then a week later');
+select results_eq(
+  format($$ select * from pg_temp.unpaid(%L::date + 4) $$, :'later'),
+  format($$ values (%L::uuid, 126775::bigint, 0::bigint, true), (%L::uuid, 4500::bigint, 99225::bigint, true) $$, :alex, :sam),
+  'the last reminder on the morning of the day the month closes'
+);
+select is_empty(format($$ select * from pg_temp.unpaid(%L::date + 5) $$, :'later'), 'none once closed');
+insert into public.share_payments (month_id, user_id, amount, paid_on)
+values (:'next_id', :sam, 45, :'next'), (:'next_id', :alex, 1267.75, :'next');
+select is_empty(format($$ select * from pg_temp.unpaid(%L::date + 23) $$, :'next'), 'none once paid');
+delete from public.share_payments where amount in (45, 1267.75);
+delete from public.lines where label = 'Chaudière';
+delete from private.share_checks;
+delete from private.notifications;
+delete from private.sent_once;
 
 -- N2 on the 6th of the month after: 2 205 € − 66,20 € paid + 300 € received.
 select set_config('squirl.today', (:'later'::date + 5)::text, true) is not null as pinned \gset
