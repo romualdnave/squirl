@@ -16,6 +16,7 @@ export const liveTables = [
   'receipts',
   'treasury_moves',
   'share_payments',
+  'notices',
 ] as const;
 
 /** Tables shown by the household itself (name, members): it is read again on a change. */
@@ -38,6 +39,9 @@ export class Live {
 
   /** Goes up each time the household's data may have changed elsewhere. */
   readonly version = signal(0);
+
+  /** Goes up when the member's notifications change: only the bell and their list follow it. */
+  readonly notices = signal(0);
 
   private householdId: string | null = null;
   private channel: RealtimeChannel | null = null;
@@ -70,7 +74,9 @@ export class Live {
     let channel = this.supabase.client.channel(`household:${householdId}`);
     for (const table of liveTables) {
       channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () =>
-        this.changed(householdTables.has(table)),
+        table === 'notices'
+          ? this.notices.update((v) => v + 1)
+          : this.changed(householdTables.has(table)),
       );
     }
     // Changes are streamed only once the database side is ready: read again

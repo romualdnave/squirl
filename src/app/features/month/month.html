@@ -55,7 +55,14 @@
         {{ 'month.receiptsIncluded' | t: { amount: (totals().receipts | money: 'eur') } }}
       </p>
     }
+    @if (!asks()) {
+      <sq-split-entry [month]="key()" [entry]="entry()" [members]="members()" />
+    }
   </section>
+
+  @if (asks()) {
+    <sq-split-entry [month]="key()" [entry]="entry()" [members]="members()" />
+  }
 
   <div class="filters" role="group">
     @for (f of filters; track f.id) {
@@ -119,6 +126,7 @@
                 <sq-line-row
                   [view]="view"
                   [expanded]="expanded().has(view.line.id)"
+                  [preparing]="preparing()"
                   (toggle)="toggle(view.line.id)"
                   (open)="open({ kind: 'detail', lineId: view.line.id })"
                 />
@@ -129,6 +137,7 @@
                         <sq-line-row
                           [view]="child"
                           [sub]="true"
+                          [preparing]="preparing()"
                           (open)="open({ kind: 'detail', lineId: child.line.id })"
                         />
                       </li>
@@ -146,6 +155,14 @@
       </p>
     }
   </div>
+
+  @if (!locked() && !preparing() && filter() === 'all') {
+    <div class="card add-line">
+      <button type="button" class="btn link" (click)="open({ kind: 'new' })">
+        + {{ 'month.addLine' | t }}
+      </button>
+    </div>
+  }
 
   @if (data()!.receipts.length || !locked()) {
     <section class="group receipts-block" data-testid="receipts">
@@ -245,14 +262,15 @@
     (changed)="refresh()"
   />
 
-  <div class="dock">
-    <a class="btn secondary" [routerLink]="['/month', key(), 'split']">{{ 'month.split' | t }}</a>
-    @if (!locked()) {
+  @if (preparing() && !locked()) {
+    <div class="dock">
       <button class="btn primary" type="button" (click)="open({ kind: 'new' })">
         + {{ 'month.addLine' | t }}
       </button>
-    }
-  </div>
+    </div>
+  }
+
+  <sq-line-added [month]="key()" [shown]="added()" [left]="left()" [above]="preparing()" />
 
   @switch (panel()?.kind) {
     @case ('new') {
@@ -262,7 +280,7 @@
           [monthLabel]="monthLabel()"
           [categories]="data()!.categories"
           [nextPosition]="nextPosition()"
-          (changed)="changed()"
+          (changed)="lineAdded()"
         />
       </sq-sheet>
     }
@@ -284,7 +302,7 @@
             [locked]="locked()"
             [monthKey]="key()"
             (edit)="open({ kind: 'edit', lineId: view.line.id })"
-            (addSub)="open({ kind: 'newSub', parentId: view.line.id })"
+            (addSub)="open({ kind: 'newSub', parentId: view.line.id, back: 'detail' })"
             (openSub)="open({ kind: 'detail', lineId: $event.line.id })"
             [draft]="draft()"
             (openPayment)="open({ kind: 'payment', lineId: view.line.id, paymentId: $event })"
@@ -359,6 +377,15 @@
             [monthId]="data()!.id"
             [categories]="data()!.categories"
             [line]="view"
+            [entry]="lineEntry()"
+            (addSub)="
+              open({
+                kind: 'newSub',
+                parentId: view.line.id,
+                back: 'edit',
+                entry: $event ?? undefined,
+              })
+            "
             (changed)="changed()"
           />
         </sq-sheet>
@@ -377,8 +404,15 @@
     @case ('newSub') {
       @if (current(); as parent) {
         <sq-sheet [heading]="'line.newSubLine' | t" (closed)="close()">
+          <button sheet-before type="button" class="crumb" (click)="backFromSub(parent.line.id)">
+            ‹ {{ fromEdit() ? ('line.edit' | t) : parent.line.label }}
+          </button>
           <p sheet-tag class="muted">{{ 'line.subLineOf' | t: { line: parent.line.label } }}</p>
-          <sq-line-form [monthId]="data()!.id" [parent]="parent" (changed)="changed()" />
+          <sq-line-form
+            [monthId]="data()!.id"
+            [parent]="parent"
+            (changed)="subAdded(parent.line.id)"
+          />
         </sq-sheet>
       }
     }

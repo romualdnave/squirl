@@ -6,6 +6,7 @@ import { App } from './app';
 import { Auth } from './core/auth';
 import { Households } from './core/households';
 import { I18n } from './core/i18n/i18n';
+import { Live } from './core/live';
 import { Supabase } from './core/supabase';
 
 @Component({ template: '' })
@@ -16,13 +17,16 @@ function render(missing: string[], user: { id: string } | null = null) {
     imports: [App],
     providers: [
       provideRouter(
-        ['start', 'home', 'month', 'profile', 'notifications', 'whats-new'].map((path) => ({
-          path,
-          component: Blank,
-        })),
+        ['start', 'home', 'month', 'profile', 'notices', 'notifications', 'whats-new'].map(
+          (path) => ({
+            path,
+            component: Blank,
+          }),
+        ),
       ),
       { provide: Auth, useValue: { user: () => user, name: () => 'alex' } },
       { provide: Households, useValue: { current: signal(null) } },
+      { provide: Live, useValue: { version: signal(0), notices: signal(0) } },
       provideServiceWorker('ngsw-worker.js', { enabled: false }),
       { provide: Supabase, useValue: { missing, configured: missing.length === 0 } },
     ],
@@ -81,6 +85,29 @@ describe('App', () => {
       expect(avatar!.getAttribute('aria-label')).toBe('Profil');
       expect(avatar!.textContent?.trim()).toBe('A');
     }
+  });
+
+  it('shows the bell beside the avatar, and the settings in its place on the list', async () => {
+    render([], { id: 'u' });
+    const router = TestBed.inject(Router);
+    TestBed.inject(Households).current.set({ id: 'h', members: [] } as never);
+    const fixture = TestBed.createComponent(App);
+    const page = fixture.nativeElement as HTMLElement;
+    const open = async (url: string) => {
+      await router.navigateByUrl(url);
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    await open('/home');
+    expect(page.querySelector('[data-testid=bell]')?.getAttribute('href')).toBe('/notices');
+    await open('/notices');
+    expect(page.querySelector('[data-testid=bell]')).toBeNull();
+    const cog = page.querySelector('[data-testid=notices-settings]')!;
+    expect(cog.getAttribute('href')).toBe('/notifications');
+    expect(cog.getAttribute('aria-label')).toBe('Régler les notifications');
+    expect(page.querySelector('[data-testid=profile-link]')).not.toBeNull();
+    await open('/profile');
+    expect(page.querySelector('sq-bell')).toBeNull();
   });
 
   it('gives the way back and the title in place of the brand on the inner screens', async () => {

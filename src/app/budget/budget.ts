@@ -19,6 +19,8 @@ export interface Line {
   recurring: boolean;
   /** Declared paid by a member, whatever was spent. No effect on an envelope. */
   settled: boolean;
+  /** Cents: its budget in the month it was copied from; null when it was not copied. */
+  previousBudget?: number | null;
 }
 
 export interface Payment {

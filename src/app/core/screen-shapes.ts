@@ -20,8 +20,8 @@ export const defaultShapes = {
     lastCarry: true,
     nextCarry: true,
   },
-  /** The number of lines in each category. */
-  month: { groups: [3, 2, 3] },
+  /** The number of lines in each category, and whether the split asks for something. */
+  month: { groups: [3, 2, 3], ask: false },
   split: { members: 2 },
   treasury: { catchUp: false, pending: false, entries: 4 },
   /** The number of treasury entries in each year. */

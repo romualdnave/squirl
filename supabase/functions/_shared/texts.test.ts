@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { compose, langOf, money, payload, type Notification } from './texts.ts';
+import { compose, langOf, money, noticeText, payload, type Notification } from './texts.ts';
 
 let id = 0;
 const n = (
@@ -180,6 +180,20 @@ test('N6, N6+ and R6: the member’s share', () => {
     one(n('R6', { rest: 97200, last: true })).title,
     'Dernier rappel : votre part de janvier',
   );
+  assert.equal(
+    one(n('R6', { rest: 97200, last: true })).body,
+    '972,00 € à apporter. Le mois se clôt ce soir. Touchez pour la marquer versée.',
+  );
+  assert.deepEqual(one(n('R6', { rest: 5495, paid: 118955, last: false })), {
+    title: 'Il reste 54,95 € à verser pour janvier',
+    body: 'Votre part a changé : 54,95 € à apporter en plus. Touchez pour marquer le reste versé.',
+    url: '#/month/2027-01/split?member=me',
+    tag: 'R6:2027-01',
+  });
+  assert.equal(
+    one(n('R6', { rest: 5495, paid: 118955, last: true }), 'en').body,
+    'Your share changed: €54.95 more to pay in. The month closes tonight. Tap to mark the rest paid.',
+  );
 });
 
 test('N7 and N10: a share marked paid', () => {
@@ -354,4 +368,25 @@ test('the payload is shown by the service worker and opens the screen on touch',
       },
     },
   });
+});
+
+test('the list says each notice as the phone did, alone', () => {
+  const share = { share: 146202, budget: 258900, coefficient: 0.5647 };
+  assert.deepEqual(
+    noticeText({ type: 'N6', month: '2027-01-01', entries: [share] }, 'fr'),
+    one(n('N6', share)),
+  );
+  const bread = { author: 'Sam', label: 'Pain', amount: 300, kind: 'expense', line: 'l1' };
+  assert.deepEqual(
+    noticeText({ type: 'N3', month: '2027-01-01', entries: [bread] }, 'en'),
+    one(n('N3', bread), 'en'),
+  );
+  const several = noticeText({ type: 'N3', month: '2027-01-01', entries: [bread, bread] }, 'fr')!;
+  assert.equal(several.title, 'Sam a saisi 2 opérations');
+  assert.equal(several.url, '#/month/2027-01?line=l1');
+});
+
+test('the list leaves out what this version cannot tell', () => {
+  assert.equal(noticeText({ type: 'N99', month: null, entries: [{}] }, 'fr'), null);
+  assert.equal(noticeText({ type: 'N3', month: '2027-01-01', entries: [] }, 'fr'), null);
 });

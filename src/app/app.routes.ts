@@ -81,6 +81,11 @@ export const routes: Routes = [
     canActivate: [signedIn],
   },
   {
+    path: 'notices',
+    loadComponent: () => import('./features/notices/notices').then((m) => m.NoticesPage),
+    canActivate: [signedIn],
+  },
+  {
     path: 'notifications',
     loadComponent: () => import('./features/profile/notifications').then((m) => m.Notifications),
     canActivate: [withHousehold],

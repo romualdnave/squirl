@@ -1,14 +1,16 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { LineView } from '../../budget/budget';
+import { budgetChange } from '../../budget/prepare';
 import { I18n, TranslatePipe } from '../../core/i18n/i18n';
 import { MessageKey } from '../../core/i18n/messages';
+import { BudgetChange } from '../../ui/budget-change';
 import { MoneyPipe } from '../../ui/money.pipe';
 import { StatusPill } from '../../ui/status-pill';
 
 /** One line of the month: label, kind, comment, paid on budget and status. */
 @Component({
   selector: 'sq-line-row',
-  imports: [TranslatePipe, MoneyPipe, StatusPill],
+  imports: [TranslatePipe, MoneyPipe, StatusPill, BudgetChange],
   template: `
     <div class="row" [class.sub]="sub()">
       @if (view().children.length) {
@@ -75,6 +77,9 @@ import { StatusPill } from '../../ui/status-pill';
             <em class="comment">{{ view().line.comment }}</em>
           }
           <span class="status">
+            @if (preparing()) {
+              <sq-budget-change [change]="change()" />
+            }
             @if (view().childOver && view().status !== 'over') {
               <span class="alert" title="!">!</span>
             }
@@ -192,9 +197,12 @@ export class LineRow {
   readonly view = input.required<LineView>();
   readonly sub = input(false);
   readonly expanded = input(false);
+  /** The month has not begun: what changes from the month before shows. */
+  readonly preparing = input(false);
   readonly open = output<void>();
   readonly toggle = output<void>();
 
+  protected readonly change = computed(() => budgetChange(this.view()));
   protected readonly kindKey = computed(() => `kind.${this.view().line.kind}` as MessageKey);
   private readonly i18n = inject(I18n);
 

@@ -1,5 +1,5 @@
 import { Page, expect, test } from '@playwright/test';
-import { currentMonthFr, newHousehold } from './support';
+import { api, monthKeyFromNow, newHousehold } from './support';
 
 test.use({ locale: 'fr-FR' });
 
@@ -16,13 +16,15 @@ async function staysAtTheFoot(page: Page): Promise<void> {
   await expect(dock).toHaveCSS('will-change', 'transform');
 }
 
-test('the buttons of a month and of the treasury stay in place while the page scrolls', async ({
+test('the buttons of a month in preparation and of the treasury stay in place while the page scrolls', async ({
   page,
 }) => {
   // Short enough for both screens to scroll.
   await page.setViewportSize({ width: 412, height: 360 });
   await newHousehold(page, 'Alex');
-  await page.getByRole('button', { name: `Commencer ${currentMonthFr()}` }).click();
+  const next = monthKeyFromNow(1);
+  await api(page, 'rpc/prepare_month', { method: 'POST', body: { p_month: `${next}-01` } });
+  await page.goto(`/#/month/${next}`);
   await expect(page.getByTestId('month-stats')).toBeVisible();
   await staysAtTheFoot(page);
 
@@ -32,7 +34,7 @@ test('the buttons of a month and of the treasury stay in place while the page sc
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: 'Fermer' }).tap();
   await expect(sheet).toHaveCount(0);
-  await page.getByRole('link', { name: 'Répartition' }).tap();
+  await page.getByTestId('split-entry').tap();
   await expect(page).toHaveURL(/\/split$/);
 
   await page.goto('/#/treasury');

@@ -16,6 +16,7 @@ import {
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 import { MonthReturn } from './core/month-return';
+import { NoticesReturn } from './core/notices-return';
 import { ProfileReturn } from './core/profile-return';
 
 export const appConfig: ApplicationConfig = {
@@ -34,6 +35,8 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => void inject(ProfileReturn)),
     // Follows them too, so that a month opened from "Tous les mois" leads back to it.
     provideAppInitializer(() => void inject(MonthReturn)),
+    // And the notifications, so that what they open leads back to their list.
+    provideAppInitializer(() => void inject(NoticesReturn)),
     // Installable app: caches the app shell, never the household's data.
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),

@@ -84,12 +84,29 @@ test('a month is built with lines, sub-lines and comments', async ({ page }) => 
   // The loans are split into items: the line's budget becomes their sum.
   await row(page, 'Échéances de prêts').getByRole('button').last().click();
   let sheet = page.getByRole('dialog', { name: 'Échéances de prêts' });
+  await expect(sheet.getByRole('button', { name: '+ Ajouter un poste' })).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Modifier la ligne' }).click();
+  sheet = page.getByRole('dialog', { name: 'Modifier la ligne' });
+  await sheet.getByLabel('Commentaire').fill('Deux prêts');
   await sheet.getByRole('button', { name: '+ Ajouter un poste' }).click();
   sheet = page.getByRole('dialog', { name: 'Nouveau poste' });
   await expect(sheet).toContainText('Poste de Échéances de prêts');
+
+  // Going back keeps what was typed and not saved yet.
+  await sheet.getByRole('button', { name: '‹ Modifier la ligne' }).click();
+  sheet = page.getByRole('dialog', { name: 'Modifier la ligne' });
+  await expect(sheet.getByLabel('Commentaire')).toHaveValue('Deux prêts');
+  await sheet.getByRole('button', { name: '+ Ajouter un poste' }).click();
+  sheet = page.getByRole('dialog', { name: 'Nouveau poste' });
   await sheet.getByLabel('Libellé').fill('Prêt principal');
   await sheet.getByLabel('Budget').fill('870');
-  await sheet.getByRole('button', { name: /^Ajouter à/ }).click();
+  await sheet.getByRole('button', { name: 'Ajouter', exact: true }).click();
+
+  // The comment is still to be saved; the budget now comes from the items.
+  sheet = page.getByRole('dialog', { name: 'Modifier la ligne' });
+  await expect(sheet.getByLabel('Commentaire')).toHaveValue('Deux prêts');
+  await expect(sheet).toContainText('Le budget est la somme des postes.');
+  await sheet.getByRole('button', { name: 'Enregistrer' }).click();
 
   sheet = page.getByRole('dialog', { name: 'Échéances de prêts' });
   await sheet.getByRole('button', { name: '+ Ajouter un poste' }).click();
@@ -97,7 +114,7 @@ test('a month is built with lines, sub-lines and comments', async ({ page }) => 
   await sheet.getByLabel('Libellé').fill('Assurances emprunteur');
   await sheet.getByLabel('Budget').fill('22');
   await sheet.getByLabel('Commentaire').fill('Deux contrats');
-  await sheet.getByRole('button', { name: /^Ajouter à/ }).click();
+  await sheet.getByRole('button', { name: 'Ajouter', exact: true }).click();
 
   sheet = page.getByRole('dialog', { name: 'Échéances de prêts' });
   await expect(sheet.getByTestId('line-budget')).toHaveText(amount('892,00 €'));

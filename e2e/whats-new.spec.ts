@@ -6,8 +6,11 @@ test.use({ locale: 'fr-FR' });
 test('what’s new shows the releases and remembers they were read', async ({ page }) => {
   await newHousehold(page, 'Alex');
   // A new account has nothing to read.
-  await expect(page.getByTestId('profile-link')).toBeVisible();
-  await expect(page.getByLabel('non lu')).toHaveCount(0);
+  const bell = page.getByTestId('bell');
+  await expect(bell).toHaveAccessibleName('Notifications');
+  await bell.click();
+  await expect(page.getByRole('heading', { name: 'Rien pour le moment' })).toBeVisible();
+  await page.getByRole('link', { name: 'Retour : Foyer' }).click();
 
   // An account from before the notes existed has everything to read.
   const status = await page.evaluate(
@@ -23,13 +26,14 @@ test('what’s new shows the releases and remembers they were read', async ({ pa
           Authorization: `Bearer ${access_token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ data: { lastSeenRelease: null } }),
+        body: JSON.stringify({ data: { lastSeenRelease: null, joinedRelease: null } }),
       });
       // The device keeps the user it signed in with: forget the release there too.
       const session = JSON.parse(localStorage.getItem(stored)!) as {
         user: { user_metadata: Record<string, unknown> };
       };
       delete session.user.user_metadata['lastSeenRelease'];
+      delete session.user.user_metadata['joinedRelease'];
       localStorage.setItem(stored, JSON.stringify(session));
       return response.status;
     },
@@ -40,28 +44,37 @@ test('what’s new shows the releases and remembers they were read', async ({ pa
   );
   expect(status).toBe(200);
   await page.reload();
-  await expect(page.getByTestId('profile-link').getByLabel('non lu')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Profil' }).click();
-  const row = page.getByRole('link', { name: /Nouveautés/ });
-  await expect(row).toContainText('1.6.0');
-  await expect(row.getByLabel('non lu')).toBeVisible();
-  await row.click();
-
+  // The new version is announced among the notifications, and only there.
+  await expect(bell).toHaveAccessibleName('Notifications, 1 non lue');
+  await bell.click();
+  const announced = page.getByRole('link', { name: /Nouveautés de Squirl 1\.7\.0/ });
+  await expect(announced).toContainText('Des notifications à relire');
+  await expect(announced.getByLabel('Non lue')).toBeVisible();
+  await announced.click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Nouveautés');
   // Every release, the latest first, each unread.
-  const latest = page.locator('[data-version="1.6.0"]');
-  await expect(latest.getByRole('heading')).toHaveText('Payé, même moins cher que prévu');
+  const latest = page.locator('[data-version="1.7.0"]');
+  await expect(latest.getByRole('heading')).toHaveText('Des notifications à relire');
   await expect(latest).toContainText('Nouveau');
   const release = page.locator('[data-version="1.0.0"]');
   await expect(release.getByRole('heading')).toHaveText('Première version');
   await expect(release).toContainText('Nouveau');
 
-  // Read: the marks are gone, and stay gone.
-  await page.getByRole('link', { name: 'Profil' }).click();
-  await expect(page.getByRole('link', { name: /Nouveautés/ }).getByLabel('non lu')).toHaveCount(0);
+  // It leads back to the notifications, and opened from there again, all is read.
+  await page.getByRole('link', { name: 'Retour : Notifications' }).click();
+  await announced.click();
+  await expect(latest).toBeVisible();
+  await expect(latest.getByText('Nouveau', { exact: true })).toHaveCount(0);
+  await page.goto('/#/home');
   await page.reload();
-  await page.getByRole('link', { name: 'Foyer' }).click();
   await expect(page.getByTestId('household-name')).toHaveText('Foyer Alex');
-  await expect(page.getByLabel('non lu')).toHaveCount(0);
+  await expect(bell).toHaveAccessibleName('Notifications');
+
+  // The profile keeps its row, with the version, and leads back to itself.
+  await page.getByTestId('profile-link').click();
+  const row = page.getByRole('link', { name: /Nouveautés/ });
+  await expect(row).toContainText('1.7.0');
+  await row.click();
+  await expect(page.getByRole('link', { name: 'Retour : Profil' })).toBeVisible();
 });

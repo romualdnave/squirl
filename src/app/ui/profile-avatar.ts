@@ -3,11 +3,10 @@ import { RouterLink } from '@angular/router';
 import { Auth } from '../core/auth';
 import { Households } from '../core/households';
 import { TranslatePipe } from '../core/i18n/i18n';
-import { WhatsNew } from '../core/whats-new';
 
 /**
  * The account's initial, in the header of the signed-in screens: opens the
- * profile. A dot marks unread patch notes.
+ * profile.
  */
 @Component({
   selector: 'sq-profile-avatar',
@@ -18,11 +17,8 @@ import { WhatsNew } from '../core/whats-new';
       routerLink="/profile"
       [attr.aria-label]="'profile.open' | t"
       data-testid="profile-link"
-      >{{ initial() }}
-      @if (notes.unread()) {
-        <span class="dot" [attr.aria-label]="'notes.unread' | t"></span>
-      }
-    </a>
+      >{{ initial() }}</a
+    >
   `,
   styles: `
     :host {
@@ -47,22 +43,11 @@ import { WhatsNew } from '../core/whats-new';
       position: absolute;
       inset: -8px;
     }
-    .dot {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      border: 2px solid var(--paper);
-      background: var(--danger);
-    }
   `,
 })
 export class ProfileAvatar {
   private readonly auth = inject(Auth);
   private readonly households = inject(Households);
-  protected readonly notes = inject(WhatsNew);
 
   /** The first name in the household, or else the account's. */
   protected readonly initial = computed(() => {

@@ -24,7 +24,13 @@ import { Skeleton } from '../../ui/skeleton';
           }
         </div>
         <i class="sk progress"></i>
+        @if (!ask) {
+          <div class="entry"><i class="sk" style="width: 96px; height: 11px"></i></div>
+        }
       </div>
+      @if (ask) {
+        <div class="ask"><i class="sk" style="width: 60%; height: 12px"></i></div>
+      }
 
       <div class="filters">
         @for (filter of filters; track filter) {
@@ -72,6 +78,25 @@ import { Skeleton } from '../../ui/skeleton';
     }
     .stats {
       padding: 14px 16px;
+    }
+    .stats:has(.entry) {
+      padding-bottom: 0;
+    }
+    .entry {
+      display: flex;
+      align-items: center;
+      height: 45px;
+      margin-top: 12px;
+      border-top: 1px solid var(--line-soft);
+    }
+    .ask {
+      display: flex;
+      align-items: center;
+      height: 61px;
+      margin-top: 10px;
+      padding: 0 16px;
+      border-radius: 14px;
+      background: var(--warn-soft);
     }
     .figures {
       display: grid;
@@ -167,7 +192,12 @@ export class MonthSkeleton {
   protected readonly closed = computed(() => today() >= carryDate(this.key()));
   protected readonly figures = ['month.budget', 'month.paid', 'month.delta'] as const;
   protected readonly filters = ['month.filterAll', 'month.filterTodo', 'month.filterOver'] as const;
-  protected readonly groups = fitting(inject(ScreenShapes).get('month').groups);
+  private readonly shape = inject(ScreenShapes).get('month');
+  protected readonly groups = fitting(this.shape.groups);
+  /** A month that closed never asks for anything. */
+  protected get ask(): boolean {
+    return this.shape.ask && !this.closed();
+  }
   protected readonly times = times;
   protected readonly widths = [128, 92, 150];
 }
