@@ -22,7 +22,7 @@ export interface Release {
 export const releases: readonly Release[] = [
   {
     version: '1.7.0',
-    date: '2026-12-31',
+    date: '2027-01-01',
     fr: {
       title: 'Des notifications à relire',
       items: [
